@@ -557,7 +557,6 @@ public class TelemetryIngestionService
             {
                 SessionId = context.SessionId,
                 UserId = context.UserId,
-                Plan = context.Plan,
                 Source = context.Source,
                 TrackId = context.TrackId,
                 TrackName = context.TrackName,

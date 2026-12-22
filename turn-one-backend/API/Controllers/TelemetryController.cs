@@ -1,6 +1,7 @@
 using Domain.Telemetry;
 using Application.DTOs;
 using Application.Interfaces;
+using Domain;
 using Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -156,6 +157,7 @@ public class TelemetryController : ControllerBase
 
         var session = await _sessionService.GetSessionDetailAsync(id, userId);
         if (session == null) return NotFound();
+        plan = PlanFeatures.ChannelPlan(plan, session.UserId == userId);
 
         var requested = string.IsNullOrWhiteSpace(channels)
             ? ChannelRegistry.AllowedFor(plan)
@@ -180,6 +182,7 @@ public class TelemetryController : ControllerBase
 
         var session = await _sessionService.GetSessionDetailAsync(id, userId);
         if (session == null) return NotFound();
+        plan = PlanFeatures.ChannelPlan(plan, session.UserId == userId);
 
         var (start, end) = await tickRepo.GetLapBoundsAsync(plan, id, lapNumber);
         if (start == null || end == null) return Ok(new MultiChannelChart());
@@ -325,7 +328,7 @@ public class TelemetryController : ControllerBase
         var session = await _sessionService.GetSessionDetailAsync(id, userId);
         if (session == null) return NotFound();
 
-        var metrics = await analytics.ComputeSessionMetricsAsync(plan, id);
+        var metrics = await analytics.ComputeSessionMetricsAsync(PlanFeatures.ChannelPlan(plan, session.UserId == userId), id);
         return Ok(metrics);
     }
 
@@ -343,11 +346,16 @@ public class TelemetryController : ControllerBase
 
         var planStr = User.FindFirstValue("Plan");
         if (!Enum.TryParse<PlanType>(planStr, out var plan)) plan = PlanType.BASIC;
-        if (plan == PlanType.BASIC) return StatusCode(403, new { message = "Session comparison requires PRO or ELITE plan.", upgradeRequired = true });
 
         var primary = await _sessionService.GetSessionDetailAsync(id, userId);
         var secondary = await _sessionService.GetSessionDetailAsync(against, userId);
         if (primary == null || secondary == null) return NotFound();
+
+        // Your own sessions compare for free; another driver's session needs a plan (D5).
+        var ownsBoth = primary.UserId == userId && secondary.UserId == userId;
+        if (!ownsBoth && !PlanFeatures.SimRacing(plan).CompareOthers)
+            return StatusCode(403, new { message = "Comparing with other drivers requires PRO or ELITE plan.", upgradeRequired = true });
+        plan = PlanFeatures.ChannelPlan(plan, ownsBoth);
 
         var requested = string.IsNullOrWhiteSpace(channels)
             ? ChannelRegistry.AllowedFor(plan)

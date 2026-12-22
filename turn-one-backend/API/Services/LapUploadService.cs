@@ -92,7 +92,6 @@ public class LapUploadService
                 {
                     SessionId = parsed.SessionId,
                     UserId = userId,
-                    Plan = plan,
                     Source = request.Source,
                     TrackId = request.TrackId,
                     TrackName = request.TrackName,

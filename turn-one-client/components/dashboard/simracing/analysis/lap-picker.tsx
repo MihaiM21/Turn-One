@@ -6,13 +6,11 @@ import { format } from "date-fns";
 import { Globe2, Loader2, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePlan } from "@/hooks/use-plan";
+import { PLAN_FEATURES } from "@/lib/plan-features";
 import { PlanBadge } from "@/components/dashboard/simracing/plan-gate";
 import { lapColor } from "@/lib/simracing/lap-telemetry";
 import { SIM_SOURCE_LABEL, type MyTrackDto, type SimSource, type TrackLapListItemDto } from "@/lib/simracing/protocol";
 import { formatLapTime, getMyTrackLaps, getMyTracks, reprocessLap } from "@/lib/simracing/api";
-
-const MAX_LAPS_PRO = 8;
-const MAX_LAPS_BASIC = 2;
 
 export interface LapPickerSelection {
     trackId: string | null;
@@ -33,9 +31,8 @@ interface LapPickerProps {
  * emits the next `{trackId, refLapId, lapIds}` trio.
  */
 export function LapPicker({ trackId, refLapId, lapIds, onChange }: LapPickerProps) {
-    const { atLeast } = usePlan();
-    const isPro = atLeast("PRO");
-    const maxLaps = isPro ? MAX_LAPS_PRO : MAX_LAPS_BASIC;
+    const { features } = usePlan();
+    const { compareOthers, maxOverlayLaps: maxLaps } = features;
 
     const [tracks, setTracks] = useState<MyTrackDto[] | null>(null);
     const [tracksLoading, setTracksLoading] = useState(true);
@@ -66,19 +63,19 @@ export function LapPicker({ trackId, refLapId, lapIds, onChange }: LapPickerProp
         getMyTrackLaps(trackId, {
             valid: validOnly || undefined,
             car: car || undefined,
-            includePublic: isPro && includePublic,
+            includePublic: compareOthers && includePublic,
             limit: 200,
         })
             .then(res => setItems(res.items))
             .catch(() => setItems([]))
             .finally(() => setLapsLoading(false));
-    }, [trackId, validOnly, car, includePublic, isPro]);
+    }, [trackId, validOnly, car, includePublic, compareOthers]);
 
     useEffect(() => {
         loadLaps();
     }, [loadLaps]);
 
-    // Filters above cap out at 2 for BASIC — losing PRO shouldn't strand a selection above the cap,
+    // The free plan caps out at two laps — losing PRO shouldn't strand a selection above the cap,
     // so trim it down instead of leaving an inconsistent state.
     useEffect(() => {
         if (lapIds.length > maxLaps) {
@@ -212,7 +209,7 @@ export function LapPicker({ trackId, refLapId, lapIds, onChange }: LapPickerProp
                             Valid only
                         </button>
 
-                        {isPro ? (
+                        {compareOthers ? (
                             <button
                                 type="button"
                                 aria-pressed={includePublic}
@@ -233,13 +230,13 @@ export function LapPicker({ trackId, refLapId, lapIds, onChange }: LapPickerProp
                         )}
                     </div>
 
-                    {!isPro ? (
+                    {!compareOthers ? (
                         <p className="border-b border-border bg-primary/5 px-3 py-2 text-[11px] text-muted-foreground">
-                            BASIC plan: overlay up to {MAX_LAPS_BASIC} laps.{" "}
+                            Compare any {maxLaps} of your own laps.{" "}
                             <Link href="/pricing" className="font-bold text-primary hover:underline">
                                 Upgrade
                             </Link>{" "}
-                            for up to {MAX_LAPS_PRO}.
+                            for up to {PLAN_FEATURES.PRO.maxOverlayLaps}, including other drivers&apos; laps.
                         </p>
                     ) : null}
 

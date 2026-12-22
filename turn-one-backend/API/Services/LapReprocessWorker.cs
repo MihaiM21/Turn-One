@@ -181,7 +181,6 @@ public class LapReprocessWorker : BackgroundService
         {
             SessionId = session.Id,
             UserId = session.UserId,
-            Plan = plan,
             Source = session.Source,
             TrackId = session.TrackId,
             TrackName = session.Track,
