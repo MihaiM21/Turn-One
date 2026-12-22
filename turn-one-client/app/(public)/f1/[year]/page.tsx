@@ -7,8 +7,9 @@ import { JsonLd } from "@/components/seo/json-ld"
 import { UpstreamUnavailableError, finalSessions } from "@/lib/f1/catalog"
 import { driverName } from "@/lib/f1/driver-names"
 import { loadSeason } from "@/lib/f1/pages"
-import { eventPath, sessionPath, yearPath } from "@/lib/f1/session-manifest"
+import { eventPath, sessionPath, supportedYears, yearPath } from "@/lib/f1/session-manifest"
 import { generateBreadcrumbSchema, generateCollectionPageSchema, generateSEO } from "@/lib/seo"
+import { socialImage } from "@/lib/site/social"
 
 export const revalidate = 600
 export const dynamicParams = true
@@ -37,6 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `F1 ${year} Season Results & Telemetry`,
     description: `Session results and telemetry for the ${events.length} Formula 1 ${year} Grands Prix so far: qualifying and race lap-time classifications, sprints, top speeds and throttle charts. Free, no account.`,
     url: yearPath(year),
+    ...(process.env.UI_V2_ARCHIVE === "1" ? { image: socialImage("/f1") } : {}),
     keywords: [`F1 ${year} results`, `Formula 1 ${year} qualifying results`, `F1 ${year} telemetry`],
   })
 }
@@ -49,19 +51,33 @@ export default async function YearHubPage({ params }: Props) {
     { name: `${year} Season`, href: yearPath(year) },
   ]
 
+  const structuredData = (
+    <JsonLd
+      data={[
+        generateBreadcrumbSchema([{ name: "Turn One", url: "/" }, ...crumbs.map((c) => ({ name: c.name, url: c.href }))]),
+        generateCollectionPageSchema({
+          name: `F1 ${year} Season Results & Telemetry`,
+          url: yearPath(year),
+          description: `Session results and telemetry for the ${events.length} Formula 1 ${year} Grands Prix with published data.`,
+          items: events.map((e) => ({ name: `${e.event.name} ${year}`, url: eventPath(year, e.event.slug) })),
+        }),
+      ]}
+    />
+  )
+
+  if (process.env.UI_V2_ARCHIVE === "1") {
+    const { SeasonPage } = await import("@/components/site-v2/pages/archive")
+    return (
+      <>
+        {structuredData}
+        <SeasonPage year={year} events={events} years={supportedYears()} />
+      </>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
-      <JsonLd
-        data={[
-          generateBreadcrumbSchema([{ name: "Turn One", url: "/" }, ...crumbs.map((c) => ({ name: c.name, url: c.href }))]),
-          generateCollectionPageSchema({
-            name: `F1 ${year} Season Results & Telemetry`,
-            url: yearPath(year),
-            description: `Session results and telemetry for the ${events.length} Formula 1 ${year} Grands Prix with published data.`,
-            items: events.map((e) => ({ name: `${e.event.name} ${year}`, url: eventPath(year, e.event.slug) })),
-          }),
-        ]}
-      />
+      {structuredData}
       <Breadcrumbs crumbs={crumbs} />
       <header className="space-y-2">
         <h1 className="text-2xl font-black uppercase tracking-tight sm:text-3xl">F1 {year} Season Results &amp; Telemetry</h1>

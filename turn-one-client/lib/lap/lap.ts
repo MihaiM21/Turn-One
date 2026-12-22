@@ -1,4 +1,4 @@
-import { SAMPLE_LAP, type SampleLap } from "@/components/landing/sample-lap";
+import type { Recording } from "./recording";
 
 /** Speed is only known along the lap, so g-forces are worked out from it and the shape of the track. */
 const G = 9.81;
@@ -14,6 +14,7 @@ function soften(values: number[], weights: number[]): number[] {
   return values.map((_, i) => weights.reduce((sum, w, k) => sum + w * values[wrap(i + k - half, n)], 0) / total);
 }
 
+/** A recording with everything that can be worked out from it at each point of the lap. */
 export interface DrivenLap {
   /** Number of samples, one every `stepM` metres. */
   n: number;
@@ -24,6 +25,8 @@ export interface DrivenLap {
   y: number[];
   /** Metres in one map unit. */
   metresPerUnit: number;
+  /** At each sample, the direction away from the infield. Length 1. */
+  outward: { x: number[]; y: number[] };
   speed: number[];
   refSpeed: number[];
   throttle: number[];
@@ -33,14 +36,18 @@ export interface DrivenLap {
   delta: number[];
   /** 1 while losing time, -1 while gaining, 0 in between. */
   trend: number[];
+  /** How fast, in seconds per kilometre, without its sign. */
+  trendRate: number[];
   /** Seconds since the start of the lap. */
   time: number[];
+  /** The same for the reference lap. */
+  refTime: number[];
   /** Cornering, positive to the left of the driver. */
   lateralG: number[];
   longitudinalG: number[];
 }
 
-export function driveLap(source: SampleLap): DrivenLap {
+export function driveLap(source: Recording): DrivenLap {
   const { speed, refSpeed, throttle, brake, deltaS } = source.channels;
   const n = speed.length;
   const stepM = source.stepM;
@@ -51,6 +58,17 @@ export function driveLap(source: SampleLap): DrivenLap {
   let outline = 0;
   for (let i = 0; i < n; i++) outline += Math.hypot(x[wrap(i + 1, n)] - x[i], y[wrap(i + 1, n)] - y[i]);
   const metresPerUnit = source.trackLengthM / outline;
+
+  let area = 0;
+  for (let i = 0; i < n; i++) area += x[i] * y[wrap(i + 1, n)] - x[wrap(i + 1, n)] * y[i];
+  const turn = area > 0 ? 1 : -1;
+  const outward = { x: [] as number[], y: [] as number[] };
+  for (let i = 0; i < n; i++) {
+    const [dx, dy] = [x[wrap(i + 4, n)] - x[wrap(i - 4, n)], y[wrap(i + 4, n)] - y[wrap(i - 4, n)]];
+    const length = Math.hypot(dx, dy) || 1;
+    outward.x.push((turn * dy) / length);
+    outward.y.push((-turn * dx) / length);
+  }
 
   // The box reads 0 while a gear engages: keep showing the last real one.
   const gear = source.channels.gear.slice();
@@ -80,12 +98,12 @@ export function driveLap(source: SampleLap): DrivenLap {
     return (v * KMH * ((even[b] - even[a]) * KMH)) / ((b - a) * stepM) / G;
   });
 
-  // Losing or gaining, in seconds per 100 samples, without flicker shorter than 70 m.
-  const trend = deltaS.map((_, i) => {
+  // Losing or gaining, without flicker shorter than 70 m.
+  const rate = deltaS.map((_, i) => {
     const [a, b] = [Math.max(0, i - 7), Math.min(n - 1, i + 7)];
-    const rate = ((deltaS[b] - deltaS[a]) / (b - a)) * 100;
-    return rate > 0.25 ? 1 : rate < -0.25 ? -1 : 0;
+    return ((deltaS[b] - deltaS[a]) / ((b - a) * stepM)) * 1000;
   });
+  const trend = rate.map((r) => (r > 0.25 ? 1 : r < -0.25 ? -1 : 0));
   for (let i = 0, j = 0; i < n; i = j) {
     for (j = i; j < n && trend[j] === trend[i]; ) j++;
     if (i && j < n && j - i < 7) trend.fill(trend[i - 1], i, j);
@@ -98,6 +116,7 @@ export function driveLap(source: SampleLap): DrivenLap {
     x,
     y,
     metresPerUnit,
+    outward,
     speed,
     refSpeed,
     throttle,
@@ -105,17 +124,13 @@ export function driveLap(source: SampleLap): DrivenLap {
     gear,
     delta: deltaS,
     trend,
+    trendRate: soften(soften(rate.map(Math.abs), Array(11).fill(1)), Array(11).fill(1)),
     time,
+    refTime: time.map((t, i) => t - deltaS[i]),
     lateralG,
     longitudinalG,
   };
 }
-
-/** The lap every page drives: a real one, recorded with Turn One Link. */
-export const LAP = driveLap(SAMPLE_LAP);
-
-/** Where in it the car starts, seconds. */
-export const START_S = LAP.time[45];
 
 /** A channel's value `metres` into the lap. */
 export function valueAt(lap: DrivenLap, channel: number[], metres: number): number {
@@ -125,9 +140,9 @@ export function valueAt(lap: DrivenLap, channel: number[], metres: number): numb
   return channel[i] + (channel[next] - channel[i]) * (f - i);
 }
 
-/** Metres driven after `seconds`. */
-export function metresAt(lap: DrivenLap, seconds: number): number {
-  const { time, n, stepM } = lap;
+/** Metres driven after `seconds`; pass `refTime` for where the reference lap was. */
+export function metresAt(lap: DrivenLap, seconds: number, time = lap.time): number {
+  const { n, stepM } = lap;
   if (seconds <= 0) return 0;
   if (seconds >= time[n - 1]) return (n - 1) * stepM;
   let low = 0;

@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-import { isV2 } from "./lib/ui-v2";
+import { isV2, V2_PARTS } from "./lib/ui-v2";
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -14,8 +14,8 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.t1f1.com/api',
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || 'https://turnonehub.com',
-    // Inlined as a constant so app/(public)/layout.tsx drops the v2 shell and its fonts while it is off.
-    UI_V2_SITE: isV2("site") ? "1" : "0",
+    // UI_V2_SITE, UI_V2_HOME… as constants, so a page that has two versions carries the code of one.
+    ...Object.fromEntries(V2_PARTS.map((part) => [`UI_V2_${part.replace("-", "_").toUpperCase()}`, isV2(part) ? "1" : "0"])),
   },
   
   // SEO optimizations
@@ -147,6 +147,10 @@ const nextConfig: NextConfig = {
         destination: '/features#services-platform',
         permanent: true,
       },
+      // Pages that v2 folds into another one. Each goes with the page that takes over.
+      ...(isV2('company') ? [{ source: '/about', destination: '/company', permanent: true }] : []),
+      ...(isV2('link') ? [{ source: '/how-it-works', destination: '/download', permanent: true }] : []),
+      ...(isV2('archive') ? [{ source: '/news', destination: '/f1', permanent: true }] : []),
     ];
   },
   

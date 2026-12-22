@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
 import { Tag } from "@/components/site-v2/ui";
-import { LAP, START_S } from "@/lib/rig/lap";
+import { LAP, START_S } from "@/lib/lap/sample";
 import { startMotion } from "@/lib/rig/motion";
+import type { TowerRow } from "@/lib/rig/cloud";
 import { POSTERS } from "@/lib/rig/posters.gen";
 import type { SceneName } from "@/lib/rig/timeline";
 import { isViewName, labelsOf, WIDE } from "@/lib/rig/views";
@@ -19,6 +20,10 @@ interface SceneProps {
   first?: boolean;
   /** What the board says, for `price` and `year`. */
   text?: string;
+  /** The lines of a `tower`. */
+  rows?: TowerRow[];
+  /** False when the picture made in advance would say something else than the drawing. */
+  hasPicture?: boolean;
   id?: string;
   /** Outside the text column: readouts, labels on the lap, a note in the corner. */
   aside?: ReactNode;
@@ -27,13 +32,14 @@ interface SceneProps {
 }
 
 /** A full-screen section of a public page with the 3D instrument behind its text. */
-export function Scene({ show, align = "left", first = false, text, id, aside, className, children }: SceneProps) {
+export function Scene({ show, align = "left", first = false, text, rows, hasPicture = true, id, aside, className, children }: SceneProps) {
   const poster = POSTERS[show];
   return (
     <section
       id={id}
       data-scene={show}
       data-text={text}
+      data-rows={rows && JSON.stringify(rows)}
       className={cn(
         "pointer-events-none relative isolate flex min-h-svh flex-col justify-end gutter pb-11 pt-[70px] *:pointer-events-auto",
         "stage:pb-[90px] stage:pt-[110px]",
@@ -49,11 +55,13 @@ export function Scene({ show, align = "left", first = false, text, id, aside, cl
           align === "left" ? "stage:bg-linear-to-r stage:from-background/95 stage:from-24% stage:via-background/65 stage:via-40% stage:to-transparent stage:to-58%" : "stage:hidden",
         )}
       />
-      <picture className={cn(styles.poster, "!pointer-events-none")}>
-        <source media={`not all and ${WIDE}`} srcSet={poster.tall} />
-        {/* A drawing in its exact pixels: the image optimiser would only blur it. */}
-        <img src={poster.wide} alt="" loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async" />
-      </picture>
+      {hasPicture ? (
+        <picture className={cn(styles.poster, "!pointer-events-none")}>
+          <source media={`not all and ${WIDE}`} srcSet={poster.tall} />
+          {/* A drawing in its exact pixels: the image optimiser would only blur it. */}
+          <img src={poster.wide} alt="" loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : undefined} decoding="async" />
+        </picture>
+      ) : null}
       <div
         data-scene-text=""
         className={cn(

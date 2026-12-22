@@ -1,4 +1,4 @@
-import { lapSeconds, metresAt, valueAt, type DrivenLap } from "./lap";
+import { lapSeconds, metresAt, valueAt, type DrivenLap } from "@/lib/lap/lap";
 import { clamp } from "./math";
 
 /** The car on its lap at one moment. */

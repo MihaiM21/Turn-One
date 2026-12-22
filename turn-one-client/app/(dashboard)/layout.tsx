@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { Loading } from '@/components/ui/loading';
 import { DashboardLayoutClient } from './dashboard-layout-client';
 import { generateSEO } from '@/lib/seo';
 import { Metadata } from 'next';
@@ -17,5 +19,9 @@ export const metadata: Metadata = generateSEO({
 });
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <DashboardLayoutClient>{children}</DashboardLayoutClient>;
+  return (
+    <Suspense fallback={<Loading />}>
+      <DashboardLayoutClient>{children}</DashboardLayoutClient>
+    </Suspense>
+  );
 }

@@ -31,7 +31,24 @@ The drawing behind the v2 public pages: our own car and power unit as line art o
 - `lib/rig/instrument.ts` draws the models, `lib/rig/cloud.ts` the dots.
 - Every scene has a still picture. It is shown until the models arrive, and instead of the drawing without WebGL2, with reduced motion or data saving, and on devices that stay under 18 frames a second.
 - Models and pictures in `public/rig/` are generated, and so are `lib/rig/*.gen.ts`: see `turn-one-client/scripts/rig/README.md`.
-- `/lab` shows every scene (`NEXT_PUBLIC_UI_V2=site,lab`).
+- `/lab` shows every scene (`NEXT_PUBLIC_UI_V2=lab`).
+
+### The lap workbench
+
+One lap against another, in panels that share a cursor. `components/lap/workbench.tsx` takes a `LapView` and doesn't care where it came from: Home gives it the recorded sample (`lib/lap/sample.ts`), and the app's lap page will give it a driver's own laps.
+
+- `lib/lap/` has the calculations and no React: `lap.ts` (time, g-forces, gains and losses along the lap), `corners.ts` (what each corner cost, and the sentences about it), `levels.ts` (New, Intermediate, Advanced and Expert: which panels and traces each one starts with) and `store.ts` (cursor, picked corner, zoom, playback).
+- Panels that are drawings listen to the store directly and redraw without React.
+
+### Public pages in v2
+
+The words of a page are in one file, `lib/site/<page>.ts`, and what several pages share in `lib/site/shared.ts`. The pages themselves are in `components/site-v2/pages/` (Home in `components/home/`). Figures come from code or from the recorded lap, and tests check the ones that are written out. The leaderboard on Home shows real laps as soon as a featured board has some (`lib/server/featured-board.ts`), and marked samples until then.
+
+A route that has an old and a new version picks one at build time (`process.env.UI_V2_PRICING === "1"`, set for every part in `next.config.ts`), so it carries the code of one. Pages that v2 folds into another one redirect once that one is on: `/about` to `/company`, `/how-it-works` to `/download`, `/news` to `/f1`.
+
+The picture for shared links of every page is listed in `lib/site/social.ts` and drawn by `scripts/rig/posters.mjs`.
+
+There is no loading screen around public pages: a finished page would wait behind it until its scripts run. The app has one in `app/(dashboard)/layout.tsx`.
 
 ### Analytics
 

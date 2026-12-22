@@ -10,8 +10,10 @@ import { BETA_SIGNUP_HREF } from "@/components/landing/data";
 import type { PlanType } from "@/lib/plan-features";
 import { PLANS, tokensLine } from "@/lib/plans";
 import { generateSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/site/metadata";
+import { PRICING } from "@/lib/site/pricing";
 
-export const metadata: Metadata = generateSEO({
+export const metadata: Metadata = process.env.UI_V2_PRICING === "1" ? pageMetadata("/pricing", PRICING.meta) : generateSEO({
   title: "Pricing — Free Sim Racing Telemetry",
   description:
     "Recording and analysing your own sim laps is free, with every channel your sim sends. Paid plans add other drivers' laps, coaching tips, OBS overlays and spectating.",
@@ -39,7 +41,11 @@ const faqs = [
   { q: "Why are recent F1 sessions missing?", a: "Since October 2026 F1's timing archive needs a paid F1 TV login, and its terms don't allow reuse on other sites. Sessions processed before then stay available." },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  if (process.env.UI_V2_PRICING === "1") {
+    const { PricingPage: Page } = await import("@/components/site-v2/pages/pricing");
+    return <Page />;
+  }
   return (
     <div className="min-h-screen bg-black">
       <MainNav />

@@ -1,0 +1,57 @@
+"use client";
+
+import { PALETTE } from "@/lib/palette";
+
+import { Panel } from "./panel";
+import { useLapStore } from "./use-lap";
+
+/** What the feet did, as a share of the lap. */
+export function PedalsPanel({ className }: { className?: string }) {
+  const { pedals } = useLapStore().lap;
+  const total = pedals.full + pedals.part + pedals.coast + pedals.brake;
+  const uses = [
+    { name: "Full throttle", seconds: pedals.full, colour: PALETTE.ink },
+    { name: "Part throttle", seconds: pedals.part, colour: "#8a8a8a" },
+    { name: "No pedal", seconds: pedals.coast, colour: "#4a4a4a" },
+    { name: "Braking", seconds: pedals.brake, colour: PALETTE.brake },
+  ];
+  return (
+    <Panel title="Pedal use" className={className}>
+      <div className="mx-3 mb-3 mt-1 flex h-4 gap-0.5" aria-hidden="true">
+        {uses.map((u) => (
+          <span key={u.name} style={{ background: u.colour, flex: u.seconds }} />
+        ))}
+      </div>
+      <dl className="px-3 pb-2.5 font-figures">
+        {uses.map((u) => (
+          <div key={u.name} className="grid h-[1.55em] grid-cols-[12px_1fr_auto_46px] items-center gap-2">
+            <span className="size-2.5" style={{ background: u.colour }} aria-hidden="true" />
+            <dt>{u.name}</dt>
+            <dd className="font-semibold">{u.seconds.toFixed(1)} s</dd>
+            <dd className="text-right text-ink-dim">{Math.round((u.seconds / total) * 100)} %</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+export function GearsPanel({ className }: { className?: string }) {
+  const { gears } = useLapStore().lap;
+  const most = Math.max(...gears.map((g) => g.seconds));
+  return (
+    <Panel title="Time in each gear" className={className}>
+      <dl className="px-3 pb-2.5 font-figures">
+        {gears.map(({ gear, seconds }) => (
+          <div key={gear} className="grid h-[1.55em] grid-cols-[14px_minmax(0,1fr)_50px] items-center gap-2">
+            <dt className="font-semibold">{gear}</dt>
+            <dd aria-hidden="true">
+              <span className="block h-[9px] bg-[#8f8f8f]" style={{ width: `${(seconds / most) * 100}%` }} />
+            </dd>
+            <dd className="text-right font-semibold">{seconds.toFixed(1)} s</dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}

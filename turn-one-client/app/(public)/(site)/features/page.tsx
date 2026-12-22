@@ -26,6 +26,8 @@ import { PublicCard } from "@/components/site/public-card";
 import { CtaRow } from "@/components/site/cta-row";
 import { BETA_SIGNUP_HREF } from "@/components/landing/data";
 import { generateSEO } from "@/lib/seo";
+import { pageMetadata } from "@/lib/site/metadata";
+import { PRODUCT } from "@/lib/site/product";
 
 /**
  * Only what a beta driver can use. Paid features carry a "Pro" tag (they mirror
@@ -33,7 +35,7 @@ import { generateSEO } from "@/lib/seo";
  * `planned` and is labelled as such. Same honesty rules as the landing page.
  */
 
-export const metadata: Metadata = generateSEO({
+export const metadata: Metadata = process.env.UI_V2_PRODUCT === "1" ? pageMetadata("/features", PRODUCT.meta) : generateSEO({
   title: "Features",
   description:
     "Turn One Link records every lap you drive in ACC, EA SPORTS F1 25 (including the 2026 Season Pack) and iRacing. The web shows where you lose time, corner by corner, with verified leaderboards and OBS overlays.",
@@ -195,7 +197,11 @@ function FeatureCard({ f }: { f: Feature }) {
   );
 }
 
-export default function FeaturesPage() {
+export default async function FeaturesPage() {
+  if (process.env.UI_V2_PRODUCT === "1") {
+    const { ProductPage } = await import("@/components/site-v2/pages/product");
+    return <ProductPage />;
+  }
   return (
     <div className="min-h-screen bg-black">
       <MainNav />
