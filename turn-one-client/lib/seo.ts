@@ -309,7 +309,7 @@ interface SportsEventSchemaProps {
   image?: string
 }
 
-/** JSON-LD SportsEvent for one session page (app/f1/[year]/[event]/[session]). */
+/** JSON-LD SportsEvent for one session page (app/(public)/f1/[year]/[event]/[session]). */
 export function generateSportsEventSchema({
   name,
   url,

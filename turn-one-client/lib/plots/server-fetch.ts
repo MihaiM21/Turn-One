@@ -1,4 +1,4 @@
-// Server-only fetchers for the SEO session pages (app/f1/**).
+// Server-only fetchers for the SEO session pages (app/(public)/f1/**).
 //
 // Deliberately narrow: only the three SHAREABLE_PLOTS endpoints. Widening the
 // SEO pages to more plot types means adding a fetcher here to match.

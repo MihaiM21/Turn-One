@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { SOCIAL_LINKS } from "@/lib/social-links"
 import { useAuth } from "@/components/auth/auth-provider"
 import { BETA_SIGNUP_HREF } from "@/components/landing/data"
+import { isV2 } from "@/lib/ui-v2"
 
 /**
  * The public site header, in the landing page's language: near-black, square
@@ -37,7 +38,12 @@ const ITEMS: Item[] = [
 
 const isActive = (pathname: string | null, href: string) => !!pathname && (pathname === href || pathname.startsWith(`${href}/`))
 
+/** Pages render this themselves; with the v2 site on, the shared layout brings its own header. */
 export function MainNav() {
+  return isV2("site") ? null : <MainNavV1 />
+}
+
+function MainNavV1() {
   const pathname = usePathname()
   const { isAuthenticated } = useAuth()
   const [open, setOpen] = useState(false)

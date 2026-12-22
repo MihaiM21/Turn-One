@@ -28,7 +28,7 @@ All of these call through the proxy above, not the ASP.NET Core backend:
 | `getTyreStintData(year, round, session)` | `v2/tyre-stint-usage-data` | Tire stint/pit-stop strategy data |
 | `getNewsPageData()` | (aggregator) | Combines the above via `Promise.allSettled`, so a single upstream failure doesn't blank the whole page — classifies each failure as transient ("not ready yet") vs. genuine error |
 
-## Page behavior (`app/(site)/news/page.tsx`)
+## Page behavior (`app/(public)/(site)/news/page.tsx`)
 
 Two fetch-outcome states drive the UI:
 
