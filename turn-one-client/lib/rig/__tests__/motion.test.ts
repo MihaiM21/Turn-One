@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { SAMPLE_LAP } from "@/components/landing/sample-lap";
+import { SAMPLE_RECORDING } from "@/lib/lap/recording";
 import { projectSample, type CloudState } from "@/lib/rig/cloud";
 import { createStore, pickPart, stepTour, tourPart, tourPlaying } from "@/lib/rig/controls";
 import { ANATOMY } from "@/lib/rig/anatomy";
-import { LAP, lapSeconds, metresAt, sampleAt, valueAt } from "@/lib/rig/lap";
+import { lapSeconds, metresAt, sampleAt, valueAt } from "@/lib/lap/lap";
+import { LAP } from "@/lib/lap/sample";
 import { HALF_FOV, lookAt, multiply, perspective } from "@/lib/rig/math";
 import { advance, startLights, startMotion } from "@/lib/rig/motion";
 import { ROAD_STRIDE, roadLines } from "@/lib/rig/road";
@@ -13,7 +14,7 @@ import { blendViews, frameView, VIEW_NAMES, viewNamed } from "@/lib/rig/views";
 
 describe("the lap", () => {
   it("takes as long as it did", () => {
-    expect(lapSeconds(LAP)).toBeCloseTo(SAMPLE_LAP.lap.timeMs / 1000, 3);
+    expect(lapSeconds(LAP)).toBeCloseTo(SAMPLE_RECORDING.lap.timeMs / 1000, 3);
   });
 
   it("goes from seconds to metres and never backwards", () => {
@@ -30,7 +31,7 @@ describe("the lap", () => {
   });
 
   it("holds the gear while the box is between two", () => {
-    expect(SAMPLE_LAP.channels.gear).toContain(0);
+    expect(SAMPLE_RECORDING.channels.gear).toContain(0);
     expect(LAP.gear.slice(1)).not.toContain(0);
   });
 

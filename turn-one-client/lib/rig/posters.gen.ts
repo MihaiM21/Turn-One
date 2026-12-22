@@ -2,7 +2,7 @@
 import type { SceneName } from "./timeline";
 
 export const POSTERS: Record<SceneName, { wide: string; tall: string }> = {
-  drive: { wide: "/rig/posters/drive-wide.e2f80f61.webp", tall: "/rig/posters/drive-tall.6a84ebbd.webp" },
+  drive: { wide: "/rig/posters/drive-wide.e2f80f61.webp", tall: "/rig/posters/drive-tall.f0f25327.webp" },
   plate: { wide: "/rig/posters/plate-wide.38beb394.webp", tall: "/rig/posters/plate-tall.5c02a529.webp" },
   hands: { wide: "/rig/posters/hands-wide.f9e24c4e.webp", tall: "/rig/posters/hands-tall.dd125177.webp" },
   grip: { wide: "/rig/posters/grip-wide.752c023a.webp", tall: "/rig/posters/grip-tall.6d559bf0.webp" },

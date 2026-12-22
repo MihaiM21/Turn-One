@@ -3,31 +3,10 @@
  * from a Turn One Link log (telemetry only). Everything said about it on the page
  * is computed here from the data, never written by hand.
  */
-import raw from "@/public/samples/sample-lap.json"
+import { SAMPLE_RECORDING, type Recording } from "@/lib/lap/recording"
 
-export interface SampleLap {
-  note: string
-  sim: string
-  track: string
-  car: string | null
-  trackLengthM: number
-  recordedAt: string
-  stepM: number
-  lap: { number: number; timeMs: number; sectorsMs: number[] }
-  ref: { number: number; timeMs: number; sectorsMs: number[] }
-  map: { x: number[]; y: number[] }
-  channels: {
-    speed: number[]
-    throttle: number[]
-    brake: number[]
-    gear: number[]
-    refSpeed: number[]
-    /** Seconds; positive = the shown lap is behind its reference at that distance. */
-    deltaS: number[]
-  }
-}
-
-export const SAMPLE_LAP = raw as SampleLap
+export type SampleLap = Recording
+export const SAMPLE_LAP = SAMPLE_RECORDING
 
 export interface LossWindow {
   fromM: number

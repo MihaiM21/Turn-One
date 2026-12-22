@@ -1,6 +1,6 @@
 import { UNIT, type ModelMesh } from "./codec";
 import { bindTexture, createProgram, createTarget, createTexture, deleteTarget, type Target } from "./gl";
-import { LAP } from "./lap";
+import { LAP } from "@/lib/lap/sample";
 import { clamp, HALF_FOV, lookAt, mix, normalise, perspective, type Mat4 } from "./math";
 import { MODELS } from "./models.gen";
 import { displacement, FIRST_PART, partNamed, PARTS, pivotOf, PIVOTS, type Apart } from "./parts";

@@ -33,12 +33,16 @@ export type V2Part = (typeof V2_PARTS)[number];
 /** Parts that are on for everybody. */
 export const V2_ENABLED: readonly V2Part[] = [];
 
+/** Public pages: their header, footer and 3D drawing belong to `site`, so none of them works without it. */
+const ON_THE_SITE: readonly V2Part[] = ["home", "product", "link", "pricing", "archive", "company", "lab", "auth"];
+
 export function resolveV2(override: string | undefined, enabled: readonly V2Part[] = V2_ENABLED): ReadonlySet<V2Part> {
   const value = override?.trim();
-  if (!value) return new Set(enabled);
   if (value === "all") return new Set(V2_PARTS);
-  const names = value.split(",").map((n) => n.trim());
-  return new Set([...enabled, ...V2_PARTS.filter((p) => names.includes(p))]);
+  const names = value?.split(",").map((n) => n.trim()) ?? [];
+  const on = new Set([...enabled, ...V2_PARTS.filter((p) => names.includes(p))]);
+  if (ON_THE_SITE.some((p) => on.has(p))) on.add("site");
+  return on;
 }
 
 const ON = resolveV2(process.env.NEXT_PUBLIC_UI_V2);

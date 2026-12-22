@@ -1,5 +1,5 @@
 import { UNIT, type ModelMesh } from "./codec";
-import { LAP } from "./lap";
+import { LAP } from "@/lib/lap/sample";
 import { clamp, seededRandom } from "./math";
 import { MODELS } from "./models.gen";
 import type { Vec3 } from "./types";

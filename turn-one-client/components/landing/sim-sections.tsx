@@ -2,8 +2,7 @@ import { FlaskConical, MonitorPlay } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { SIMS } from "@/lib/simracing/sims"
-import { simApiBase } from "@/lib/simracing/api"
-import type { Board } from "@/lib/simracing/leaderboards"
+import { getFeaturedBoard } from "@/lib/server/featured-board"
 import type { ChannelVideo } from "@/lib/server/youtube-feed"
 import { HOW_IT_WORKS } from "./data"
 import { Eyebrow, container } from "./sections"
@@ -88,37 +87,9 @@ export function SupportedSims() {
 
 /* ── Live leaderboard teaser ─────────────────────────────────────────────── */
 
-/**
- * Boards worth showing on the landing, in order; the first one with laps wins.
- * Narrow rollout: widen by adding a row here.
- */
-export const FEATURED_BOARDS: { source: string; track: string }[] = [
-  { source: "acc", track: "spa" },
-  { source: "acc", track: "paul_ricard" },
-  { source: "acc", track: "monza" },
-  { source: "f1_25", track: "spa" },
-]
-
-async function firstNonEmptyBoard(): Promise<{ board: Board; source: string } | null> {
-  for (const { source, track } of FEATURED_BOARDS) {
-    try {
-      const res = await fetch(`${simApiBase()}/api/simracing/leaderboards?source=${source}&track=${track}&period=all&size=5`, {
-        next: { revalidate: 300 },
-      })
-      if (!res.ok) continue
-      const board = (await res.json()) as Board
-      if (board.entries?.length) return { board, source }
-    } catch {
-      // Backend unreachable: the section simply doesn't render.
-      return null
-    }
-  }
-  return null
-}
-
 /** Real top 5 from the API. Hidden while every featured board is empty (no invented rows). */
 export async function LeaderboardTeaser() {
-  const hit = await firstNonEmptyBoard()
+  const hit = await getFeaturedBoard()
   if (!hit) return null
   const { board, source } = hit
   const sim = SIMS.find((s) => s.id === source)?.short ?? source

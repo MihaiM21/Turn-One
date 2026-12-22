@@ -1,0 +1,109 @@
+"use client";
+
+import { adviseCorner, cornerInShort, costliest, COSTLY_S, describeCorner, toneOf, type Corner } from "@/lib/lap/corners";
+import { formatSigned, numberWord } from "@/lib/lap/format";
+import { cn } from "@/lib/utils";
+
+import { Panel } from "./panel";
+import { useLapState, useLapStore } from "./use-lap";
+
+const TEXT = { lost: "text-lost", gained: "text-gained", level: "text-ink-dim" } as const;
+const FILL = { lost: "bg-lost", gained: "bg-gained", level: "bg-[#777]" } as const;
+
+/** The answer first: which corners cost the time, in order, in words. */
+export function LossesPanel({ className }: { className?: string }) {
+  const { lap } = useLapStore();
+  const level = useLapState((s) => s.level);
+  const ranked = [...lap.corners].sort((a, b) => b.lossS - a.lossS);
+  const costly = costliest(lap.corners);
+  const cost = costly.reduce((sum, c) => sum + c.lossS, 0);
+  const rest = lap.gapS - cost;
+  const talk = level === "new" || level === "intermediate";
+
+  return (
+    <Panel title="Where the time went" className={className}>
+      <p className="px-3 pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
+        <strong className="font-semibold text-ink">
+          Lap {lap.number} is {lap.gapS.toFixed(2)} s off your best.
+        </strong>{" "}
+        {numberWord(costly.length)} corners cost {cost.toFixed(2)} s. The rest was {Math.abs(rest).toFixed(2)} s {rest < 0 ? "quicker" : "slower"}.
+      </p>
+      <ol>
+        {level === "new" ? (
+          <>
+            {costly.map((c) => (
+              <LossRow key={c.number} corner={c} text={describeCorner(c)} ranked={ranked} />
+            ))}
+            <li className="border-t border-panel-line px-3 pb-1.5 pt-3.5 text-ink-dim">The other corners</li>
+            {ranked.slice(costly.length).map((c) => (
+              <LossRow key={c.number} corner={c} text={cornerInShort(c)} ranked={ranked} />
+            ))}
+          </>
+        ) : (
+          ranked.map((c) => (
+            <LossRow key={c.number} corner={c} text={talk && c.lossS > COSTLY_S ? describeCorner(c) : cornerInShort(c)} ranked={ranked} />
+          ))
+        )}
+      </ol>
+    </Panel>
+  );
+}
+
+function LossRow({ corner: c, text, ranked }: { corner: Corner; text: string; ranked: Corner[] }) {
+  const store = useLapStore();
+  const picked = useLapState((s) => s.corner === c.number);
+  const [most, least] = [Math.max(0, ranked[0].lossS), Math.min(0, ranked[ranked.length - 1].lossS)];
+  const span = most - least || 1;
+  const zero = (-least / span) * 100;
+  const tone = toneOf(c.lossS);
+  return (
+    <li>
+      <button
+        type="button"
+        aria-expanded={picked}
+        onClick={() => store.pick(c.number)}
+        className={cn(
+          "grid min-h-[2.6em] w-full grid-cols-[30px_minmax(0,1fr)_50px] items-center gap-x-2.5 border-t border-panel-line px-3 py-1 text-left hover:bg-[#151515] @[370px]:grid-cols-[30px_minmax(0,1fr)_92px_50px]",
+          picked && "bg-[#242424] hover:bg-[#242424]",
+        )}
+      >
+        <span className="font-figures text-[1.1em] font-semibold">{c.name}</span>
+        <span className="text-balance py-1 leading-tight text-ink-mid">{text}</span>
+        <span className="relative hidden h-[9px] @[370px]:block" aria-hidden="true">
+          <span className="absolute inset-y-0 w-px bg-[#444]" style={{ left: `${zero}%` }} />
+          <span
+            className={cn("absolute inset-y-0", FILL[tone])}
+            style={{ left: `${c.lossS > 0 ? zero : zero + (c.lossS / span) * 100}%`, width: `${Math.max(1.5, (Math.abs(c.lossS) / span) * 100)}%` }}
+          />
+        </span>
+        <span className={cn("text-right font-figures text-[1.1em] font-semibold", TEXT[tone])}>{formatSigned(c.lossS)}</span>
+      </button>
+      {picked ? (
+        <div className="bg-[#242424] pb-3.5 pl-3 pr-3 pt-0.5 @[370px]:pl-[52px]">
+          <table className="font-figures [&_td]:pr-4 [&_th]:pr-4 [&_th]:text-left [&_th]:font-medium [&_th]:text-ink-dim">
+            <thead>
+              <tr>
+                <td />
+                <th scope="col">This lap</th>
+                <th scope="col">Best lap</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Slowest</th>
+                <td>{c.minSpeed} km/h</td>
+                <td className="text-best-text">{c.refMinSpeed} km/h</td>
+              </tr>
+              <tr>
+                <th scope="row">Time in the corner</th>
+                <td>{c.timeS.toFixed(2)} s</td>
+                <td className="text-best-text">{c.refTimeS.toFixed(2)} s</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="mt-2.5 text-pretty leading-snug">{adviseCorner(c)}</p>
+        </div>
+      ) : null}
+    </li>
+  );
+}

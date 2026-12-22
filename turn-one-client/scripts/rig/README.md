@@ -24,7 +24,8 @@ Each scene also has a still picture, drawn by the real instrument in a hidden Ch
 node scripts/rig/posters.mjs
 ```
 
-Run it after changing a model, a view, a shape or a shader.
+It also draws the pictures shown when a page is shared (`lib/site/social.ts`). Run it after changing a model, a
+view, a shape, a shader or one of those titles.
 
 `pack.mjs` writes `public/rig/<output>.<hash>.bin` and `lib/rig/models.gen.ts`. The hash is in the file
 name, so browsers may keep the files forever. If a part is added or renamed, the tests in `lib/rig` say

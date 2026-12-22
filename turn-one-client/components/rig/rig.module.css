@@ -73,6 +73,16 @@
   display: none;
 }
 
+/* The same as the drawing in words: read out always, seen only when nothing is drawn. */
+:global(html[data-rig="live"]) .still {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Labels sit on the drawing, so they only exist while it is drawn. */
 .label {
   position: fixed;

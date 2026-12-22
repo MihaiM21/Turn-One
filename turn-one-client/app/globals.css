@@ -164,6 +164,11 @@
   padding-inline: max(1.25rem, calc((100% - 77.5rem) / 2));
 }
 
+/* Out to the edges of the screen again, inside a gutter on a phone. */
+@utility gutter-bleed {
+  margin-inline: -1.25rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

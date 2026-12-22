@@ -1,4 +1,4 @@
-import type { DrivenLap } from "./lap";
+import type { DrivenLap } from "@/lib/lap/lap";
 import type { Vec2, Vec3 } from "./types";
 
 /** Smooth curve through a closed list of points. */

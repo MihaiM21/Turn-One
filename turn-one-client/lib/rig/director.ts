@@ -1,9 +1,21 @@
 import { ANATOMY } from "./anatomy";
-import { createCloud, dotCount, paintGap, paintPrice, paintTower, paintYear, projectSample, type Cloud, type CloudState } from "./cloud";
+import {
+  createCloud,
+  dotCount,
+  paintGap,
+  paintPrice,
+  paintTower,
+  paintYear,
+  projectSample,
+  type Cloud,
+  type CloudState,
+  type TowerRow,
+} from "./cloud";
 import { fetchModel, type ModelMesh } from "./codec";
 import { motionPaused, stepTour, TOUR_STEP_S, tourPart, tourPlaying } from "./controls";
 import { createInstrument, WHEEL_RATIO, type Instrument, type Picture } from "./instrument";
-import { LAP, lapSeconds, sampleAt, START_S } from "./lap";
+import { lapSeconds, sampleAt } from "@/lib/lap/lap";
+import { LAP, START_S } from "@/lib/lap/sample";
 import { clamp, HALF_FOV, mix, smooth } from "./math";
 import { MODELS } from "./models.gen";
 import { advance, approach, startLights, startMotion } from "./motion";
@@ -154,6 +166,7 @@ export function createDirector({ content, model, dots, lines, dash, onReady, onG
   let sinceStep = 0;
   let sinceTower = Infinity;
   let gapText = "";
+  let towerRows: TowerRow[] = [];
   const pointer: { at: Vec2; eased: Vec2 } = { at: [0, 0], eased: [0, 0] };
   let ready = false;
   let slow = 0;
@@ -343,7 +356,10 @@ export function createDirector({ content, model, dots, lines, dash, onReady, onG
     if (s.scene === "price") paintPrice(sky.board("price")!, text);
     if (s.scene === "year") paintYear(sky.board("year")!, text);
     if (s.scene === "led") gapText = "";
-    if (s.scene === "tower") sinceTower = Infinity;
+    if (s.scene === "tower") {
+      towerRows = JSON.parse(s.element.dataset.rows ?? "[]");
+      sinceTower = Infinity;
+    }
   }
 
   function wallCamera(to: Section, wasWall: boolean, k: number, screen: number) {
@@ -370,7 +386,7 @@ export function createDirector({ content, model, dots, lines, dash, onReady, onG
     const board = sky.board("tower");
     if (!board || (sinceTower += dt) < 0.9) return;
     sinceTower = 0;
-    paintTower(board, motionPaused.get() || Math.floor(clock / 0.9) % 2 === 0);
+    paintTower(board, towerRows, motionPaused.get() || Math.floor(clock / 0.9) % 2 === 0);
   }
 
   /** Lights one part of the exploded car after another, until the visitor takes over. */

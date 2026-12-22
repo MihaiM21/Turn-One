@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || 'https://turnonehub.com',
     // Inlined as a constant so app/(public)/layout.tsx drops the v2 shell and its fonts while it is off.
     UI_V2_SITE: isV2("site") ? "1" : "0",
+    // The same for pages that replace another one.
+    UI_V2_HOME: isV2("home") ? "1" : "0",
   },
   
   // SEO optimizations

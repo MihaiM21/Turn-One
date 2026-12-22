@@ -4,8 +4,9 @@
  *
  *   node scripts/rig/posters.mjs [path to Chrome or Edge]
  *
- * Writes public/rig/posters/<scene>-<wide|tall>.<hash>.webp and lib/rig/posters.gen.ts. Run it again
- * after changing a view, a shape, a shader or a model.
+ * Writes public/rig/posters/<scene>-<wide|tall>.<hash>.webp and lib/rig/posters.gen.ts, and the pictures
+ * shown when a page is shared (lib/site/social.ts) to public/og-images. Run it again after changing a
+ * view, a shape, a shader or a model.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -39,10 +40,13 @@ const { outputFiles } = await build({
   format: "iife",
   tsconfig: join(root, "tsconfig.json"),
   loader: { ".json": "json" },
+  // Next replaces these in the app; here nothing is set.
+  define: { "process.env": "{}" },
 });
 const page = `<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=block">
 <style>:root{--font-barlow-condensed:"Barlow Condensed"}body{margin:0;background:#020202}</style>
+<script>addEventListener("error", (e) => fetch("/failed", { method: "POST", body: String(e.error?.stack ?? e.message) }))</script>
 <script>${outputFiles[0].text.replaceAll("</script", "<\\/script")}</script>`;
 
 const pictures = new Map();
@@ -101,6 +105,11 @@ mkdirSync(out, { recursive: true });
 for (const file of readdirSync(out)) if (file.endsWith(".webp")) rmSync(join(out, file));
 const posters = {};
 for (const [name, bytes] of pictures) {
+  if (name.startsWith("social:")) {
+    writeFileSync(join(root, "public/og-images", name.slice(7)), bytes);
+    console.log(name.slice(7), `${Math.round(bytes.length / 1024)} KB`);
+    continue;
+  }
   const [scene, shape] = name.split("-");
   const file = `${name}.${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}.webp`;
   writeFileSync(join(out, file), bytes);

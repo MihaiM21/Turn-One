@@ -1,7 +1,7 @@
 import type { ModelMesh } from "./codec";
 import { buildShape, KIND, TRACK_X, TRACK_Y, write, type Board, type Shape, type ShapeName } from "./dots";
 import { createProgram } from "./gl";
-import { LAP } from "./lap";
+import { LAP } from "@/lib/lap/sample";
 import {
   chain,
   clamp,
@@ -336,24 +336,23 @@ export function projectSample(sample: number, state: CloudState): Vec2 {
 
 /* ---------- what the boards say ---------- */
 
-/** The driver's own time is the real lap; the others are samples and the page says so. */
-const TOWER = [
-  ["12", "SLIPSTREAM", "2:03.911"],
-  ["13", "LATE APEX", "2:04.131"],
-  ["14", "YOU", "2:04.442"],
-  ["15", "NORTHLOOP", "2:04.870"],
-];
+/** A line of the leaderboard: place, driver, time. */
+export type TowerRow = [place: string, driver: string, time: string, isYou?: boolean];
+const TOWER_ROWS = 4;
+/** Letters that fit between the place and the time. */
+const TOWER_NAME = 11;
 
 export const paintGap = (board: Board, text: string, colour: string) =>
   board.paint((c, columns) => write(c, text, columns / 2, 37, 42, colour, "center"));
 
-export const paintTower = (board: Board, highlight: boolean) =>
+export const paintTower = (board: Board, rows: TowerRow[], highlight: boolean) =>
   board.paint((c, columns) =>
-    TOWER.forEach(([place, name, time], i) => {
+    rows.slice(0, TOWER_ROWS).forEach(([place, driver, time, isYou], i) => {
       const y = 18 + i * 20.5;
-      const colour = name !== "YOU" ? "#a8a8a8" : highlight ? "#ff2b3f" : "#ffffff";
+      const colour = !isYou ? "#a8a8a8" : highlight ? "#ff2b3f" : "#ffffff";
+      const name = driver.length > TOWER_NAME ? `${driver.slice(0, TOWER_NAME - 1).trimEnd()}.` : driver;
       write(c, place, 4, y, 21, colour, "left", 600);
-      write(c, name, 29, y, 21, colour, "left", 600);
+      write(c, name.toUpperCase(), 29, y, 21, colour, "left", 600);
       write(c, time, columns - 4, y, 21, colour, "right", 600);
     }),
   );

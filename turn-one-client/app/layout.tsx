@@ -7,7 +7,6 @@ import { AnalyticsConsent } from "@/components/analytics/analytics-consent"
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner";
-import { Loading } from "@/components/ui/loading";
 import { PageLoadingProvider } from "@/components/providers/page-loading-provider";
 import { VersionProvider } from "@/components/providers/version-provider";
 import { generateSEO, generateOrganizationSchema, generateWebsiteSchema } from "@/lib/seo";
@@ -61,9 +60,9 @@ export default function RootLayout({ children, }: {
                     <AuthProvider>
                         <VersionProvider>
                             <PageLoadingProvider>
-                                <Suspense fallback={<Loading />}>
-                                    {children}
-                                </Suspense>
+                                {/* No loading screen here: the browser would hold back every finished public page behind it.
+                                    The app has its own in app/(dashboard)/layout.tsx. */}
+                                {children}
                                 <Toaster />
                                 <Suspense fallback={null}>
                                     <AnalyticsConsent />

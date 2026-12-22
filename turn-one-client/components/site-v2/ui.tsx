@@ -49,6 +49,31 @@ export function GoButton({ tone = "main", compact = false, className, children, 
   );
 }
 
+const DISPLAY = {
+  /** The first words of a page. */
+  hero: "text-[clamp(3.25rem,15.5vw,5.6rem)] stage:text-[clamp(3.6rem,8.3vw,8.25rem)]",
+  /** Over a 3D scene. */
+  scene: "text-[clamp(2.6rem,12.4vw,4.5rem)] stage:text-[clamp(2.9rem,5.9vw,5.9rem)]",
+  /** On a plain part of the page. */
+  section: "text-[clamp(2.6rem,4.8vw,4.9rem)]",
+};
+
+/** Headings, in the instrument's cream. */
+export function Display({
+  as: Heading = "h2",
+  size = "scene",
+  className,
+  ...rest
+}: { as?: "h1" | "h2" | "h3"; size?: keyof typeof DISPLAY } & ComponentProps<"h2">) {
+  // The line height comes after the size: a size sets one too, and the last one wins.
+  return <Heading className={cn("font-display text-balance tracking-[-0.008em] text-bone", DISPLAY[size], "leading-[0.88]", className)} {...rest} />;
+}
+
+/** The sentence or two under a heading. */
+export function Lead({ className, ...rest }: ComponentProps<"p">) {
+  return <p className={cn("max-w-[44ch] text-pretty text-[clamp(1.03rem,1.4vw,1.25rem)] leading-normal text-[#d2d2d2]", className)} {...rest} />;
+}
+
 /** The boxed label the instrument puts on a part. */
 export function Tag({ lit = false, className, children }: { lit?: boolean; className?: string; children: ReactNode }) {
   return (
