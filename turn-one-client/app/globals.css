@@ -75,6 +75,11 @@
   --ink-dim: #8f8f8f;
 }
 
+/* The outline around what the keyboard is on: red is for lost time in v2. */
+[data-ui="v2"] {
+  --ring: var(--ink);
+}
+
 @theme {
   /* From here on, text stands beside the 3D drawing instead of under it. Same as WIDE in lib/rig/views.ts. */
   --breakpoint-stage: 56.25rem;

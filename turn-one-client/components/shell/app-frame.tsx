@@ -57,7 +57,7 @@ function Frame({ children }: { children: ReactNode }) {
     <ShellContext value={shell}>
       <div
         data-ui="v2"
-        className={`${FONTS_V2} group/app min-h-dvh bg-panel font-sans text-sm font-medium leading-normal text-ink stage:grid stage:grid-cols-[212px_minmax(0,1fr)]`}
+        className={`${FONTS_V2} group/app scheme-dark min-h-dvh bg-panel font-sans text-sm font-medium leading-normal text-ink stage:grid stage:grid-cols-[212px_minmax(0,1fr)]`}
       >
         <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-[3px] focus:bg-ink focus:px-3 focus:py-2 focus:text-black">
           Skip to the page

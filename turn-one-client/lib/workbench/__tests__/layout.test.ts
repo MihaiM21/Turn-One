@@ -25,6 +25,14 @@ describe("panels", () => {
     expect(without({ split: "row", parts: [{ share: 0.5, layout: "track" }, { share: 0.5, layout: "laps" }] }, "laps")).toBe("track");
   });
 
+  it("a new panel goes to the emptier column", () => {
+    const { layout } = LEVELS[1];
+    const right = withPanel(layout, "corners");
+    const both = withPanel(right, "grip");
+    const [a, b] = typeof both === "string" ? [] : both.parts.map((p) => panelsOf(p.layout));
+    expect([a, b]).toEqual([["losses", "laps", "grip"], ["track", "traces", "corners"]]);
+  });
+
   it("a panel added to a column takes an even share", () => {
     const column: Layout = { split: "column", parts: [{ share: 0.7, layout: "a" }, { share: 0.3, layout: "b" }] };
     const next = withPanel(column, "c");

@@ -12,7 +12,7 @@ import { FONTS_V2 } from "@/lib/fonts-v2";
  */
 export function SiteShell({ children }: { children: ReactNode }) {
   return (
-    <div data-ui="v2" className={`${FONTS_V2} min-h-screen bg-background font-sans text-[17px] font-medium leading-normal text-bone`}>
+    <div data-ui="v2" className={`${FONTS_V2} scheme-dark min-h-screen bg-background font-sans text-[17px] font-medium leading-normal text-bone`}>
       <RigStage />
       <SiteHeader />
       <div id="content" tabIndex={-1} className="relative z-1 outline-none">

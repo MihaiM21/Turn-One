@@ -2,27 +2,35 @@
 
 import { useEffect, useRef } from "react";
 
-import { CHANNELS } from "@/lib/lap/channels";
+import { CHANNELS, isThere, lackedBy } from "@/lib/lap/channels";
+import { missing } from "@/lib/lap/words";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { drawingClass, Panel, toolClass } from "./panel";
+import { Select } from "./select";
 import { useLapChange, useSurface } from "./surface";
 import { drawTraceCursor, drawTraces, STRIP, traceAxis } from "./traces-drawing";
 import { useLapState, useLapStore } from "./use-lap";
+
+const AXES = [
+  { value: "distance" as const, label: "Distance" },
+  { value: "time" as const, label: "Lap time" },
+];
 
 /** Shorter drags are clicks. */
 const DRAG_PX = 8;
 const DRAG_M = 60;
 
 /**
- * Every channel on one distance axis. Moving over it moves the cursor everywhere, dragging zooms in, and a
+ * Every channel along the lap, by distance or by time. Moving over it moves the cursor everywhere, dragging zooms in, and a
  * corner in the strip on top goes to that corner. The transport bar does the same from the keyboard.
  */
-export function TracesPanel({ className }: { className?: string }) {
+export function TracesPanel({ className, onAxis }: { className?: string; onAxis?: (axis: "distance" | "time") => void }) {
   const store = useLapStore();
   const { lap } = store;
   const shown = useLapState((s) => s.channels);
   const isExpert = useLapState((s) => s.level === "expert");
+  const along = useLapState((s) => s.axis);
   const drag = useRef<[number, number] | null>(null);
   const still = useRef<HTMLCanvasElement | null>(null);
 
@@ -39,7 +47,7 @@ export function TracesPanel({ className }: { className?: string }) {
     s.context.drawImage(copy, 0, 0, s.width, s.height);
     drawTraceCursor(s, lap, store.get(), drag.current);
   });
-  useLapChange(store, (now, before) => redraw(now.from !== before.from || now.to !== before.to || now.corner !== before.corner || now.channels !== before.channels));
+  useLapChange(store, (now, before) => redraw(now.from !== before.from || now.to !== before.to || now.corner !== before.corner || now.channels !== before.channels || now.axis !== before.axis));
 
   useEffect(() => {
     const canvas = ref.current;
@@ -50,7 +58,7 @@ export function TracesPanel({ className }: { className?: string }) {
       if (!s || (!e.ctrlKey && !e.shiftKey)) return;
       e.preventDefault();
       const { from, to } = store.get();
-      const under = traceAxis(s.width, { from, to }).metres(e.offsetX);
+      const under = traceAxis(s.width, lap, store.get()).metres(e.offsetX);
       const width = Math.max(160, Math.min(lap.endM, (to - from) * Math.exp((e.deltaY || e.deltaX) * 0.0014)));
       const start = Math.max(0, Math.min(lap.endM - width, under - ((under - from) / (to - from)) * width));
       store.set({ from: start, to: start + width });
@@ -61,7 +69,7 @@ export function TracesPanel({ className }: { className?: string }) {
 
   const position = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - box.left, y: e.clientY - box.top, axis: traceAxis(box.width, store.get()) };
+    return { x: e.clientX - box.left, y: e.clientY - box.top, axis: traceAxis(box.width, lap, store.get()) };
   };
   const inStrip = (y: number) => y > STRIP.top - 2 && y < STRIP.top + STRIP.height + 2;
 
@@ -70,16 +78,32 @@ export function TracesPanel({ className }: { className?: string }) {
       title={PANEL_NAMES.traces}
       drawing
       className={className}
-      tools={CHANNELS.filter((c) => isExpert || c.unit !== "g").map((c) => (
-        <button key={c.id} type="button" className={toolClass} aria-pressed={shown.includes(c.id)} onClick={() => store.toggleChannel(c.id)}>
-          {c.short}
-        </button>
-      ))}
+      tools={
+        <>
+          {CHANNELS.filter((c) => (isExpert || c.unit !== "g") && (c.id !== "gap" || lap.refNumber !== null)).map((c) => {
+            const lacked = lackedBy(lap, c.id);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                className={`${toolClass} disabled:line-through disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-ink-dim`}
+                aria-pressed={shown.includes(c.id) && isThere(lap, c.id)}
+                disabled={lacked !== null}
+                title={lacked ? missing(lap, lacked) : undefined}
+                onClick={() => store.toggleChannel(c.id)}
+              >
+                {c.short}
+              </button>
+            );
+          })}
+          {onAxis ? <Select label="Along" hideLabel compact value={along} options={AXES} onChange={onAxis} /> : null}
+        </>
+      }
     >
       <canvas
         ref={ref}
         role="img"
-        aria-label={`Traces of lap ${lap.number} against lap ${lap.refNumber}, by distance`}
+        aria-label={`Traces of lap ${lap.number}${lap.refNumber === null ? "" : ` against lap ${lap.refNumber}`}, by ${along === "time" ? "lap time" : "distance"}`}
         className={`${drawingClass} touch-pan-y`}
         onPointerDown={(e) => {
           const { x, y, axis } = position(e);

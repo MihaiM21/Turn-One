@@ -28,18 +28,20 @@ export function without<Id extends string>(layout: Layout<Id>, id: Id): Layout<I
   return parts.length === 1 ? parts[0].layout : { ...layout, parts };
 }
 
-/** Adds a panel at the bottom of the last column, or in a new column when there is none. */
+/** Adds a panel at the bottom of the column with the fewest in it, or in a new one when there is none. */
 export function withPanel<Id extends string>(layout: Layout<Id>, id: Id): Layout<Id> {
   if (panelsOf(layout).includes(id)) return layout;
   if (isPanel(layout)) {
     return { split: "row", parts: [{ share: 0.6, layout }, { share: 0.4, layout: id }] };
   }
   if (layout.split === "column") return { ...layout, parts: withLast(layout.parts, id) };
-  const last = layout.parts[layout.parts.length - 1];
-  const column: Layout<Id> = isPanel(last.layout)
-    ? { split: "column", parts: [{ share: 0.6, layout: last.layout }, { share: 0.4, layout: id }] }
-    : withPanel(last.layout, id);
-  return { ...layout, parts: [...layout.parts.slice(0, -1), { ...last, layout: column }] };
+  const columns = layout.parts.filter((part) => !isPanel(part.layout));
+  // The last of them when it's a tie: what matters most is on the left.
+  const target = columns.reduceRight<Part<Id> | null>((a, b) => (a && panelsOf(a.layout).length <= panelsOf(b.layout).length ? a : b), null) ?? layout.parts[layout.parts.length - 1];
+  const column: Layout<Id> = isPanel(target.layout)
+    ? { split: "column", parts: [{ share: 0.6, layout: target.layout }, { share: 0.4, layout: id }] }
+    : withPanel(target.layout, id);
+  return { ...layout, parts: layout.parts.map((part) => (part === target ? { ...part, layout: column } : part)) };
 }
 
 /** The new one gets an even share, taken from all the others. */

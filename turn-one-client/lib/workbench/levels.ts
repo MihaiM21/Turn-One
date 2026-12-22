@@ -3,7 +3,12 @@ import type { ChannelId } from "@/lib/lap/channels";
 import type { Layout } from "./layout";
 
 /** The panels of a lap. */
-export type PanelId = "losses" | "track" | "traces" | "corners" | "laps" | "pedals" | "gears" | "grip" | "braking";
+export type LapPanelId = "losses" | "track" | "traces" | "corners" | "laps" | "pedals" | "gears" | "grip" | "braking";
+
+/** Panels only a lap of your own has, closed at every level to begin with. */
+export type ExtraPanelId = "coach" | "session";
+
+export type PanelId = LapPanelId | ExtraPanelId;
 
 export const PANEL_NAMES: Record<PanelId, string> = {
   losses: "Where the time went",
@@ -15,9 +20,12 @@ export const PANEL_NAMES: Record<PanelId, string> = {
   grip: "Grip used",
   pedals: "Pedal use",
   gears: "Time in each gear",
+  coach: "Coach",
+  session: "Session",
 };
 
 export const PANEL_IDS = Object.keys(PANEL_NAMES) as PanelId[];
+export const EXTRA_PANEL_IDS: readonly ExtraPanelId[] = ["coach", "session"];
 
 export type LevelId = "new" | "intermediate" | "advanced" | "expert";
 
@@ -26,11 +34,11 @@ export interface Level {
   name: string;
   description: string;
   channels: ChannelId[];
-  layout: Layout<PanelId>;
+  layout: Layout<LapPanelId>;
 }
 
-const row = (...parts: [share: number, layout: Layout<PanelId>][]): Layout<PanelId> => ({ split: "row", parts: parts.map(([share, layout]) => ({ share, layout })) });
-const column = (...parts: [share: number, layout: Layout<PanelId>][]): Layout<PanelId> => ({
+const row = (...parts: [share: number, layout: Layout<LapPanelId>][]): Layout<LapPanelId> => ({ split: "row", parts: parts.map(([share, layout]) => ({ share, layout })) });
+const column = (...parts: [share: number, layout: Layout<LapPanelId>][]): Layout<LapPanelId> => ({
   split: "column",
   parts: parts.map(([share, layout]) => ({ share, layout })),
 });

@@ -1,7 +1,8 @@
 "use client";
 
-import { adviseCorner, cornerInShort, costliest, COSTLY_S, describeCorner, toneOf, type Corner } from "@/lib/lap/corners";
-import { formatSigned, numberWord } from "@/lib/lap/format";
+import { adviseCorner, cornerInShort, costliest, describeCorner, toneOf, type Corner } from "@/lib/lap/corners";
+import { formatSigned } from "@/lib/lap/format";
+import { breakdown, headline } from "@/lib/lap/words";
 import { cn } from "@/lib/utils";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
@@ -17,32 +18,30 @@ export function LossesPanel({ className }: { className?: string }) {
   const level = useLapState((s) => s.level);
   const ranked = [...lap.corners].sort((a, b) => b.lossS - a.lossS);
   const costly = costliest(lap.corners);
-  const cost = costly.reduce((sum, c) => sum + c.lossS, 0);
-  const rest = lap.gapS - cost;
   const talk = level === "new" || level === "intermediate";
 
   return (
     <Panel title={PANEL_NAMES.losses} className={className}>
       <p className="px-3 pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
         <strong className="font-semibold text-ink">
-          Lap {lap.number} is {lap.gapS.toFixed(2)} s off your best.
+          {headline(lap)}
         </strong>{" "}
-        {numberWord(costly.length)} corners cost {cost.toFixed(2)} s. The rest was {Math.abs(rest).toFixed(2)} s {rest < 0 ? "quicker" : "slower"}.
+        {breakdown(lap)}
       </p>
-      <ol>
-        {level === "new" ? (
+      <ol hidden={lap.refNumber === null}>
+        {level === "new" && costly.length ? (
           <>
             {costly.map((c) => (
-              <LossRow key={c.number} corner={c} text={describeCorner(c)} ranked={ranked} />
+              <LossRow key={c.number} corner={c} text={describeCorner(c, lap.refName)} ranked={ranked} />
             ))}
             <li className="border-t border-panel-line px-3 pb-1.5 pt-3.5 text-ink-dim">The other corners</li>
             {ranked.slice(costly.length).map((c) => (
-              <LossRow key={c.number} corner={c} text={cornerInShort(c)} ranked={ranked} />
+              <LossRow key={c.number} corner={c} text={cornerInShort(c, lap.refName)} ranked={ranked} />
             ))}
           </>
         ) : (
           ranked.map((c) => (
-            <LossRow key={c.number} corner={c} text={talk && c.lossS > COSTLY_S ? describeCorner(c) : cornerInShort(c)} ranked={ranked} />
+            <LossRow key={c.number} corner={c} text={talk && costly.includes(c) ? describeCorner(c, lap.refName) : cornerInShort(c, lap.refName)} ranked={ranked} />
           ))
         )}
       </ol>
@@ -86,7 +85,7 @@ function LossRow({ corner: c, text, ranked }: { corner: Corner; text: string; ra
               <tr>
                 <td />
                 <th scope="col">This lap</th>
-                <th scope="col">Best lap</th>
+                <th scope="col">{store.lap.isRefBest ? "Best lap" : `Lap ${store.lap.refNumber}`}</th>
               </tr>
             </thead>
             <tbody>
@@ -102,7 +101,10 @@ function LossRow({ corner: c, text, ranked }: { corner: Corner; text: string; ra
               </tr>
             </tbody>
           </table>
-          <p className="mt-2.5 text-pretty leading-snug">{adviseCorner(c)}</p>
+          <p className="mt-2.5 text-pretty leading-snug">
+            {c.place ? `${c.place}. ` : null}
+            {adviseCorner(c)}
+          </p>
         </div>
       ) : null}
     </li>

@@ -3,9 +3,9 @@
  * from a Turn One Link log (telemetry only). Everything said about it on the page
  * is computed here from the data, never written by hand.
  */
-import { SAMPLE_RECORDING, type Recording } from "@/lib/lap/recording"
+import { SAMPLE_RECORDING } from "@/lib/lap/recording"
 
-export type SampleLap = Recording
+export type SampleLap = typeof SAMPLE_RECORDING
 export const SAMPLE_LAP = SAMPLE_RECORDING
 
 export interface LossWindow {

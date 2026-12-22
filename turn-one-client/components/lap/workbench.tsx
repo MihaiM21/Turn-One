@@ -6,14 +6,14 @@ import { LevelPicker } from "@/components/workbench/level-picker";
 import { createLapStore } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
 import type { Layout } from "@/lib/workbench/layout";
-import { levelNamed, type PanelId } from "@/lib/workbench/levels";
+import { levelNamed, type LapPanelId } from "@/lib/workbench/levels";
 import { cn } from "@/lib/utils";
 
 import { isCalm, PANELS, rearrange, steer, TEXT_SIZE, tracesHeight } from "./panels";
 import { Transport } from "./transport";
 import { LapContext, useLapState, useLapStore } from "./use-lap";
 
-function Panels({ layout, share = 1 }: { layout: Layout<PanelId>; share?: number }) {
+function Panels({ layout, share = 1 }: { layout: Layout<LapPanelId>; share?: number }) {
   const traces = useLapState((s) => s.channels.length);
   const style = { "--share": share, "--traces": tracesHeight(traces) } as CSSProperties;
   if (typeof layout === "string") {

@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import { flushSync } from "react-dom";
 
 import type { LapStore } from "@/lib/lap/store";
-import type { LevelId, PanelId } from "@/lib/workbench/levels";
+import type { LapPanelId, LevelId } from "@/lib/workbench/levels";
 
 import { GripPanel } from "./grip-panel";
 import { LossesPanel } from "./losses-panel";
@@ -14,7 +14,7 @@ import { TrackPanel } from "./track-panel";
 import { GearsPanel, PedalsPanel } from "./use-panels";
 
 /** Each panel of a lap, and the height a drawing gets when panels are stacked on a phone. Traces grow with their number. */
-export const PANELS: Record<PanelId, { panel: ComponentType<{ className?: string }>; stacked?: string }> = {
+export const PANELS: Record<LapPanelId, { panel: ComponentType<{ className?: string }>; stacked?: string }> = {
   losses: { panel: LossesPanel },
   track: { panel: TrackPanel, stacked: "max-stage:h-[300px]" },
   traces: { panel: TracesPanel, stacked: "max-stage:h-(--traces)" },
