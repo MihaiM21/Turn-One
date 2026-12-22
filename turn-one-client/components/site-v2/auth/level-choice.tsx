@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { safeNextPath } from "@/lib/auth-utils";
-import type { LevelId } from "@/lib/lap/levels";
+import type { LevelId } from "@/lib/workbench/levels";
 import { chooseLevel, DEFAULT_LEVEL } from "@/lib/level";
 import { LEVEL } from "@/lib/site/auth";
 

@@ -6,6 +6,7 @@ import { toneOf, type Corner } from "@/lib/lap/corners";
 import { formatLapTime, formatMetres, formatSigned } from "@/lib/lap/format";
 import type { BrakingZone, LapRow } from "@/lib/lap/view";
 import { cn } from "@/lib/utils";
+import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { Panel } from "./panel";
 import { useLapState, useLapStore } from "./use-lap";
@@ -133,7 +134,7 @@ export function CornersPanel({ className }: { className?: string }) {
   const store = useLapStore();
   const picked = useLapState((s) => s.corner);
   return (
-    <Panel title="Corners" className={className}>
+    <Panel title={PANEL_NAMES.corners} className={className}>
       <DataTable
         columns={CORNER_COLUMNS}
         rows={store.lap.corners}
@@ -159,7 +160,7 @@ const BRAKING_COLUMNS: Column<BrakingZone>[] = [
 export function BrakingPanel({ className }: { className?: string }) {
   const store = useLapStore();
   return (
-    <Panel title="Braking zones" className={className}>
+    <Panel title={PANEL_NAMES.braking} className={className}>
       <DataTable
         columns={BRAKING_COLUMNS}
         rows={store.lap.zones}
@@ -188,7 +189,7 @@ export function LapsPanel({ className }: { className?: string }) {
     { title: "Gap", cell: (l) => (l.isBest ? <span className="text-ink-dim">best</span> : <span className="text-lost">{formatSigned(lap.gapS, 3)}</span>) },
   ];
   return (
-    <Panel title="Laps" className={className}>
+    <Panel title={PANEL_NAMES.laps} className={className}>
       <DataTable columns={columns} rows={lap.laps} rowKey={(l) => l.number} isPicked={(l) => l.isShown} />
     </Panel>
   );

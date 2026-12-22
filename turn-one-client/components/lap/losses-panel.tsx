@@ -3,6 +3,7 @@
 import { adviseCorner, cornerInShort, costliest, COSTLY_S, describeCorner, toneOf, type Corner } from "@/lib/lap/corners";
 import { formatSigned, numberWord } from "@/lib/lap/format";
 import { cn } from "@/lib/utils";
+import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { Panel } from "./panel";
 import { useLapState, useLapStore } from "./use-lap";
@@ -21,7 +22,7 @@ export function LossesPanel({ className }: { className?: string }) {
   const talk = level === "new" || level === "intermediate";
 
   return (
-    <Panel title="Where the time went" className={className}>
+    <Panel title={PANEL_NAMES.losses} className={className}>
       <p className="px-3 pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
         <strong className="font-semibold text-ink">
           Lap {lap.number} is {lap.gapS.toFixed(2)} s off your best.

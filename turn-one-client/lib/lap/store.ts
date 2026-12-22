@@ -1,6 +1,6 @@
 import type { ChannelId } from "./channels";
 import { metresAt, valueAt } from "./lap";
-import { levelNamed, type LevelId } from "./levels";
+import { levelNamed, type LevelId } from "@/lib/workbench/levels";
 import type { LapView } from "./view";
 
 export type TrackColour = "gap" | "speed" | "pedals" | "gear";

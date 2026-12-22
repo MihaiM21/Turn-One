@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { CHANNELS } from "@/lib/lap/channels";
+import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { drawingClass, Panel, toolClass } from "./panel";
 import { useLapChange, useSurface } from "./surface";
@@ -66,7 +67,7 @@ export function TracesPanel({ className }: { className?: string }) {
 
   return (
     <Panel
-      title="Traces"
+      title={PANEL_NAMES.traces}
       drawing
       className={className}
       tools={CHANNELS.filter((c) => isExpert || c.unit !== "g").map((c) => (

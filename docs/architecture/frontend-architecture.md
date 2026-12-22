@@ -66,6 +66,21 @@ There is no loading screen around public pages: a finished page would wait behin
 - `admin/` — admin-only: `predictions/`, `trivia/`, `media/`, `notifications/`, `export-graphs/`. Gated by a `checkAdminAccess()` call, not by `middleware.ts`.
 - `notifications/`, `settings/`, `account/` — user-facing utility pages.
 
+### The app frame in v2
+
+`components/shell/app-frame.tsx` is around every app page once the `shell` part is on: the menu on the left, the bar at the top, search, and on a phone the bar at the bottom.
+
+- **The menu is data:** `lib/navigation/app-nav.ts`. A section is one entry in the menu, its pages are tabs in the bar, and a page marked `isQuiet` is only in search. A test reads the folders under `app/(dashboard)` and fails when a new page isn't in the menu, in search or under a listed parent.
+- **Search** (Ctrl K) opens pages and recent sessions. A page adds what it can do with `useCommands` (`components/shell/commands.ts`), such as going to a corner or opening a panel.
+- **A page's own controls** go in the bar with `<InBar>`. An element with `data-desk` fills the screen, without the footer.
+- Menus and dialogs open inside the frame (`useShell().layers`), so they keep its fonts.
+
+### Levels and panels
+
+- `lib/workbench/levels.ts` has the four levels and the layout each one opens; `lib/level.ts` keeps the driver's choice. Read it with `useLevel()`.
+- `lib/workbench/layout.ts` opens, closes and resizes panels in a layout. `usePanels` (`components/workbench/`) adds what the driver changed, kept in the browser for each page and level (`t1.panels.<page>.<level>`), and `<Workspace>` draws it with edges to drag.
+- `components/lap/desk.tsx` is a lap with all of this, for the app; `components/lap/workbench.tsx` is the fixed one on the public site. Both use the panels in `components/lap/panels.tsx`. `/simracing/sessions/sample` opens the recorded lap in the first.
+
 ### Joining and signing in, in v2
 
 The words are in `lib/site/auth.ts`, the forms in `components/site-v2/auth/`, and what happens between them in `lib/join.ts`:

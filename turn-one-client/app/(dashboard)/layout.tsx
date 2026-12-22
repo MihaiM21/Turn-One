@@ -18,7 +18,16 @@ export const metadata: Metadata = generateSEO({
   ],
 });
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // A build-time constant (next.config.ts): the frame that isn't used stays out of the bundle.
+  if (process.env.UI_V2_SHELL === "1") {
+    const { AppFrame } = await import('@/components/shell/app-frame');
+    return (
+      <Suspense fallback={<Loading />}>
+        <AppFrame>{children}</AppFrame>
+      </Suspense>
+    );
+  }
   return (
     <Suspense fallback={<Loading />}>
       <DashboardLayoutClient>{children}</DashboardLayoutClient>
