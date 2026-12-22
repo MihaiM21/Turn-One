@@ -124,8 +124,8 @@ public class TelemetrySessionService : ITelemetrySessionService
             session = newSession;
         }
 
-        if (!string.IsNullOrEmpty(request.TrackId))
-            session.TrackProfileId = (await UpsertTrackProfileAsync(request)).Id;
+        if (SimIds.Normalize(request.TrackId) is { } trackId)
+            session.TrackProfileId = (await UpsertTrackProfileAsync(request, trackId)).Id;
 
         await _context.SaveChangesAsync();
         return session;
@@ -155,9 +155,8 @@ public class TelemetrySessionService : ITelemetrySessionService
         if (!string.IsNullOrEmpty(request.Driver)) session.DriverName = request.Driver;
     }
 
-    private async Task<TrackProfile> UpsertTrackProfileAsync(StartSessionV2Request request)
+    private async Task<TrackProfile> UpsertTrackProfileAsync(StartSessionV2Request request, string trackId)
     {
-        var trackId = request.TrackId!;
         var profile = await _context.TrackProfiles
             .FirstOrDefaultAsync(p => p.Source == request.Source && p.TrackId == trackId);
 
@@ -168,7 +167,7 @@ public class TelemetrySessionService : ITelemetrySessionService
                 Id = Guid.NewGuid(),
                 Source = request.Source,
                 TrackId = trackId,
-                DisplayName = request.TrackName ?? trackId,
+                DisplayName = request.TrackName ?? request.TrackId!,
                 LengthM = request.TrackLengthM ?? 0f,
                 SectorCount = (short)(request.SectorCount ?? 3),
                 SectorBoundariesM = request.SectorBoundariesM ?? Array.Empty<float>(),

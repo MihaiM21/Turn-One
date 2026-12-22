@@ -445,6 +445,21 @@ try
         // Curated track / car catalog for leaderboards (idempotent)
         await CatalogService.SeedAsync(db);
 
+        // One profile per circuit, however its id was spelled (idempotent). Laps still work without it,
+        // so a failure is logged and tried again at the next start instead of keeping the site down.
+        try
+        {
+            using var mergeScope = app.Services.CreateScope();
+            var merges = await TrackProfileMerger.RunAsync(mergeScope.ServiceProvider.GetRequiredService<TurnOneDbContext>());
+            foreach (var m in merges)
+                Log.Information("Track profile {Source}/{TrackId} (was {KeptTrackId}): {Profiles} merged into {KeptId}, {Sessions} sessions and {Corners} corners moved",
+                    m.Source, m.TrackId, m.KeptTrackId, m.ProfilesMerged, m.KeptId, m.SessionsMoved, m.CornersMoved);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Merging duplicate track profiles failed; trying again at the next start");
+        }
+
         // Seed trivia questions
         Log.Information("Seeding trivia questions...");
         await TriviaSeeder.SeedTriviaQuestions(db);
