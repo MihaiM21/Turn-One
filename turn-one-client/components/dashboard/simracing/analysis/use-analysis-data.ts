@@ -78,8 +78,7 @@ export function useAnalysisData(
                     if (cornersRes.status === "fulfilled") {
                         setCorners(cornersRes.value);
                     } else {
-                        // The corner comparison is PRO-only and the page already gates that panel;
-                        // a 403 here must not read as "the overlay is gated".
+                        // The overlay request carries the same plan limits and already reports them.
                         setCorners(null);
                     }
 

@@ -66,6 +66,7 @@ import { buildSegments, segmentDeltas } from "@/lib/simracing/segments";
 import { buildTimeAxis, cornerOnAxis } from "@/lib/simracing/time-axis";
 import { DISTANCE_AXIS, type AxisMap } from "@/components/dashboard/simracing/charts/uplot/cursor-sync";
 import { usePlan } from "@/hooks/use-plan";
+import { useAuth } from "@/components/auth/auth-provider";
 
 /**
  * /simracing/sessions/[id] — the session workbench (PBI-068, layout A "Split", chosen 2026-11-25).
@@ -352,7 +353,10 @@ export default function SessionWorkbenchPage() {
         return buildSegments(corners, delta.length ? delta[delta.length - 1].distance : 0);
     }, [refParsed, lapParsed, delta]);
     const segDeltas = useMemo(() => segmentDeltas(segments, delta), [segments, delta]);
-    const { atLeast } = usePlan();
+    const { features } = usePlan();
+    const { user } = useAuth();
+    // Your own laps are free in full (PBI-005); only another driver's session needs a plan.
+    const isOwner = !!session && !!user && session.userId === user.id;
 
     const maxRpm = useMemo(() => {
         const rpms = laps.map(l => l.maxRpm).filter(r => r > 0);
@@ -510,7 +514,7 @@ export default function SessionWorkbenchPage() {
             key: "style",
             label: "Driving style",
             node: (
-                <PlanGate required="PRO" title="Driving style" description="Your inputs profiled against the reference lap.">
+                <PlanGate own={isOwner} required="PRO" title="Driving style" description="Your inputs profiled against the reference lap.">
                     <DrivingStylePanel samples={lapSamples} referenceSamples={isSameLap ? null : refSamples} referenceLabel={refLabel} />
                 </PlanGate>
             ),
@@ -519,7 +523,7 @@ export default function SessionWorkbenchPage() {
             key: "grip",
             label: "Friction circle",
             node: (
-                <PlanGate required="PRO" title="Friction circle" description="How much of the tyre's grip the lap used.">
+                <PlanGate own={isOwner} required="PRO" title="Friction circle" description="How much of the tyre's grip the lap used.">
                     <FrictionCircleChart samples={lapSamples} />
                 </PlanGate>
             ),
@@ -528,7 +532,7 @@ export default function SessionWorkbenchPage() {
             key: "gears",
             label: "Shift points",
             node: (
-                <PlanGate required="PRO" title="Shift points" description="Where you change gear against the rev limit.">
+                <PlanGate own={isOwner} required="PRO" title="Shift points" description="Where you change gear against the rev limit.">
                     <ShiftHistogram samples={lapSamples} maxRpm={maxRpm} />
                 </PlanGate>
             ),
@@ -635,7 +639,7 @@ export default function SessionWorkbenchPage() {
                 <div className="grid gap-3 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:[grid-template-areas:'map_charts'_'losses_charts']">
                     <section className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-3 xl:[grid-area:map]" aria-label="Track map">
                         {map}
-                        {atLeast("PRO") && !isSameLap && segments.length > 1 ? (
+                        {(isOwner || features.compareOthers) && !isSameLap && segments.length > 1 ? (
                             <SegmentStepper
                                 key={`${selectedLap}-${referenceLap}`}
                                 segments={segments}
@@ -671,7 +675,7 @@ export default function SessionWorkbenchPage() {
                                 </div>
                             </div>
                         ) : null}
-                        <PlanGate required="PRO" title="Lap delta" description="Time gained and lost against the reference lap, along the lap.">
+                        <PlanGate own={isOwner} required="PRO" title="Lap delta" description="Time gained and lost against the reference lap, along the lap.">
                             {isSameLap ? (
                                 <p className="px-1 py-6 text-center text-xs text-muted-foreground">
                                     Pick a different reference lap to see where this lap gained or lost time.
@@ -713,7 +717,7 @@ export default function SessionWorkbenchPage() {
 
                     <section className="min-w-0 rounded-lg border border-border bg-card px-4 py-3 xl:[grid-area:losses]" aria-label="Where the time went">
                         <p className="eyebrow mb-2 text-[10px]">Where the time went · vs {refLabel}</p>
-                        <PlanGate required="PRO" title="Time losses" description="The sections of the lap that cost the most time, ranked.">
+                        <PlanGate own={isOwner} required="PRO" title="Time losses" description="The sections of the lap that cost the most time, ranked.">
                             {isSameLap ? (
                                 <p className="text-xs text-muted-foreground">Same lap on both sides; pick another reference.</p>
                             ) : (

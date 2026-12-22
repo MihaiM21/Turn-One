@@ -11,6 +11,8 @@ import { DiamondLoader } from "@/components/ui/diamond-loader";
 interface PlanGateProps {
     /** Minimum plan required to see the real content. */
     required: PlanType;
+    /** The content is the driver's own data, which is free on every plan: skip the gate. */
+    own?: boolean;
     title: string;
     description: string;
     /**
@@ -23,13 +25,16 @@ interface PlanGateProps {
 }
 
 /**
- * Renders `children` when the user's plan is high enough, otherwise an upsell panel.
+ * Renders `children` when the user's plan is high enough or the data is their own, otherwise an
+ * upsell panel.
  *
  * Entitlement comes from `usePlan()`, so locked features are known up front rather than
  * discovered by firing a request and catching a 403.
  */
-export function PlanGate({ required, title, description, preview, children, className }: PlanGateProps) {
+export function PlanGate({ required, own = false, title, description, preview, children, className }: PlanGateProps) {
     const { atLeast, loading } = usePlan();
+
+    if (own) return <>{children}</>;
 
     if (loading) {
         return (

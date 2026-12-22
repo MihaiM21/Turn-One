@@ -43,6 +43,7 @@ import {
 } from '@/lib/userService';
 import { UserProfile, TokenStatus, PasswordChangeRequest } from '@/types/user-types';
 import { toast } from 'sonner';
+import { planCopy, tokensLine } from '@/lib/plans';
 import { notifyBalanceChanged, useBalanceRefresh } from '@/lib/balance-events';
 
 function SectionHeader({ label, title }: { label: string; title: string }) {
@@ -64,40 +65,11 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const getFeaturesByPlan = (planType: string): string[] => {
-  switch (planType) {
-    case 'PRO':
-      return [
-        'Real-time telemetry data',
-        'Advanced analytics dashboard',
-        'Historical race data access',
-        'Track comparison tools',
-        'Export capabilities',
-        'Priority support',
-      ];
-    case 'ELITE':
-      return [
-        'All PRO features',
-        'Exclusive data insights',
-        'Custom analytics',
-        'Dedicated support',
-      ];
-    default:
-      return ['Basic telemetry data', 'Standard analytics', 'Limited data access'];
-  }
+  const plan = planCopy(planType);
+  return [...plan.includes, tokensLine(plan)];
 };
 
-const getPlanPrice = (plan: string) => {
-  switch (plan) {
-    case 'BASIC':
-      return '$0';
-    case 'PRO':
-      return '$9.99';
-    case 'ELITE':
-      return '$19.99';
-    default:
-      return 'N/A';
-  }
-};
+const getPlanPrice = (planType: string) => `$${planCopy(planType).price}`;
 
 function PlanIcon({ plan, className }: { plan: string; className?: string }) {
   if (plan === 'ELITE') return <Crown className={className} />;
@@ -458,11 +430,7 @@ export default function AccountPage() {
                       <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Tier</p>
                       <h3 className="mt-0.5 text-xl font-bold tracking-tight">{profileData.plan || 'BASIC'}</h3>
                       <p className="mt-0.5 max-w-md text-xs text-muted-foreground">
-                        {profileData.plan === 'PRO'
-                          ? 'More tokens, faster responses and historical data.'
-                          : profileData.plan === 'ELITE'
-                            ? 'Unlimited tokens, the complete archive and priority processing.'
-                            : 'Full access to the platform, completely free.'}
+                        {planCopy(profileData.plan).tagline}
                       </p>
                     </div>
                   </div>

@@ -8,7 +8,6 @@ public sealed class LapTrackContext
 {
     public required Guid SessionId { get; init; }
     public required Guid UserId { get; init; }
-    public required PlanType Plan { get; init; }
     public required SimSource Source { get; init; }
     /// <summary>Sim-native track id from <c>session_start</c>; null for legacy sessions without one.</summary>
     public string? TrackId { get; init; }

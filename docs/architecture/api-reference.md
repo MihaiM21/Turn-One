@@ -128,12 +128,12 @@ CRUD for the user's own profile. (Exact route table not exhaustively enumerated 
 | `/sessions/public` | GET | Plan (PRO/ELITE) | Public sessions |
 | `/live` | GET | Plan (PRO/ELITE) | Live sessions available to spectate |
 | `/sessions/{id}` | GET | Auth | Session detail |
-| `/sessions/{id}/chart` | GET | Plan for paid channels | Physics telemetry chart data |
-| `/sessions/{id}/channels?channels=...` | GET | Auth | Specific telemetry channels |
-| `/sessions/{id}/laps/{lapNumber}/chart?channels=...` | GET | Auth | Lap-specific chart |
+| `/sessions/{id}/chart` | GET | Auth | Physics telemetry chart data |
+| `/sessions/{id}/channels?channels=...` | GET | Auth; every channel for the owner, plan channels for others | Specific telemetry channels |
+| `/sessions/{id}/laps/{lapNumber}/chart?channels=...` | GET | Auth; every channel for the owner, plan channels for others | Lap-specific chart |
 | `/sessions/{id}/laps` | GET | Auth | All laps in session |
 | `/sessions/{id}/metrics` | GET | Plan (PRO/ELITE) | Lap analytics (braking/throttle/consistency scores) |
-| `/sessions/{id}/compare?against=&lap=&againstLap=&channels=` | GET | Plan (PRO/ELITE) | Compare two sessions |
+| `/sessions/{id}/compare?against=&lap=&againstLap=&channels=` | GET | Auth for two of your own sessions, PRO/ELITE when one is another driver's | Compare two sessions |
 | `/sessions/{id}/visibility` | PATCH | Auth (Plan for setting Public) | Set session visibility |
 | `/sessions/{id}` | DELETE | Auth | Delete session |
 
@@ -147,9 +147,9 @@ Distance-indexed lap telemetry: decoded channel arrays, corner analysis, overlay
 |---|---|---|---|
 | `/laps/{lapId}/telemetry?channels=&step=2` | GET | Auth + visibility | `LapTelemetryDto` — decoded channel arrays at `step` metres, corners, summary |
 | `/sessions/{sessionId}/laps/{lapNumber}/telemetry?channels=&step=` | GET | Auth + visibility | Same as above, addressed by session + lap number |
-| `/laps/overlay?laps=a,b,c&ref=a&channels=&step=` | GET | Auth + `[RequiresSimFeature("Comparison")]` (PRO+); ≤ 8 laps, BASIC ≤ 2 own-session laps | `LapOverlayDto` — laps resampled to a shared grid with per-lap delta time vs `ref` |
+| `/laps/overlay?laps=a,b,c&ref=a&channels=&step=` | GET | Auth. Your own laps on any plan (≤ 2 on BASIC, ≤ 8 on PRO+); other drivers' public laps PRO+ | `LapOverlayDto` — laps resampled to a shared grid with per-lap delta time vs `ref` |
 | `/laps/{lapId}/corners` | GET | Auth + visibility | `LapCornerDto[]` |
-| `/laps/corners/compare?laps=` | GET | Auth + `[RequiresSimFeature("Comparison")]` (PRO+) | `CornerCompareDto` — rows keyed by reference corner index |
+| `/laps/corners/compare?laps=` | GET | Auth. Same lap rules as `/laps/overlay` | `CornerCompareDto` — rows keyed by reference corner index |
 | `/tracks/me` | GET | Auth | `MyTrackDto[]` — tracks the caller has sessions on |
 | `/tracks/{profileId}` | GET | Auth | `TrackProfileDto` (includes decoded centreline) |
 | `/tracks?source=&trackId=` | GET | Auth | `TrackProfileDto` by (sim, track id) |

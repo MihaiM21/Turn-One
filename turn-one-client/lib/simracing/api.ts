@@ -107,6 +107,8 @@ export interface SimStats {
 }
 
 export interface SimSession {
+    /** The driver who recorded it. */
+    userId?: string;
     id: string;
     carModel: string;
     track: string;

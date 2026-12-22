@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using API.Filters;
 using Application.DTOs;
 using Application.Interfaces;
 using Domain.Enums;
@@ -75,8 +74,8 @@ public class LapTelemetryController : ControllerBase
 
     // ------------------------------------------------------------------------------------- overlay
 
-    // Not gated by RequiresSimFeature: BASIC gets a two-lap overlay of its own laps; the query
-    // service enforces that cap and the PRO rules for cross-session / public laps.
+    // Overlay and corner comparison are free for your own laps. The query service enforces the
+    // lap cap per plan and hides other drivers' laps below PRO.
     [HttpGet("laps/overlay")]
     public async Task<ActionResult<LapOverlayDto>> GetOverlay([FromQuery] string laps, [FromQuery(Name = "ref")] Guid? refLap, [FromQuery] string? channels, [FromQuery] int step = 2)
     {
@@ -100,7 +99,6 @@ public class LapTelemetryController : ControllerBase
     }
 
     [HttpGet("laps/corners/compare")]
-    [RequiresSimFeature("Comparison")]
     public async Task<ActionResult<CornerCompareDto>> CompareCorners([FromQuery] string laps)
     {
         if (!TryGetIdentity(out var userId, out var plan)) return Unauthorized();

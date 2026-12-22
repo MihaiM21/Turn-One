@@ -156,7 +156,7 @@ public class LapProcessor : ILapProcessor
 
         // --- persist ---
         var (data, index, rawBytes) = LapChannelCodec.Encode(
-            PlanFilter(samples, track.Plan),
+            samples,
             new LapContainerMeta { Quality = job.IsLegacy ? "legacy" : null, Gaps = normalized.Gaps, Coverage = normalized.Coverage });
 
         ApplySummary(lap, summary);
@@ -277,14 +277,6 @@ public class LapProcessor : ILapProcessor
         {
             return options;
         }
-    }
-
-    /// <summary>BASIC laps store only the channels that plan may read; storage cost follows the plan.</summary>
-    private static LapSamples PlanFilter(LapSamples samples, PlanType plan)
-    {
-        if (plan >= PlanType.PRO) return samples;
-        var allowed = ChannelRegistry.V2AllowedFor(plan);
-        return samples.Select(allowed);
     }
 
     private static void ApplySummary(TelemetryLap lap, LapSummary s)

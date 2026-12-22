@@ -5,7 +5,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Flag, LineChart, Timer, TrendingDown } from "lucide-react";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { SectionCard } from "@/components/dashboard/simracing/section-card";
-import { PlanGate } from "@/components/dashboard/simracing/plan-gate";
 import { TrackMapV2, type TrackMapV2Lap } from "@/components/dashboard/simracing/charts/track-map-v2";
 import {
     CursorSyncProvider,
@@ -299,15 +298,9 @@ function AnalysisWorkspace() {
                                 ) : null}
                             </SectionCard>
 
-                            <PlanGate
-                                required="PRO"
-                                title="Corner by corner"
-                                description="Braking points, apex speed and throttle application compared corner by corner."
-                            >
-                                <SectionCard label="Corners" title="Corner by corner" loading={loading} flush>
-                                    {corners ? <CornerTable data={corners} laps={cornerLaps} /> : null}
-                                </SectionCard>
-                            </PlanGate>
+                            <SectionCard label="Corners" title="Corner by corner" loading={loading} flush>
+                                {corners ? <CornerTable data={corners} laps={cornerLaps} /> : null}
+                            </SectionCard>
 
                             <SectionCard label="Track" title="Racing line" loading={loading}>
                                 {overlay && trackMapV2Laps.length ? (
@@ -323,7 +316,7 @@ function AnalysisWorkspace() {
 
                             {isPlanGated ? (
                                 <p className="border border-primary/30 bg-primary/5 px-4 py-3 text-xs text-muted-foreground">
-                                    Some of this overlay needs a higher plan — upgrade to see every selected lap.
+                                    Comparing more than two laps, or other drivers&apos; laps, needs a paid plan.
                                 </p>
                             ) : null}
 
@@ -352,20 +345,9 @@ function AnalysisWorkspace() {
                                     </div>
 
                                     <div className="grid gap-4 xl:grid-cols-2">
-                                        {plotsInCategory.map(def =>
-                                            def.isPro ? (
-                                                <PlanGate
-                                                    key={def.key}
-                                                    required="PRO"
-                                                    title={def.title}
-                                                    description={def.description}
-                                                >
-                                                    <PlotFrame definition={def} ctx={plotCtx} />
-                                                </PlanGate>
-                                            ) : (
-                                                <PlotFrame key={def.key} definition={def} ctx={plotCtx} />
-                                            )
-                                        )}
+                                        {plotsInCategory.map(def => (
+                                            <PlotFrame key={def.key} definition={def} ctx={plotCtx} />
+                                        ))}
                                     </div>
                                 </div>
                             ) : null}
