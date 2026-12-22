@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,10 @@ import { resetPassword } from "@/lib/emailService";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 
-export default function ResetPasswordPage(props: any) {
-  // Accept props as any because Next's generated PageProps may type searchParams as a Promise.
-  const searchParams = props?.searchParams;
+export default function ResetPasswordPage({ searchParams }: PageProps<"/auth/reset-password">) {
+  // A promise since Next 16: read directly, the token from the email was always missing.
+  const params = use(searchParams);
+  const token = typeof params.token === "string" ? params.token : "";
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -21,7 +22,6 @@ export default function ResetPasswordPage(props: any) {
   const [error, setError] = useState("");
   const { toast } = useToast();
   const router = useRouter();
-  const token = (searchParams as any)?.token || '';
 
   useEffect(() => {
     if (!token) {

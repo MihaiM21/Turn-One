@@ -1,23 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { use, useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Mail, AlertCircle, CheckCircle } from "lucide-react";
 import { confirmEmail } from "@/lib/emailService";
 import Link from "next/link";
 
-export default function ConfirmEmailPage(props: any) {
-  // Accept `props` as `any` because Next's generated PageProps expects
-  // `searchParams` to be a Promise in some build scenarios. Casting to any
-  // avoids the type-level mismatch while preserving runtime behavior.
-  const searchParams = props?.searchParams;
+export default function ConfirmEmailPage({ searchParams }: PageProps<"/auth/confirm-email">) {
+  // A promise since Next 16: read directly, the token from the email was always missing.
+  const { token } = use(searchParams);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState<string>('Verifying your email...');
-  const token = (searchParams as any)?.token || '';
 
   useEffect(() => {
-    if (!token) {
+    if (typeof token !== 'string' || !token) {
       setStatus('error');
       setMessage('No confirmation token provided. Please check the link in your email.');
       return;
