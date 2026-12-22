@@ -35,7 +35,7 @@ function loadScript(): Promise<void> {
  * Cloudflare Turnstile (H-17). Calls `onToken` with a fresh token, and with null when it expires or
  * fails, so the form can keep its submit button disabled until there is a valid one.
  */
-export function Turnstile({ onToken }: { onToken: (token: string | null) => void }) {
+export function Turnstile({ onToken, className = "flex justify-center" }: { onToken: (token: string | null) => void; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
   const onTokenRef = useRef(onToken)
   onTokenRef.current = onToken
@@ -65,5 +65,5 @@ export function Turnstile({ onToken }: { onToken: (token: string | null) => void
     }
   }, [])
 
-  return <div ref={ref} className="flex justify-center" />
+  return <div ref={ref} className={className} />
 }
