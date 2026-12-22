@@ -132,7 +132,7 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
         }
         if (profileIds.Count == 1 && profileIds[0] == null)
         {
-            var sourceTrackPairs = laps.Select(l => (l.Session.Source, TrackId: l.Session.TrackId ?? l.Session.Track)).Distinct().ToList();
+            var sourceTrackPairs = laps.Select(l => (l.Session.Source, TrackId: SimIds.Normalize(l.Session.TrackId ?? l.Session.Track))).Distinct().ToList();
             if (sourceTrackPairs.Count > 1)
                 return LapQueryResult<LapOverlayDto>.BadRequest("laps are from different tracks");
         }
@@ -344,7 +344,8 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
     public async Task<LapQueryResult<TrackProfileDto>> GetTrackProfileAsync(string source, string trackId, CancellationToken ct = default)
     {
         var sourceEnum = WireEnums.ParseSource(source);
-        var profile = await _db.TrackProfiles.FirstOrDefaultAsync(p => p.Source == sourceEnum && p.TrackId == trackId, ct);
+        var key = SimIds.Normalize(trackId);
+        var profile = await _db.TrackProfiles.FirstOrDefaultAsync(p => p.Source == sourceEnum && p.TrackId == key, ct);
         return profile == null ? LapQueryResult<TrackProfileDto>.NotFound() : LapQueryResult<TrackProfileDto>.Ok(ToTrackProfileDto(profile));
     }
 
