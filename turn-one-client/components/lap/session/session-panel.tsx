@@ -5,10 +5,11 @@ import { useEffect, useState } from "react";
 
 import { formatLapTime } from "@/lib/lap/format";
 import type { SimSession, SimSessionSummary } from "@/lib/simracing/api";
+import { carName } from "@/lib/simracing/names";
 import { getSessionValidations, reasonLabel, type LapEligibility } from "@/lib/simracing/leaderboards";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { Panel } from "../panel";
+import { Panel } from "@/components/workbench/panel";
 
 interface SessionPanelProps {
   session: SimSession;
@@ -34,7 +35,7 @@ export function SessionPanel({ session, summary, note }: SessionPanelProps) {
 
   const figures: [name: string, value: string | null][] = [
     ["Driven", format(new Date(session.startedAt), "d MMM yyyy, HH:mm")],
-    ["Car", session.carModel || null],
+    ["Car", carName(session.carModel) || null],
     ["Laps", summary ? `${summary.totalLaps}, ${summary.validLaps} valid` : String(session.lapCount)],
     ["Best lap", lapTime(summary?.bestLapMs ?? session.bestLapMs)],
     ["Best sectors together", lapTime(summary?.theoreticalBestMs)],

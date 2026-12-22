@@ -5,7 +5,7 @@ import type { LapState } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
 import { PALETTE } from "@/lib/palette";
 
-import { write, type Surface } from "./surface";
+import { write, type Surface } from "@/components/workbench/surface";
 
 /** Middle of the picture in map units, and pixels per map unit as a logarithm so zooming feels even. */
 export interface Camera {

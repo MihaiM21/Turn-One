@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import type { LapState, LapStore } from "@/lib/lap/store";
-
 /** A canvas ready to draw on, in CSS pixels. */
 export interface Surface {
   context: CanvasRenderingContext2D;
@@ -28,7 +26,7 @@ export function write(
   context.fillText(text, x, y);
 }
 
-const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+export const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
  * A canvas that fills its parent and stays sharp. `draw` runs with `changed` true when everything has to be
@@ -72,13 +70,4 @@ export function useSurface(draw: (surface: Surface, changed: boolean) => void) {
   }, [redraw]);
 
   return { ref, redraw, surface };
-}
-
-/** Runs on every change of the lap's state, outside React: cursors move many times a second. */
-export function useLapChange(store: LapStore, onChange: (now: LapState, before: LapState) => void) {
-  const latest = useRef(onChange);
-  useIsomorphicLayoutEffect(() => {
-    latest.current = onChange;
-  });
-  useEffect(() => store.subscribe((before) => latest.current(store.get(), before)), [store]);
 }

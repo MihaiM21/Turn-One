@@ -6,7 +6,7 @@ import { breakdown, headline } from "@/lib/lap/words";
 import { cn } from "@/lib/utils";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { Panel } from "./panel";
+import { Panel } from "@/components/workbench/panel";
 import { useLapState, useLapStore } from "./use-lap";
 
 const TEXT = { lost: "text-lost", gained: "text-gained", level: "text-ink-dim" } as const;

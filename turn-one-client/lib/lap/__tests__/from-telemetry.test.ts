@@ -6,7 +6,7 @@ import { formatLapTime } from "@/lib/lap/format";
 import { valueAt } from "@/lib/lap/lap";
 import { SAMPLE_RECORDING } from "@/lib/lap/recording";
 import { LAP } from "@/lib/lap/sample";
-import { breakdown, headline, missing } from "@/lib/lap/words";
+import { breakdown, firstToLook, headline, missing } from "@/lib/lap/words";
 import type { LapCornerDto, LapTelemetryDto } from "@/lib/simracing/protocol";
 
 const { channels, lap: timed, ref: other } = SAMPLE_RECORDING;
@@ -185,6 +185,12 @@ describe("in words", () => {
     expect(headline({ ...story, gapS: -0.61 })).toBe("Lap 4 is 0.61 s quicker than lap 2.");
     expect(headline({ ...story, gapS: 0 })).toMatch(/exactly as long as lap 2/);
     expect(headline({ ...story, refNumber: null })).toBe("Lap 4 by itself.");
+  });
+
+  it("says what to look at first", () => {
+    expect(firstToLook(LAP)).toEqual({ corner: 8, lead: "T8 is where to look first.", rest: "It cost 1.22 s on lap 2. T1 and T7 cost 1.26 s together." });
+    expect(firstToLook({ ...story, corners: [] })).toEqual({ corner: null, lead: "Lap 4 is 0.60 s slower than lap 2.", rest: "No single corner cost much time." });
+    expect(firstToLook({ ...story, refNumber: null })).toEqual({ corner: null, lead: "Lap 4 by itself.", rest: "" });
   });
 
   it("counts corners the way people do", () => {

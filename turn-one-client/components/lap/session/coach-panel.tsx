@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCoaching } from "@/hooks/use-coaching";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { Panel, PanelNote, toolClass } from "../panel";
+import { Panel, PanelNote, toolClass } from "@/components/workbench/panel";
 import { useLapStore } from "../use-lap";
 
 const link = "font-semibold text-ink underline underline-offset-2 hover:text-white";

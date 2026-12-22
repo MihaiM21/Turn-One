@@ -9,9 +9,8 @@ import type { LapState } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
 import { cn } from "@/lib/utils";
 
-import { Select } from "./select";
-import { useLapChange } from "./surface";
-import { useLapState, useLapStore } from "./use-lap";
+import { Select } from "@/components/workbench/select";
+import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
 const RATES = [1, 2, 4, 8].map((value) => ({ value, label: `${value}×` }));
 

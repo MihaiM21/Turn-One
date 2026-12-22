@@ -1,10 +1,9 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { flushSync } from "react-dom";
 
 import type { LapStore } from "@/lib/lap/store";
-import type { LapPanelId, LevelId } from "@/lib/workbench/levels";
+import type { LapPanelId } from "@/lib/workbench/levels";
 
 import { GripPanel } from "./grip-panel";
 import { LossesPanel } from "./losses-panel";
@@ -27,17 +26,6 @@ export const PANELS: Record<LapPanelId, { panel: ComponentType<{ className?: str
 };
 
 export const tracesHeight = (traces: number) => `${270 + traces * 44}px`;
-
-export const TEXT_SIZE: Record<LevelId, string> = { new: "text-[15px]", intermediate: "text-sm", advanced: "text-[13.5px]", expert: "text-[13px]" };
-
-export const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Panels that keep their place glide to it when they are arranged another way. */
-export function rearrange(change: () => void) {
-  const now = () => flushSync(change);
-  if (!document.startViewTransition || isCalm() || document.hidden) return now();
-  document.startViewTransition(now);
-}
 
 /** Arrow keys walk through the corners and Escape goes back to the whole lap. True when the key was one of them. */
 export function steer(store: LapStore, key: string): boolean {

@@ -6,7 +6,7 @@ import type { LapState } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
 import { PALETTE } from "@/lib/palette";
 
-import { write, type Surface } from "./surface";
+import { write, type Surface } from "@/components/workbench/surface";
 
 /** The ruler, then the strip of corners, then the traces. */
 export const STRIP = { top: 24, height: 22 };

@@ -1,6 +1,7 @@
 "use client";
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import { format } from "date-fns";
 import Link from "next/link";
 import { useState } from "react";
 import { createPortal } from "react-dom";
@@ -8,7 +9,9 @@ import { toast } from "sonner";
 
 import { ShareCardButton } from "@/components/dashboard/simracing/share-card";
 import { useShell } from "@/components/shell/shell-context";
-import { reprocessSession, setVisibility, SimApiError, type SimLap, type SimSession, type SimSessionSummary } from "@/lib/simracing/api";
+import { Confirm } from "@/components/workbench/confirm";
+import { deleteSession, reprocessSession, setVisibility, SimApiError, type SimLap, type SimSession, type SimSessionSummary } from "@/lib/simracing/api";
+import { cn } from "@/lib/utils";
 
 const item =
   "flex h-9 cursor-pointer items-center gap-2.5 rounded-[3px] px-2 font-medium outline-none data-[disabled]:cursor-default data-[highlighted]:bg-[#383838] data-[disabled]:text-ink-dim lg:h-[30px]";
@@ -23,12 +26,16 @@ interface LapMenuProps {
   analysisHref: string;
   onSession: (session: SimSession) => void;
   onReprocess: () => void;
+  onDelete?: () => void;
+  /** In a panel's bar instead of the page's. */
+  isSmall?: boolean;
 }
 
 /** What you can do with a session, besides reading it. */
-export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSession, onReprocess }: LapMenuProps) {
+export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSession, onReprocess, onDelete, isSmall = false }: LapMenuProps) {
   const { layers } = useShell();
   const [isSharing, setSharing] = useState(false);
+  const [isAsking, setAsking] = useState(false);
 
   async function show(to: "me" | "others") {
     const before = session;
@@ -47,7 +54,10 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
       <Dropdown.Root>
         <Dropdown.Trigger
           aria-label="More for this session"
-          className="grid size-[34px] flex-none place-items-center rounded-[3px] bg-panel-raised transition-colors hover:bg-panel-active data-[state=open]:bg-panel-active lg:size-[30px]"
+          className={cn(
+            "grid flex-none place-items-center rounded-[3px] bg-panel-raised transition-colors hover:bg-panel-active data-[state=open]:bg-panel-active",
+            isSmall ? "size-7 lg:size-6" : "size-[34px] lg:size-[30px]",
+          )}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
             <circle cx="3" cy="8" r="1.4" />
@@ -83,15 +93,45 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
                     </Dropdown.RadioItem>
                   ))}
                 </Dropdown.RadioGroup>
+                {onDelete ? (
+                  <>
+                    <Dropdown.Separator className="mx-1 my-1.5 border-t border-[#3a3a3a]" />
+                    <Dropdown.Item onSelect={() => setAsking(true)} className={`${item} text-lost`}>
+                      Delete the session
+                    </Dropdown.Item>
+                  </>
+                ) : null}
               </>
             ) : null}
           </Dropdown.Content>
         </Dropdown.Portal>
       </Dropdown.Root>
+      {onDelete ? (
+        <Confirm
+          isOpen={isAsking}
+          onOpenChange={setAsking}
+          title={`Delete ${session.track || "this session"}, ${format(new Date(session.startedAt), "d MMM")}?`}
+          text="All of its laps go too. This can’t be undone."
+          action="Delete"
+          onConfirm={onDelete}
+        />
+      ) : null}
       {/* Outside the bar, which would keep it under the phone's menu. */}
       {layers && createPortal(<ShareCardButton session={session} summary={summary} laps={laps} open={isSharing} onOpenChange={setSharing} />, layers)}
     </>
   );
+}
+
+/** Deletes a session with its laps. True when it is gone. */
+export async function removeSession(sessionId: string): Promise<boolean> {
+  try {
+    await deleteSession(sessionId);
+    toast.success("Session deleted.");
+    return true;
+  } catch {
+    toast.error("The session couldn’t be deleted. Try again.");
+    return false;
+  }
 }
 
 /** Asks the server to work the laps out again from what Link sent. True when it started. */

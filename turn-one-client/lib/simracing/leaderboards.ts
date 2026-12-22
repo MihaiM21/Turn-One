@@ -63,6 +63,9 @@ export interface PersonalBest {
     lapTimeMs: number;
     rank: number;
     total: number;
+    /** The next quicker driver, and by how much; null for the leader. */
+    aheadDriver?: string | null;
+    aheadByMs?: number | null;
 }
 
 export const getTracks = (sim: BoardSim) =>

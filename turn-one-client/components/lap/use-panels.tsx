@@ -6,7 +6,7 @@ import { PALETTE } from "@/lib/palette";
 import { gearName } from "@/lib/lap/channels";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { Panel, PanelNote } from "./panel";
+import { Panel, PanelNote } from "@/components/workbench/panel";
 import { useLapStore } from "./use-lap";
 
 /** What the feet did, as a share of the lap. */

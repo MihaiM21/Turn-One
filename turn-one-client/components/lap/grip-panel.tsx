@@ -6,9 +6,9 @@ import { missing } from "@/lib/lap/words";
 import { PALETTE } from "@/lib/palette";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { drawingClass, Panel, PanelNote } from "./panel";
-import { useLapChange, useSurface, write } from "./surface";
-import { useLapStore } from "./use-lap";
+import { drawingClass, Panel, PanelNote } from "@/components/workbench/panel";
+import { useSurface, write } from "@/components/workbench/surface";
+import { useLapChange, useLapStore } from "./use-lap";
 
 const FAINT = "#7d7d7d";
 

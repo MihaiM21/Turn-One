@@ -1,6 +1,6 @@
 "use client";
 
-import { Select } from "@/components/lap/select";
+import { Select } from "@/components/workbench/select";
 import { LEVELS, type LevelId } from "@/lib/workbench/levels";
 import { cn } from "@/lib/utils";
 

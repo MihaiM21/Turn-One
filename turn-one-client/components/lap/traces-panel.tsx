@@ -6,11 +6,11 @@ import { CHANNELS, isThere, lackedBy } from "@/lib/lap/channels";
 import { missing } from "@/lib/lap/words";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { drawingClass, Panel, toolClass } from "./panel";
-import { Select } from "./select";
-import { useLapChange, useSurface } from "./surface";
+import { drawingClass, Panel, toolClass } from "@/components/workbench/panel";
+import { Select } from "@/components/workbench/select";
+import { useSurface } from "@/components/workbench/surface";
 import { drawTraceCursor, drawTraces, STRIP, traceAxis } from "./traces-drawing";
-import { useLapState, useLapStore } from "./use-lap";
+import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
 const AXES = [
   { value: "distance" as const, label: "Distance" },

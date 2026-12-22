@@ -79,7 +79,16 @@ There is no loading screen around public pages: a finished page would wait behin
 
 - `lib/workbench/levels.ts` has the four levels and the layout each one opens; `lib/level.ts` keeps the driver's choice. Read it with `useLevel()`.
 - `lib/workbench/layout.ts` opens, closes and resizes panels in a layout. `usePanels` (`components/workbench/`) adds what the driver changed, kept in the browser for each page and level (`t1.panels.<page>.<level>`), and `<Workspace>` draws it with edges to drag.
+- `<Desk>` (`components/workbench/desk.tsx`) puts it together for a page: the level picker and the panels menu in the bar, keys 1 to 4, and panels and levels in search. Give it the names, a layout for each level and a function that draws a panel.
+- What panels are made of is next to it: `Panel`, `DataTable`, `Select`, `Confirm`, and `useSurface` for a canvas.
 - `components/lap/desk.tsx` is a lap with all of this, for the app; `components/lap/workbench.tsx` is the fixed one on the public site. Both use the panels in `components/lap/panels.tsx`. `/simracing/sessions/sample` opens the recorded lap in the first.
+
+### Home and Laps in v2
+
+- `components/app-home/home-desk.tsx` (part `app-home`) opens on the session being driven or the last one, with the one corner to look at first. A driver without sessions gets `first-lap.tsx` instead.
+- `components/sessions/laps-desk.tsx` (part `laps`) has every session and the laps of the one picked, kept in the address (`?session=`). A second click opens it.
+- Sessions are read once, in the frame: `useShell().sessions`. Call `forget` after deleting one, so the menu and the tables agree.
+- "Next driver ahead" comes with the personal bests: `aheadDriver` and `aheadByMs` from `GET /api/simracing/drivers/{username}/pbs`. Hidden drivers are never named there.
 
 ### A lap of your own in v2
 

@@ -14,11 +14,11 @@ import { FONTS_V2 } from "@/lib/fonts-v2";
 import { SimFilterProvider } from "@/lib/simracing/sim-filter";
 
 import { PhoneTabs } from "./phone-tabs";
-import { useRecentSessions } from "./recent-sessions";
 import { Search } from "./search";
 import { ShellContext } from "./shell-context";
 import { SideMenu } from "./side-menu";
 import { TopBar } from "./top-bar";
+import { useSessions } from "./use-sessions";
 
 /** What every app page sits in: the menu, the bar at the top, and search. */
 export function AppFrame({ children }: { children: ReactNode }) {
@@ -40,7 +40,7 @@ function Frame({ children }: { children: ReactNode }) {
   const link = useLinkStatus();
   const unread = useNotificationStats().stats.unreadCount;
   const isAdmin = useIsAdmin();
-  const sessions = useRecentSessions();
+  const sessions = useSessions();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,7 +52,7 @@ function Frame({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const shell = useMemo(() => ({ layers, bar, link, unread, isAdmin, openSearch: () => setSearching(true) }), [layers, bar, link, unread, isAdmin]);
+  const shell = useMemo(() => ({ layers, bar, link, unread, isAdmin, sessions, openSearch: () => setSearching(true) }), [layers, bar, link, unread, isAdmin, sessions]);
   return (
     <ShellContext value={shell}>
       <div
@@ -62,7 +62,7 @@ function Frame({ children }: { children: ReactNode }) {
         <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-[3px] focus:bg-ink focus:px-3 focus:py-2 focus:text-black">
           Skip to the page
         </a>
-        <SideMenu sessions={sessions} />
+        <SideMenu />
         <div className="flex min-h-dvh min-w-0 flex-col max-stage:pb-[calc(54px+env(safe-area-inset-bottom))]">
           <TopBar barRef={setBar} />
           <div id="content" tabIndex={-1} className="flex-1 bg-background text-base font-normal text-foreground outline-none">
@@ -72,7 +72,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
         <PhoneTabs />
         <div ref={setLayers} />
-        <Search isOpen={isSearching} onOpenChange={setSearching} sessions={sessions} />
+        <Search isOpen={isSearching} onOpenChange={setSearching} />
       </div>
     </ShellContext>
   );

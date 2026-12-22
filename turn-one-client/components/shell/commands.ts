@@ -24,11 +24,11 @@ const change = (next: readonly CommandGroup[]) => {
 };
 
 /** Adds to search while the component is on screen. Keep `group` the same object between renders. */
-export function useCommands(group: CommandGroup): void {
+export function useCommands(group: CommandGroup, { isFirst = false }: { /** Above the groups already there. */ isFirst?: boolean } = {}): void {
   useEffect(() => {
-    change([...groups, group]);
+    change(isFirst ? [group, ...groups] : [...groups, group]);
     return () => change(groups.filter((g) => g !== group));
-  }, [group]);
+  }, [group, isFirst]);
 }
 
 const subscribe = (listener: () => void) => {

@@ -5,38 +5,20 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { formatLapTime, getLaps, getMySessions, type SimLap, type SimSession } from "@/lib/simracing/api";
+import { formatLapTime, getLaps, type SimLap, type SimSession } from "@/lib/simracing/api";
 import { cn } from "@/lib/utils";
 
-const SHOWN = 12;
+import { useShell } from "./shell-context";
 
-/** The newest sessions first. Null while they load, and undefined when they can't be read. */
-export function useRecentSessions(): SimSession[] | null | undefined {
-  const [sessions, setSessions] = useState<SimSession[] | null | undefined>(null);
-  useEffect(() => {
-    let isGone = false;
-    const load = () => {
-      if (document.visibilityState === "hidden") return;
-      getMySessions()
-        .then((all) => !isGone && setSessions([...all].sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt)).slice(0, SHOWN)))
-        // What is already there stays; a new try comes with the next visit to the tab.
-        .catch(() => !isGone && setSessions((old) => old ?? undefined));
-    };
-    load();
-    document.addEventListener("visibilitychange", load);
-    return () => {
-      isGone = true;
-      document.removeEventListener("visibilitychange", load);
-    };
-  }, []);
-  return sessions;
-}
+/** The rest are on the Laps page. */
+const SHOWN = 12;
 
 const sessionHref = (id: string) => `/simracing/sessions/${id}`;
 const row = "flex h-[27px] w-full items-center rounded-[3px] text-ink-mid transition-colors hover:bg-panel-raised hover:text-ink aria-[current=page]:bg-panel-active aria-[current=page]:text-ink";
 
 /** Your last sessions with their laps, one click away from every page. */
-export function RecentSessions({ sessions }: { sessions: SimSession[] | null | undefined }) {
+export function RecentSessions() {
+  const { all: sessions } = useShell().sessions;
   const pathname = usePathname();
   const openId = pathname.match(/^\/simracing\/sessions\/([^/]+)/)?.[1];
   if (sessions === null) return null;
@@ -53,7 +35,7 @@ export function RecentSessions({ sessions }: { sessions: SimSession[] | null | u
   }
   return (
     <ul>
-      {sessions.map((session) => (
+      {sessions.slice(0, SHOWN).map((session) => (
         // The one you are on opens by itself.
         <SessionRow key={`${session.id}${session.id === openId ? "-open" : ""}`} session={session} isCurrent={session.id === openId} />
       ))}

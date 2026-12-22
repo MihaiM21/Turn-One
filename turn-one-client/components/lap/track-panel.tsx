@@ -7,11 +7,11 @@ import type { LapPart } from "@/lib/lap/view";
 import { missing } from "@/lib/lap/words";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { drawingClass, Panel, PanelNote, toolClass } from "./panel";
-import { Select } from "./select";
-import { useLapChange, useSurface, type Surface } from "./surface";
+import { drawingClass, Panel, PanelNote, toolClass } from "@/components/workbench/panel";
+import { Select } from "@/components/workbench/select";
+import { useSurface, type Surface } from "@/components/workbench/surface";
 import { drawTrack, frameTrack, placeCornerLabels, trackUnder, type Camera, type CornerLabel } from "./track-drawing";
-import { useLapState, useLapStore } from "./use-lap";
+import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
 const COLOURS: { value: TrackColour; label: string; needs: LapPart[] }[] = [
   { value: "gap", label: "Time gap", needs: [] },
