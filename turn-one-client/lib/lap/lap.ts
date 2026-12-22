@@ -138,7 +138,7 @@ export function driveLap(source: Recording): DrivenLap {
 }
 
 /** A channel's value `metres` into the lap. */
-export function valueAt(lap: DrivenLap, channel: number[], metres: number): number {
+export function valueAt(lap: Pick<DrivenLap, "n" | "stepM">, channel: number[], metres: number): number {
   const f = Math.max(0, Math.min(lap.n - 1, metres / lap.stepM));
   const i = Math.floor(f);
   const next = Math.min(lap.n - 1, i + 1);

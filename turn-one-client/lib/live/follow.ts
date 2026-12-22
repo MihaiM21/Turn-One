@@ -1,4 +1,4 @@
-import { metresAt, valueAt } from "@/lib/lap/lap";
+import { metresAt, valueAt, type DrivenLap } from "@/lib/lap/lap";
 import type { LapView } from "@/lib/lap/view";
 
 /** One moment from the sim, whichever sim it is. Null for what it doesn't send. */
@@ -33,8 +33,13 @@ export interface Moment {
 
 export type Four = readonly [number, number, number, number];
 
+/** As much of a lap as it takes to measure against it: when it was where. */
+export interface Measure {
+  view: Pick<DrivenLap, "n" | "stepM" | "lengthM" | "time">;
+}
+
 /** The lap you are measured against. */
-export interface Reference {
+export interface Reference extends Measure {
   /** "Your best, 2:05.612" */
   name: string;
   view: LapView;
@@ -108,7 +113,7 @@ export const nobody: Memory = {
  * The next moment of a drive. Works out where you are on the reference lap and how far behind it; for a sim
  * that doesn't send distances, from speed, once it has seen you cross the line.
  */
-export function follow(before: Memory, now: Moment, atS: number, reference: Reference | null): Memory {
+export function follow(before: Memory, now: Moment, atS: number, reference: Measure | null): Memory {
   const isNewLap = before.now === null || now.lap !== before.now.lap || now.timeS < before.now.timeS - 1;
   const trail = [
     ...before.trail.filter((t) => t.atS >= atS - TRAIL_S - 0.5),

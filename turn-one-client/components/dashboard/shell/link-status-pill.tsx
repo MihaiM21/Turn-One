@@ -16,13 +16,15 @@ export type LinkStatus =
   | { kind: "online"; device: LinkDevice }
   | { kind: "offline"; device: LinkDevice | null }
 
+export const isOnline = (device: LinkDevice, now = Date.now()): boolean => device.lastSeenAt !== null && now - Date.parse(device.lastSeenAt) < ONLINE_WINDOW_MS
+
 export function summariseDevices(devices: LinkDevice[], now = Date.now()): LinkStatus {
   if (devices.length === 0) return { kind: "none" }
   const seen = devices
     .filter((d) => d.lastSeenAt)
     .sort((a, b) => Date.parse(b.lastSeenAt!) - Date.parse(a.lastSeenAt!))
   const latest = seen[0] ?? null
-  if (latest && now - Date.parse(latest.lastSeenAt!) < ONLINE_WINDOW_MS) return { kind: "online", device: latest }
+  if (latest && isOnline(latest, now)) return { kind: "online", device: latest }
   return { kind: "offline", device: latest }
 }
 

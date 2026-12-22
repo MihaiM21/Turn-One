@@ -26,6 +26,13 @@ export const V2_PARTS = [
   "live",
   "leaderboards",
   "settings",
+  /** Where Turn One Link is signed in, and what it listens to. */
+  "computers",
+  /** Your page, and everybody else's. */
+  "driver",
+  /** The page with the links, and what OBS shows. */
+  "overlays",
+  "rewards",
 ] as const;
 
 export type V2Part = (typeof V2_PARTS)[number];
@@ -37,7 +44,7 @@ export const V2_ENABLED: readonly V2Part[] = [];
 const ON_THE_SITE: readonly V2Part[] = ["home", "product", "link", "pricing", "archive", "company", "lab", "auth"];
 
 /** App pages: their controls sit in the new frame, so none of them works without it. */
-const IN_THE_APP: readonly V2Part[] = ["lap", "app-home", "laps", "live", "leaderboards", "settings"];
+const IN_THE_APP: readonly V2Part[] = ["lap", "app-home", "laps", "live", "leaderboards", "settings", "computers", "driver", "overlays", "rewards"];
 
 export function resolveV2(override: string | undefined, enabled: readonly V2Part[] = V2_ENABLED): ReadonlySet<V2Part> {
   const value = override?.trim();
@@ -46,6 +53,8 @@ export function resolveV2(override: string | undefined, enabled: readonly V2Part
   const on = new Set([...enabled, ...V2_PARTS.filter((p) => names.includes(p))]);
   if (ON_THE_SITE.some((p) => on.has(p))) on.add("site");
   if (IN_THE_APP.some((p) => on.has(p))) on.add("shell");
+  // Whether your laps train the coach is asked in Settings now, and no longer on the page of the computers.
+  if (on.has("computers")) on.add("settings");
   return on;
 }
 

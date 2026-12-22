@@ -154,3 +154,39 @@ export const BOARDS_LAYOUTS: Record<LevelId, Layout<BoardsPanelId>> = {
   advanced: row<BoardsPanelId>([0.66, "board"], [0.34, column<BoardsPanelId>([0.55, "you"], [0.45, "totals"])]),
   expert: row<BoardsPanelId>([0.66, "board"], [0.34, column<BoardsPanelId>([0.5, "you"], [0.5, "totals"])]),
 };
+
+/** For a page with the same panels at every level: there a level only changes the size of the text. */
+const always = <Id extends string>(layout: Layout<Id>): Record<LevelId, Layout<Id>> => ({ new: layout, intermediate: layout, advanced: layout, expert: layout });
+
+export type SettingsPanelId = "level" | "units" | "privacy";
+
+export const SETTINGS_PANELS: Record<SettingsPanelId, string> = { level: "How much to show", units: "Units", privacy: "Who can see your laps" };
+
+export const SETTINGS_LAYOUTS = always(row<SettingsPanelId>([0.62, "level"], [0.38, column<SettingsPanelId>([0.3, "units"], [0.7, "privacy"])]));
+
+export type ComputersPanelId = "computers" | "sims";
+
+export const COMPUTERS_PANELS: Record<ComputersPanelId, string> = { computers: "Computers", sims: "Sims" };
+
+export const COMPUTERS_LAYOUTS = always(row<ComputersPanelId>([0.46, "computers"], [0.54, "sims"]));
+
+export type DriverPanelId = "bests" | "visible";
+
+export const DRIVER_PANELS: Record<DriverPanelId, string> = { bests: "Personal bests", visible: "Who can see this" };
+
+export const DRIVER_LAYOUTS = always(row<DriverPanelId>([0.68, "bests"], [0.32, "visible"]));
+
+/** Somebody else's page: what they let others see is theirs to know. */
+export const OTHER_DRIVER_LAYOUTS = always<"bests">("bests");
+
+export type OverlaysPanelId = "sources" | "links";
+
+export const OVERLAYS_PANELS: Record<OverlaysPanelId, string> = { sources: "Browser sources for OBS", links: "Links" };
+
+export const OVERLAYS_LAYOUTS = always(row<OverlaysPanelId>([0.66, "sources"], [0.34, "links"]));
+
+export type RewardsPanelId = "balance" | "earn";
+
+export const REWARDS_PANELS: Record<RewardsPanelId, string> = { balance: "Coins and level", earn: "Earn and spend" };
+
+export const REWARDS_LAYOUTS = always(row<RewardsPanelId>([0.64, "balance"], [0.36, "earn"]));

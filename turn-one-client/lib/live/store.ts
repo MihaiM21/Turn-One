@@ -1,20 +1,20 @@
-import { follow, nobody, type Live, type Moment, type Reference } from "./follow";
+import { follow, nobody, type Live, type Measure, type Moment, type Reference } from "./follow";
 
 export type Feed = "connecting" | "waiting" | "driving" | "paused" | "disconnected";
 
-export interface LiveStore {
+export interface LiveStore<Against extends Measure = Reference> {
   get: () => Live;
   /** Called at most once for every frame the screen draws. */
   subscribe: (listener: () => void) => () => void;
   take: (moment: Moment) => void;
-  measureAgainst: (reference: Reference | null) => void;
-  reference: () => Reference | null;
+  measureAgainst: (reference: Against | null) => void;
+  reference: () => Against | null;
 }
 
 /** What is happening right now, kept outside React: it changes twenty times a second. */
-export function createLiveStore(clock: () => number = () => performance.now() / 1000): LiveStore {
+export function createLiveStore<Against extends Measure = Reference>(clock: () => number = () => performance.now() / 1000): LiveStore<Against> {
   let live = nobody;
-  let reference: Reference | null = null;
+  let reference: Against | null = null;
   let isQueued = false;
   const listeners = new Set<() => void>();
   const tell = () => {

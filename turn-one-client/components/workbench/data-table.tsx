@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 export interface Column<Row> {
   title: string;
+  /** The cells speak for themselves: the title is only read out. */
+  hideTitle?: boolean;
   /** What to sort by; a column without it can't be sorted. */
   value?: (row: Row) => number | string | null;
   cell: (row: Row) => ReactNode;
@@ -68,6 +70,8 @@ export function DataTable<Row>({ columns, rows, rowKey, sort: initial, isPicked,
                   {column.title}
                   {sort?.by === column.title ? <span aria-hidden="true">{sort.descending ? " ▾" : " ▴"}</span> : null}
                 </button>
+              ) : column.hideTitle ? (
+                <span className="sr-only">{column.title}</span>
               ) : (
                 column.title
               )}

@@ -101,6 +101,19 @@ There is no loading screen around public pages: a finished page would wait behin
 
 `components/boards/`. The board opens on the track you drove last. `lib/simracing/board-rows.ts` has which rows to show and where the time to the driver ahead is; `ahead` comes with the board.
 
+### Settings, Turn One Link, Your page, Overlays and Rewards in v2
+
+These pages have the same panels at every level (`always` in `lib/workbench/levels.ts`); there a level only changes the size of the text.
+
+- **Settings** (`components/settings/`): the level, the units, and who can see your laps. `WhoSees` is also on Your page. Whether your laps train the coach is asked here and no longer on `/link`, so the `computers` part turns `settings` on.
+- **Units** (`lib/units.ts`, `useUnits`): everything is kept in km/h, °C and psi, and a unit is only how it is written down. Write a recorded figure with `inUnit` or `withUnit`, never with a unit typed into the text. Kept in this browser as `t1.units`. Analysis, Coach and the picture of a lap still write km/h.
+- **Turn One Link** (`/link`, `components/computers/`): Link opens it with `?code=`, so the address and the parameter have to stay.
+- **Your page** (`/simracing/drivers/{username}`, `components/driver/`): another driver's page shows your own best next to theirs.
+- **Overlays**: `/simracing/streamer` hands out the links, `/overlay/{token}/{cockpit|lap|leaderboard}` is what OBS opens. The key a link is traded for only opens the live feed, so an overlay may not ask for laps: `lib/live/recorder.ts` keeps the best whole lap out of what goes by and the gap is to that one. The key lasts half an hour; `use-overlay-feed.ts` gets a new one when the connection drops. OBS has none of the driver's settings, so the speed unit and the board are in the address (`lib/overlays.ts`).
+- **Rewards** (`components/rewards/`): the coin history is `GET /api/coin/transactions`.
+
+Choices kept in the browser go through `savedChoice` (`lib/saved-choice.ts`), which also hears changes from other tabs and works with storage blocked.
+
 ### A lap of your own in v2
 
 `/simracing/sessions/[id]` is `components/lap/session/session-lap.tsx` once the `lap` part is on. The address holds the view: `?lap=3&ref=4&at=1520&x=time` is lap 3 against lap 4, in the corner at 1 520 m, along lap time.

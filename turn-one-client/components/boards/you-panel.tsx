@@ -1,51 +1,28 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-
-import { lapHref } from "@/components/lap/session/hrefs";
+import { useOpenLap } from "@/components/lap/session/use-open-lap";
+import { ShownAsSelect, useShownAs } from "@/components/settings/shown-as";
+import { mainButtonClass } from "@/components/workbench/button";
 import { Panel, PanelNote } from "@/components/workbench/panel";
-import { Select } from "@/components/workbench/select";
 import { formatLapTime, formatSigned } from "@/lib/lap/format";
-import { getLapTelemetry } from "@/lib/simracing/api";
 import { leadOver, sectorGaps, whereItIs } from "@/lib/simracing/board-rows";
-import { getMyVisibility, setMyVisibility, type LeaderboardVisibility } from "@/lib/simracing/leaderboards";
 import { cn } from "@/lib/utils";
 import { BOARDS_PANELS } from "@/lib/workbench/levels";
 
 import type { BoardData } from "./use-board";
 
-const SHOWN_AS: { value: LeaderboardVisibility; label: string }[] = [
-  { value: "public", label: "My name" },
-  { value: "anonymous", label: "Anonymous" },
-  { value: "hidden", label: "Not at all" },
-];
-
 /** Where the time to the driver ahead is, and the way to your lap to look for it. */
 export function YouPanel({ data: { board, status } }: { data: BoardData }) {
-  const router = useRouter();
-  const [isOpening, setOpening] = useState(false);
+  const shownAs = useShownAs();
+  const { open, isOpening } = useOpenLap();
   const me = board?.me ?? null;
   const ahead = board?.ahead ?? null;
   const gaps = me && ahead ? sectorGaps(me, ahead) : [];
   const widest = Math.max(0.05, ...gaps.map((g) => Math.abs(g ?? 0)));
   const lead = board ? leadOver(board) : null;
 
-  /** A board knows the lap, and the page of a lap needs its session too. */
-  async function open(lapId: string) {
-    setOpening(true);
-    try {
-      const { sessionId, lapNumber } = await getLapTelemetry(lapId, { step: 10, channels: ["speed"] });
-      router.push(lapHref(sessionId, { lap: lapNumber, ref: null }));
-    } catch {
-      setOpening(false);
-      toast.error("Your lap didn’t open. Try again.");
-    }
-  }
-
   return (
-    <Panel title={BOARDS_PANELS.you} className="flex-1" tools={<ShownAs />}>
+    <Panel title={BOARDS_PANELS.you} className="flex-1" tools={<ShownAsSelect compact choice={shownAs} />}>
       {!board ? (
         <PanelNote>{status === "loading" ? "Loading…" : "Pick a board to see where you stand."}</PanelNote>
       ) : !me ? (
@@ -94,48 +71,12 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
             </ul>
           ) : null}
           <div className="px-3 pb-3.5">
-            <button type="button" disabled={isOpening} onClick={() => void open(me.lapId)} className="flex h-10 items-center rounded-[3px] bg-ink px-3 text-sm font-semibold text-black transition-colors hover:bg-white disabled:opacity-60 lg:h-[30px]">
+            <button type="button" disabled={isOpening} onClick={() => void open(me.lapId)} className={mainButtonClass}>
               {isOpening ? "Opening…" : "Open your lap"}
             </button>
           </div>
         </>
       )}
     </Panel>
-  );
-}
-
-/** Whether others see your name on the boards. */
-function ShownAs() {
-  const [mode, setMode] = useState<LeaderboardVisibility | null>(null);
-  useEffect(() => {
-    let isGone = false;
-    getMyVisibility().then(
-      (answer) => !isGone && setMode(answer.mode),
-      () => {
-        // Without an answer there is nothing to change.
-      },
-    );
-    return () => {
-      isGone = true;
-    };
-  }, []);
-  if (!mode) return null;
-  return (
-    <Select
-      compact
-      label="Show me as"
-      value={mode}
-      options={SHOWN_AS}
-      onChange={(next) => {
-        setMode(next);
-        setMyVisibility(next).then(
-          () => toast.success(next === "hidden" ? "You’re off the boards now. You still see your own rank." : "Saved."),
-          () => {
-            setMode(mode);
-            toast.error("That wasn’t saved. Try again.");
-          },
-        );
-      }}
-    />
   );
 }

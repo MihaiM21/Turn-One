@@ -76,11 +76,12 @@ export const getTracks = (sim: BoardSim) =>
 export const getCars = (sim: BoardSim) =>
     request<CatalogCar[]>(`/api/simracing/catalog/cars?source=${sim}`);
 
-export function boardQuery(opts: { sim: BoardSim; track: string; car?: string | null; carClass?: string | null; period: BoardPeriod; page?: number }) {
+export function boardQuery(opts: { sim: BoardSim; track: string; car?: string | null; carClass?: string | null; period: BoardPeriod; page?: number; size?: number }) {
     const params = new URLSearchParams({ source: opts.sim, track: opts.track, period: opts.period });
     if (opts.car) params.set("car", opts.car);
     else if (opts.carClass) params.set("class", opts.carClass);
     if (opts.page && opts.page > 1) params.set("page", String(opts.page));
+    if (opts.size) params.set("size", String(opts.size));
     return params.toString();
 }
 
