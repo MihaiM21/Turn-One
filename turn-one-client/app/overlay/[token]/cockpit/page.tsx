@@ -1,10 +1,6 @@
-import OldPage from "./old-page";
+import { Overlay } from "@/components/overlays/overlay";
 
 /** Pasted into OBS: the address has to stay. */
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
-  if (process.env.UI_V2_OVERLAYS === "1") {
-    const { Overlay } = await import("@/components/overlays/overlay");
-    return <Overlay id="cockpit" token={(await params).token} />;
-  }
-  return <OldPage />;
+  return <Overlay id="cockpit" token={(await params).token} />;
 }

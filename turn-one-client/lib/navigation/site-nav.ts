@@ -1,7 +1,4 @@
-import { BETA_SIGNUP_HREF } from "@/components/landing/data";
-import { isV2 } from "@/lib/ui-v2";
-
-/** The public site's links, shared by the v2 header, its menu and the footer. */
+/** The public site's links, shared by the header, its menu and the footer. */
 export interface SiteLink {
   href: string;
   label: string;
@@ -13,7 +10,7 @@ export const SITE_NAV: SiteLink[] = [
   { href: "/download", label: "Turn One Link" },
   { href: "/pricing", label: "Pricing" },
   { href: "/f1", label: "F1 Archive" },
-  { href: isV2("company") ? "/company" : "/about", label: "Company" },
+  { href: "/company", label: "Company" },
 ];
 
 export const SITE_FOOTER: SiteLink[] = [
@@ -25,7 +22,8 @@ export const SITE_FOOTER: SiteLink[] = [
 ];
 
 export const SIGN_IN_HREF = "/auth/login";
-export { BETA_SIGNUP_HREF };
+/** Signing up from here also asks what they drive, for the closed beta (lib/join.ts). */
+export const BETA_SIGNUP_HREF = "/auth/signup?intent=beta";
 
 /** True on the page itself and on anything under it. */
 export const isCurrent = (pathname: string | null, href: string) =>

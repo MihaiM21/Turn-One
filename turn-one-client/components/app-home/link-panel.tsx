@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { formatLastSeen } from "@/components/dashboard/shell/link-status-pill";
+import { formatLastSeen } from "@/lib/simracing/link-status";
 import { useShell } from "@/components/shell/shell-context";
 import { Panel, PanelNote, toolClass } from "@/components/workbench/panel";
 import { HOME_PANELS } from "@/lib/workbench/levels";

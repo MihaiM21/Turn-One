@@ -1,9 +1,7 @@
-import { isV2 } from "@/lib/ui-v2";
-
-import { pathMatches } from "./dashboard-nav";
+import { pathMatches } from "./path-matches";
 
 /**
- * The v2 app menu. A section is one entry in the menu; its pages are tabs in the bar above them. Search
+ * The app menu. A section is one entry in the menu; its pages are tabs in the bar above them. Search
  * (Ctrl K) opens every page here. `__tests__/app-nav.test.ts` checks that no app page is left out.
  */
 export interface AppPage {
@@ -89,8 +87,7 @@ export const ACCOUNT_MENU: AppSection[] = [
     id: "settings",
     title: "Settings",
     pages: [
-      // `/settings` is an "under construction" page until its own part of v2 is on.
-      ...(isV2("settings") ? [{ title: "Settings", href: "/settings", words: "level units privacy" }] : []),
+      { title: "Settings", href: "/settings", words: "level units privacy" },
       { title: "Account", href: "/account", words: "email password plan profile settings" },
       { title: "Notifications", href: "/notifications", words: "messages alerts" },
       { title: "Docs", href: "/docs", words: "help guides manual" },

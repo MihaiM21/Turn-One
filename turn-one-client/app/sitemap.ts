@@ -3,7 +3,6 @@ import { connection } from 'next/server'
 import { assertComplete, getSeasonCatalog, finalSessions } from '@/lib/f1/catalog'
 import { parseNaive } from '@/lib/f1/cache-policy'
 import { eventPath, sessionPath, supportedYears, yearPath } from '@/lib/f1/session-manifest'
-import { isV2 } from '@/lib/ui-v2'
 
 // Rendered on request (not at build) so a build never depends on the F1 API;
 // the F1 pages below come straight from the catalog, which Next's data cache
@@ -21,12 +20,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // and would waste crawl budget on auth-redirect shells.
   const staticPages = [
     { url: '', changeFrequency: 'daily' as const, priority: 1.0 },
-    { url: isV2('company') ? '/company' : '/about', changeFrequency: 'monthly' as const, priority: 0.6 },
+    { url: '/company', changeFrequency: 'monthly' as const, priority: 0.6 },
     { url: '/features', changeFrequency: 'monthly' as const, priority: 0.8 },
     { url: '/pricing', changeFrequency: 'monthly' as const, priority: 0.7 },
     { url: '/download', changeFrequency: 'monthly' as const, priority: 0.8 },
-    // In v2 the archive takes over from the news page.
-    ...(isV2('archive') ? [] : [{ url: '/news', changeFrequency: 'daily' as const, priority: 0.8 }]),
     { url: '/examples', changeFrequency: 'monthly' as const, priority: 0.6 },
     { url: '/contact', changeFrequency: 'yearly' as const, priority: 0.5 },
     { url: '/privacy', changeFrequency: 'yearly' as const, priority: 0.3 },

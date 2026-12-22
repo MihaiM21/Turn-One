@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google"
+import { Barlow, Barlow_Condensed, Barlow_Semi_Condensed, JetBrains_Mono } from "next/font/google"
 import type React from "react"
 import { Suspense } from "react"
 import './globals.css'
@@ -13,10 +13,12 @@ import { generateSEO, generateOrganizationSchema, generateWebsiteSchema } from "
 import { JsonLd } from "@/components/seo/json-ld";
 
 
-// House type (t1-style): Barlow for text, Barlow Condensed for display, JetBrains Mono for numbers.
-const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-barlow", display: "swap" })
+// House type (t1-style): Barlow for text, Barlow Condensed for display, Barlow Semi Condensed for figures in tables,
+// JetBrains Mono for readouts.
+const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow", display: "swap" })
 const barlowCondensed = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-barlow-condensed", display: "swap" })
-const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-jetbrains-mono", display: "swap" })
+const jetbrainsMono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "700", "800"], variable: "--font-jetbrains-mono", display: "swap" })
+const barlowSemi = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-barlow-semi", display: "swap" })
 
 // Enhanced SEO metadata for the entire application
 export const metadata: Metadata = generateSEO({
@@ -46,7 +48,7 @@ export default function RootLayout({ children, }: {
 
     return (
         // Font variables sit on <html>: Tailwind resolves --font-sans there, so on <body> they were never seen.
-        <html lang="en" className={`dark ${barlow.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable}`} style={{ colorScheme: "dark" }} suppressHydrationWarning>
+        <html lang="en" className={`dark ${barlow.variable} ${barlowCondensed.variable} ${barlowSemi.variable} ${jetbrainsMono.variable}`} style={{ colorScheme: "dark" }} suppressHydrationWarning>
             <head>
                 {/* Structured Data for SEO */}
                 <JsonLd data={[organizationSchema, websiteSchema]} />

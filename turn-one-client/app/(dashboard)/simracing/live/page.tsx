@@ -1,9 +1,5 @@
-import OldPage from "./old-page";
+import { LiveDesk } from "@/components/live/live-desk";
 
-export default async function Page() {
-  if (process.env.UI_V2_LIVE === "1") {
-    const { LiveDesk } = await import("@/components/live/live-desk");
-    return <LiveDesk />;
-  }
-  return <OldPage />;
+export default function Page() {
+  return <LiveDesk />;
 }

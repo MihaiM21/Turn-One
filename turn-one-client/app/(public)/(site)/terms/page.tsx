@@ -1,4 +1,3 @@
-import { MainNav } from "@/components/navigation/main-nav"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { ObfuscatedEmail } from "@/components/ui/obfuscated-email"
@@ -511,8 +510,6 @@ const sections: Section[] = [
 export default function TermsPage() {
     return (
         <div className="min-h-screen bg-black">
-            <MainNav />
-
             <main className="container mx-auto px-4 py-12 md:py-20">
                 <div className="mx-auto max-w-4xl">
                     <ScrollAnimation direction="up">

@@ -13,7 +13,7 @@ const prefersPictures = () => {
 };
 
 /**
- * The canvases of the 3D instrument, behind every v2 public page. Nothing is downloaded until a page
+ * The canvases of the 3D instrument, behind every public page. Nothing is downloaded until a page
  * has a `Scene`; text and a picture are on screen first and the drawing takes over. Visitors who ask for
  * less motion or less data, and devices that can't keep up, keep the pictures.
  */

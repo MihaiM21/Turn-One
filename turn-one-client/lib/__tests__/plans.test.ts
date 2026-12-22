@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { FAQ } from "@/components/landing/data";
 import { PLAN_FEATURES, type PlanType } from "@/lib/plan-features";
 import { PLANS } from "@/lib/plans";
+import { PRICING } from "@/lib/site/pricing";
 
 /**
- * PBI-005: the pricing page, the FAQ and the backend say the same thing. The backend enforces the
+ * PBI-005: the pricing page and the backend say the same thing. The backend enforces the
  * plans, so its source is the reference here.
  */
 const backend = (path: string) =>
@@ -39,9 +39,8 @@ describe("plans", () => {
     expect(feature(type, "SpectatePublic")).toBe(String(f.spectatePublic));
   });
 
-  it("says in the FAQ that your own laps are free", () => {
-    const cost = FAQ.find((f) => f.q === "What does it cost?");
-    expect(cost?.a).toMatch(/your own laps.*free/i);
+  it("says on the pricing page that your own laps are free", () => {
+    expect(PRICING.title).toMatch(/your own laps.*free/i);
   });
 
   it("sells three plans and nothing that does not exist", () => {

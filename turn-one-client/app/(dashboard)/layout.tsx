@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
+import { AppFrame } from '@/components/shell/app-frame';
 import { Loading } from '@/components/ui/loading';
-import { DashboardLayoutClient } from './dashboard-layout-client';
 import { generateSEO } from '@/lib/seo';
 import { Metadata } from 'next';
 
@@ -18,19 +18,10 @@ export const metadata: Metadata = generateSEO({
   ],
 });
 
-export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  // A build-time constant (next.config.ts): the frame that isn't used stays out of the bundle.
-  if (process.env.UI_V2_SHELL === "1") {
-    const { AppFrame } = await import('@/components/shell/app-frame');
-    return (
-      <Suspense fallback={<Loading />}>
-        <AppFrame>{children}</AppFrame>
-      </Suspense>
-    );
-  }
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<Loading />}>
-      <DashboardLayoutClient>{children}</DashboardLayoutClient>
+      <AppFrame>{children}</AppFrame>
     </Suspense>
   );
 }
