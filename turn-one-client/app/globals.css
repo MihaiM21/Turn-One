@@ -75,6 +75,11 @@
   --ink-dim: #8f8f8f;
 }
 
+@theme {
+  /* From here on, text stands beside the 3D drawing instead of under it. Same as WIDE in lib/rig/views.ts. */
+  --breakpoint-stage: 56.25rem;
+}
+
 @theme inline {
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;

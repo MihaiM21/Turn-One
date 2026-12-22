@@ -22,6 +22,17 @@ Next.js 15 App Router, organized into route groups for layout isolation:
 
 v2 colours live in `lib/palette.ts` for canvas and WebGL, with the same values as CSS variables in `app/globals.css`; a test keeps the two equal.
 
+### The 3D instrument
+
+The drawing behind the v2 public pages: our own car and power unit as line art over a halftone, and shapes made of dots (the lap, the speed wall, boards, start lights). No 3D library.
+
+- A page asks for a drawing with `<Scene show="drive">` (`components/rig/scene.tsx`), which renders a `data-scene` section with ordinary HTML in it. Scenes are the views in `lib/rig/views.ts` and the shapes in `lib/rig/dots.ts`.
+- `components/rig/stage.tsx` sits in the shared layout, so the canvases outlive a page. It imports `lib/rig/director.ts` only when a page has a scene. The director reads the scroll position and moves the picture from one scene to the next, also from one page to the next.
+- `lib/rig/instrument.ts` draws the models, `lib/rig/cloud.ts` the dots.
+- Every scene has a still picture. It is shown until the models arrive, and instead of the drawing without WebGL2, with reduced motion or data saving, and on devices that stay under 18 frames a second.
+- Models and pictures in `public/rig/` are generated, and so are `lib/rig/*.gen.ts`: see `turn-one-client/scripts/rig/README.md`.
+- `/lab` shows every scene (`NEXT_PUBLIC_UI_V2=site,lab`).
+
 ### Analytics
 
 `components/analytics/analytics-consent.tsx` asks once and loads Google Analytics only after "Allow". Without a yes it removes Analytics cookies. It never renders on `/overlay/*`. There are no ad scripts.

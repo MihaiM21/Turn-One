@@ -62,6 +62,11 @@ const nextConfig: NextConfig = {
           }
         ],
       },
+      {
+        // The 3D models and their pictures carry a hash in their names (scripts/rig).
+        source: '/rig/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
     ];
   },
 
