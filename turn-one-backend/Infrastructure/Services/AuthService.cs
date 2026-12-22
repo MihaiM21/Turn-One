@@ -68,23 +68,24 @@ namespace Infrastructure.Services
                     user.EmailConfirmationToken = GenerateRandomToken();
                     user.EmailConfirmationTokenExpires = DateTime.UtcNow.AddDays(1);
                     await _context.SaveChangesAsync();
-                    
-                    // Resend confirmation email
-                    try
-                    {
-                        var confirmationLink = $"{_appBaseUrl}/auth/confirm-email?token={user.EmailConfirmationToken}";
-                        await _emailService.SendEmailConfirmationAsync(user.Email, confirmationLink);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger?.LogError(ex, "Failed to resend confirmation email to {email}", user.Email);
-                    }
+                }
+
+                // Send the link again, also when the first one still works: they may never have got that email.
+                // Only the right password reaches this, and sign-in is rate limited.
+                try
+                {
+                    var confirmationLink = $"{_appBaseUrl}/auth/confirm-email?token={user.EmailConfirmationToken}";
+                    await _emailService.SendEmailConfirmationAsync(user.Email, confirmationLink);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogError(ex, "Failed to resend confirmation email to {email}", user.Email);
                 }
 
                 return new AuthResponseDto
                 {
                     Success = false,
-                    Message = "Please confirm your email address to login. We've sent a new confirmation link to your email.",
+                    Message = "Confirm your email first. We’ve just sent you the link again.",
                     EmailConfirmed = false
                 };
             }

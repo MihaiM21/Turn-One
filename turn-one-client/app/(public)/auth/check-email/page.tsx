@@ -1,33 +1,15 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import Link from "next/link"
-import { Mail } from "lucide-react"
+import OldPage from "./old-page";
 
-
-export default function CheckEmailPage() {
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="w-full max-w-md">
-        <Card className="border-red-800/20 bg-black/40 backdrop-blur-sm">
-          <CardHeader className="text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-600">
-              <Mail className="h-6 w-6 text-white" />
-            </div>
-            <CardTitle className="text-2xl font-bold text-white">Check Your Email</CardTitle>
-            <CardDescription className="text-red-100">
-              We&apos;ve sent you a confirmation link to complete your registration
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="text-center space-y-4">
-            <p className="text-sm text-red-200">
-              Click the link in your email to verify your account and access your F1 telemetry dashboard.
-            </p>
-            <Button asChild className="w-full bg-red-600 hover:bg-red-700">
-              <Link href="/auth/login">Back to Login</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
-  )
+export default async function Page() {
+  if (process.env.UI_V2_AUTH === "1") {
+    const { AuthScene } = await import("@/components/site-v2/auth/auth-scene");
+    const { SMALL } = await import("@/components/site-v2/ui");
+    const { CHECK_EMAIL } = await import("@/lib/site/auth");
+    return (
+      <AuthScene show="profile" title={CHECK_EMAIL.title} text={CHECK_EMAIL.text}>
+        <p className={SMALL}>{CHECK_EMAIL.help}</p>
+      </AuthScene>
+    );
+  }
+  return <OldPage />;
 }

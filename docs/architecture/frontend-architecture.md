@@ -12,7 +12,7 @@ Next.js 15 App Router, organized into route groups for layout isolation:
 | `app/(public)/(site)/` | Public | landing page, `features/`, `download/`, `pricing/`, `about/`, `news/`, `examples/`, `explore/`, `how-it-works/`, `contact/`, `privacy/`, `terms/`, `cookies/` |
 | `app/(public)/f1/` | Public | F1 Archive: season, event and session pages |
 | `app/(dashboard)/` | Protected (authenticated users) | Dashboard hub, game hub (predictions/trivia/leaderboard), store, sim racing, live dashboards, account/settings, admin |
-| `app/(public)/auth/` | Public | `login/`, `signup/`, `forgot-password/`, `reset-password/`, `confirm-email/`, `check-email/` |
+| `app/(public)/auth/` | Public | `login/`, `signup/`, `forgot-password/`, `reset-password/`, `confirm-email/`, `check-email/`, `level/` (v2) |
 | `app/api/` | Server-side route handlers | `[...endpoint]/route.ts` (external F1 API proxy), `health/route.ts` |
 | `app/overlay/` | Public, token-scoped (no user auth) | `[token]/lap/`, `[token]/leaderboard/`, `[token]/cockpit/` — streaming overlays for OBS |
 
@@ -65,6 +65,16 @@ There is no loading screen around public pages: a finished page would wait behin
 - `generator/` — telemetry data generator (test/demo tool).
 - `admin/` — admin-only: `predictions/`, `trivia/`, `media/`, `notifications/`, `export-graphs/`. Gated by a `checkAdminAccess()` call, not by `middleware.ts`.
 - `notifications/`, `settings/`, `account/` — user-facing utility pages.
+
+### Joining and signing in, in v2
+
+The words are in `lib/site/auth.ts`, the forms in `components/site-v2/auth/`, and what happens between them in `lib/join.ts`:
+
+1. **Join** asks what you drive before it asks for an account. The answers wait in this browser (`t1.betaAnswers`), because the email has to be confirmed first.
+2. **Signing in** (`afterSignIn`) sends them as the beta application, unless the account has one already. Somebody who first signs in on another device fills in the form on `/simracing/beta` instead.
+3. **`/auth/level`** asks once how much of a lap to show (`lib/level.ts`, kept in this browser as `t1.level`), then goes on to `next`. It is skipped when Turn One Link is waiting for a pairing code on `/link`.
+
+Signing in with an unconfirmed email sends the confirmation link again.
 
 ## Auth flow
 
