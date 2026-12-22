@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import type { TrackColour } from "@/lib/lap/store";
+import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { drawingClass, Panel, toolClass } from "./panel";
 import { Select } from "./select";
@@ -146,7 +147,7 @@ export function TrackPanel({ className }: { className?: string }) {
 
   return (
     <Panel
-      title="Track"
+      title={PANEL_NAMES.track}
       drawing
       className={className}
       tools={

@@ -2,7 +2,7 @@ import { Scene } from "@/components/rig/scene";
 import { LevelChoice } from "@/components/site-v2/auth/level-choice";
 import { LevelSketch } from "@/components/site-v2/auth/level-sketch";
 import { Display, Lead } from "@/components/site-v2/ui";
-import { LEVELS } from "@/lib/lap/levels";
+import { LEVELS } from "@/lib/workbench/levels";
 import { LEVEL } from "@/lib/site/auth";
 
 export function LevelPage({ next }: { next: string }) {

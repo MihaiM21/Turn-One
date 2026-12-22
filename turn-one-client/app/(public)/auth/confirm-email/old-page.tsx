@@ -7,7 +7,7 @@ import { Mail, AlertCircle, CheckCircle } from "lucide-react";
 import { confirmEmail } from "@/lib/emailService";
 import Link from "next/link";
 
-export default function ConfirmEmailPage({ searchParams }: PageProps<"/auth/confirm-email">) {
+export default function ConfirmEmailPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   // A promise since Next 16: read directly, the token from the email was always missing.
   const { token } = use(searchParams);
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');

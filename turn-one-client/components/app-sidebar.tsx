@@ -20,25 +20,10 @@ import {
 } from "@/components/ui/sidebar"
 import { useAuth } from "@/components/auth/auth-provider"
 import { useBetaStatus } from "@/hooks/use-beta-status"
+import { useIsAdmin } from "@/hooks/use-is-admin"
 import { ADMIN_NAV_GROUP, DASHBOARD_NAV, resolveNavItems } from "@/lib/navigation/dashboard-nav"
 
 const SECONDARY_NAV = [{ title: "Support", url: "/contact", icon: LifeBuoy }]
-
-/** True when the stored JWT carries the ADMIN role. UI only; the backend enforces [Authorize(Roles = "Admin")]. */
-function tokenIsAdmin(): boolean {
-  if (typeof window === "undefined") return false
-  const token = localStorage.getItem("token")
-  if (!token) return false
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]))
-    return (
-      payload.role === "ADMIN" ||
-      payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] === "ADMIN"
-    )
-  } catch {
-    return false
-  }
-}
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
@@ -52,10 +37,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     [user],
   )
 
-  // Read after mount so the server render and the first client render match.
-  const [isAdmin, setIsAdmin] = React.useState(false)
-  React.useEffect(() => setIsAdmin(user?.role === "ADMIN" || tokenIsAdmin()), [user])
-
+  const isAdmin = useIsAdmin()
   const betaAccepted = useBetaStatus() === "accepted"
 
   const groups = React.useMemo(() => {

@@ -17,12 +17,8 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useNotificationStats } from "@/hooks/use-notification-stats"
 import { DASHBOARD_NAV, findActiveNav, pathMatches } from "@/lib/navigation/dashboard-nav"
-import { useSimFilter } from "@/lib/simracing/sim-filter"
+import { useSimFilter, usesSimFilter } from "@/lib/simracing/sim-filter"
 import { SIM_FILTERS, type SimFilter } from "@/lib/simracing/sims"
-
-/** Pages where the sim filter changes what you see (exact match, or a prefix for sections). */
-const SIM_FILTERED_EXACT = ["/dashboard"]
-const SIM_FILTERED_PREFIXES = ["/simracing/sessions", "/simracing/leaderboards"]
 
 /** Fallback titles for routes that aren't in the sidebar. */
 const ROUTE_TITLES: [string, string][] = [
@@ -67,8 +63,7 @@ export function AppTopbar() {
   const path = usePathname() ?? ""
   const crumbs = useCrumbs(path)
   const { stats } = useNotificationStats()
-  const showSimFilter =
-    SIM_FILTERED_EXACT.includes(path) || SIM_FILTERED_PREFIXES.some((p) => pathMatches(path, p))
+  const showSimFilter = usesSimFilter(path)
 
   return (
     <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/85 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/70 md:px-4">

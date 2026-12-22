@@ -3,6 +3,7 @@
 import { BRAKING } from "@/lib/lap/corners";
 import { valueAt } from "@/lib/lap/lap";
 import { PALETTE } from "@/lib/palette";
+import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { drawingClass, Panel } from "./panel";
 import { useLapChange, useSurface, write } from "./surface";
@@ -62,7 +63,7 @@ export function GripPanel({ className }: { className?: string }) {
   });
   const peak = Math.max(...lap.lateralG.map((g, i) => Math.hypot(g, lap.longitudinalG[i])));
   return (
-    <Panel title="Grip used" drawing className={className}>
+    <Panel title={PANEL_NAMES.grip} drawing className={className}>
       <canvas ref={ref} role="img" aria-label={`Braking and cornering forces through the lap, up to ${peak.toFixed(1)} g`} className={drawingClass} />
     </Panel>
   );
