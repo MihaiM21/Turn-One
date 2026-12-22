@@ -22,6 +22,46 @@ const SHAPES = [
   { name: "tall", width: 390, height: 844, ratio: 2, narrow: true },
 ];
 
+/** What the boards say when the page doesn't choose. */
+const BOARD_TEXT: Partial<Record<SceneName, string>> = { price: "$0", year: "2025" };
+
+interface Stage {
+  rig: Instrument;
+  cloud: Cloud;
+  car: CarMotion;
+  width: number;
+  height: number;
+  narrow: boolean;
+}
+
+/** Draws a scene as it looks when it has come to rest. */
+function drawScene({ rig, cloud, car, width, height, narrow }: Stage, scene: SceneName, text = "") {
+  const view = viewNamed(isViewName(scene) ? scene : "drive", narrow);
+  const framed = frameView(view, { width, height, narrow, textTop: textTop(scene), mouse: [0, 0] });
+  const picture: Picture = { ...view, ...framed, ...car, fade: isViewName(scene) ? 1 : 0 };
+  rig.draw(picture);
+  if (isViewName(scene)) return;
+  const state: CloudState = {
+    width,
+    height,
+    narrow,
+    mouse: [0, 0],
+    time: 0,
+    runner: null,
+    wallProgress: 0,
+    wallRise: 1,
+    wallSpins: false,
+    lit: 5,
+    car: { view: rig.view(framed), shift: framed.shift },
+  };
+  cloud.prepare(scene);
+  if (scene === "led") paintGap(cloud.board("led")!, "+0.52", "#ff2b3f");
+  if (scene === "tower") paintTower(cloud.board("tower")!, towerRows(SAMPLE_BOARD), true);
+  if (scene === "price") paintPrice(cloud.board("price")!, text);
+  if (scene === "year") paintYear(cloud.board("year")!, text);
+  cloud.draw(scene, scene, 1, 1, state);
+}
+
 async function run() {
   await document.fonts.load('700 40px "Barlow Condensed"');
   await document.fonts.load('600 40px "Barlow Condensed"');
@@ -42,31 +82,7 @@ async function run() {
     const car = startMotion(LAP, START_S);
 
     for (const scene of SCENES) {
-      const view = viewNamed(isViewName(scene) ? scene : "drive", narrow);
-      const framed = frameView(view, { width, height, narrow, textTop: textTop(scene), mouse: [0, 0] });
-      const picture: Picture = { ...view, ...framed, ...car, fade: isViewName(scene) ? 1 : 0 };
-      rig.draw(picture);
-      const state: CloudState = {
-        width,
-        height,
-        narrow,
-        mouse: [0, 0],
-        time: 0,
-        runner: null,
-        wallProgress: 0,
-        wallRise: 1,
-        wallSpins: false,
-        lit: 5,
-        car: { view: rig.view(framed), shift: framed.shift },
-      };
-      if (!isViewName(scene)) {
-        cloud.prepare(scene);
-        if (scene === "led") paintGap(cloud.board("led")!, "+0.52", "#ff2b3f");
-        if (scene === "tower") paintTower(cloud.board("tower")!, towerRows(SAMPLE_BOARD), true);
-        if (scene === "price") paintPrice(cloud.board("price")!, "$0");
-        if (scene === "year") paintYear(cloud.board("year")!, "2025");
-        cloud.draw(scene, scene, 1, 1, state);
-      }
+      drawScene({ rig, cloud, car, width, height, narrow }, scene, BOARD_TEXT[scene]);
       out.width = model.width;
       out.height = model.height;
       const context = out.getContext("2d")!;
@@ -95,12 +111,11 @@ async function drawSocial(rig: Instrument, cloud: Cloud, model: HTMLCanvasElemen
   out.width = width;
   out.height = height;
   const context = out.getContext("2d")!;
-  for (const { file, scene, title } of SOCIAL) {
-    const view = viewNamed(scene, false);
-    rig.draw({ ...view, ...frameView(view, { width, height, narrow: false, textTop: 0.5, mouse: [0, 0] }), ...car, fade: 1 });
+  for (const { file, scene, text, title } of SOCIAL) {
+    drawScene({ rig, cloud, car, width, height, narrow: false }, scene, text);
     context.fillStyle = "#020202";
     context.fillRect(0, 0, width, height);
-    context.drawImage(model, 0, 0);
+    context.drawImage(isViewName(scene) ? model : dots, 0, 0);
     // Keeps the drawing out of the title.
     const shade = context.createLinearGradient(0, 0, 640, 0);
     shade.addColorStop(0.6, "#020202");
@@ -108,7 +123,8 @@ async function drawSocial(rig: Instrument, cloud: Cloud, model: HTMLCanvasElemen
     context.fillStyle = shade;
     context.fillRect(0, 0, 640, height);
 
-    const size = 104;
+    // Long titles get smaller letters: four lines fit.
+    const size = title.length > 34 ? 84 : 104;
     context.font = `700 ${size}px "Barlow Condensed"`;
     context.fillStyle = "#ede8de";
     const lines: string[] = [];

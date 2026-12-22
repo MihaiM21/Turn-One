@@ -74,6 +74,9 @@ export function Lead({ className, ...rest }: ComponentProps<"p">) {
   return <p className={cn("max-w-[44ch] text-pretty text-[clamp(1.03rem,1.4vw,1.25rem)] leading-normal text-[#d2d2d2]", className)} {...rest} />;
 }
 
+/** Notes: where something comes from, what is a sample. */
+export const SMALL = "text-[15px] leading-snug text-[#a59f94]";
+
 /** The boxed label the instrument puts on a part. */
 export function Tag({ lit = false, className, children }: { lit?: boolean; className?: string; children: ReactNode }) {
   return (

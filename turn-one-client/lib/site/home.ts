@@ -3,11 +3,9 @@ import { numberWord } from "@/lib/lap/format";
 import { LAP } from "@/lib/lap/sample";
 import { SAMPLE_RECORDING } from "@/lib/lap/recording";
 import type { ViewName } from "@/lib/rig/views";
-import { SIMS } from "@/lib/simracing/sims";
-import { SOCIAL_LINKS } from "@/lib/social-links";
 
 /**
- * Every word on the Home page. Figures come from the recorded lap or from code, never from here:
+ * Every word on the Home page that no other page has. Figures come from the recorded lap or from code, never from here:
  * `lib/site/__tests__/home.test.ts` checks the ones that are written out.
  */
 
@@ -18,7 +16,6 @@ const seconds = (value: number) => value.toFixed(2);
 export const HERO = {
   title: "Find the tenth in every corner",
   text: "Turn One records every lap you drive in ACC, EA SPORTS F1 25 and iRacing, and shows you where the time went.",
-  join: "Join the beta",
   apart: "Take it apart",
   note: `The car is driving a real lap of ${SAMPLE_RECORDING.track}, recorded with Turn One Link.`,
 };
@@ -103,11 +100,6 @@ export const TOOL = {
   lap: { name: `${SAMPLE_RECORDING.track}, ${SAMPLE_RECORDING.car}`, against: `Lap ${LAP.number} against lap ${LAP.refNumber}` },
 };
 
-export const BESIDE = {
-  title: "Put your phone beside the wheel",
-  text: "Your gap to your best, live. Red while you’re losing time, green while you’re gaining it. You’ll feel the colour before you read the number.",
-};
-
 export const BOARD = {
   title: "Take the next place",
   text: "Every sim, track and car has a board. A lap is checked on the server before it ranks: valid in the sim, full distance, sectors that add up.",
@@ -128,36 +120,6 @@ export interface BoardRow {
   timeMs: number;
   isYou?: boolean;
 }
-
-export const MAKE = {
-  title: "What we make",
-  items: [
-    { name: "Turn One", text: "Read your laps: where the time went, corner by corner", href: "/features", scene: "profile" as const },
-    { name: "Turn One Link", text: "Records every lap you drive, on your own PC", href: "/download", scene: "hands" as const },
-    { name: "T1API", text: "Timing, speed and telemetry from past F1 sessions, for developers", href: "https://docs.t1f1.com", scene: "plan" as const },
-    { name: "The channel", text: "Films about how racing works, drawn like this page", href: SOCIAL_LINKS.youtube, scene: "bare" as const },
-  ],
-};
-
-/** One line per game; F1 25 and its 2026 Season Pack are one game. */
-const GAMES = [
-  { name: "Assetto Corsa Competizione", id: "acc", more: "" },
-  { name: "EA SPORTS F1 25", id: "f1_25", more: ", 2026 Season Pack included" },
-  { name: "iRacing", id: "iracing", more: "" },
-  { name: "Assetto Corsa", id: "ac", more: "" },
-];
-
-export const WORKS_WITH = {
-  title: "Works with",
-  rows: GAMES.map(({ name, id, more }) => {
-    const sim = SIMS.find((s) => s.id === id)!;
-    return {
-      name,
-      text: `${sim.experimental ? "Experimental: laps are recorded but don’t rank yet. " : ""}Reads ${sim.reads}${more}.`,
-      note: sim.platforms.join(", "),
-    };
-  }),
-};
 
 export const FAQ = {
   title: "Before you ask",
@@ -181,9 +143,4 @@ export const FAQ = {
         "Your own laps are free, at every level. Paid plans add other drivers’ laps, coaching tips, overlays and spectating. They aren’t on sale yet.",
     },
   ],
-};
-
-export const END = {
-  title: "Lights out in January",
-  text: "The closed beta takes 20 to 50 drivers from January 2027. Tell us your sims and your setup, and the answer shows up in your dashboard.",
 };

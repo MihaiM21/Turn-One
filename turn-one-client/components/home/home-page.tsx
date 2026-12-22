@@ -5,8 +5,9 @@ import styles from "@/components/rig/rig.module.css";
 import { Flight, LapLabel, Readouts, Scene } from "@/components/rig/scene";
 import { SceneList } from "@/components/rig/scene-list";
 import { JsonLd } from "@/components/seo/json-ld";
+import { Ending, Phone, Plain, Questions } from "@/components/site-v2/page-parts";
 import { ScrollLink } from "@/components/site-v2/scroll-link";
-import { Channels, Display, GoLink, Lead, Rows } from "@/components/site-v2/ui";
+import { Channels, Display, GoLink, Lead, Rows, SMALL } from "@/components/site-v2/ui";
 import { formatLapTime, formatSigned } from "@/lib/lap/format";
 import { LAP } from "@/lib/lap/sample";
 import { BETA_SIGNUP_HREF } from "@/lib/navigation/site-nav";
@@ -16,51 +17,47 @@ import { simLabel } from "@/lib/simracing/sims";
 import { towerRows } from "@/lib/site/board";
 import {
   APART_TITLE,
-  BESIDE,
   BOARD,
-  END,
   FAQ,
   HERO,
   LOSSES,
-  MAKE,
   PARTS_SCENES,
   SAMPLE_BOARD,
   TOGETHER,
   TOOL,
   WHY,
-  WORKS_WITH,
   WORST,
 } from "@/lib/site/home";
 import { faqJsonLd, softwareJsonLd } from "@/lib/site/json-ld";
-import { HOME_IMAGE } from "@/lib/site/social";
-import { isV2 } from "@/lib/ui-v2";
+import { JOIN, MAKE, WORKS_WITH } from "@/lib/site/shared";
+import { socialImage } from "@/lib/site/social";
 import { cn } from "@/lib/utils";
 
 const APART = "apart";
-const small = "text-[15px] leading-snug text-[#a59f94]";
 
 /** Home: a car on a real lap, taken apart and put back together, and then the lap itself. */
 export async function HomePage() {
   return (
     <main>
-      <JsonLd data={[softwareJsonLd({ url: SITE_CONFIG.url, image: HOME_IMAGE, description: HERO.text }), faqJsonLd(FAQ.items)]} />
+      <JsonLd data={[softwareJsonLd({ url: SITE_CONFIG.url, image: socialImage("/"), description: HERO.text }), faqJsonLd(FAQ.items)]} />
       <Opening />
       <Apart />
       <TheLap />
       <TheTool />
-      {/* The Live page shows this gap from v2 on; until it is there, neither is the promise. */}
-      {isV2("live") ? (
-        <Scene show="led" align="right">
-          <Display>{BESIDE.title}</Display>
-          <Lead className="mt-4 stage:mt-5">{BESIDE.text}</Lead>
-        </Scene>
-      ) : null}
+      <Phone />
       <NextPlace />
       <Scene show={MAKE.items[0].scene}>
         <Display>{MAKE.title}</Display>
         <SceneList items={MAKE.items} />
       </Scene>
-      <Facts />
+      <Plain>
+        <Display size="section">{WORKS_WITH.title}</Display>
+        <Rows className="mt-7" rows={WORKS_WITH.rows} />
+        <Display size="section" className="mt-20">
+          {FAQ.title}
+        </Display>
+        <Questions className="mt-7" items={FAQ.items} />
+      </Plain>
       <Ending />
     </main>
   );
@@ -75,8 +72,8 @@ function Opening() {
         <>
           <Readouts className="stage:absolute stage:bottom-10 stage:right-[max(1.25rem,calc((100%-77.5rem)/2))]" />
           <div className="mt-4 stage:absolute stage:bottom-10 stage:left-[max(1.25rem,calc((100%-77.5rem)/2))] stage:mt-0">
-            <p className={cn(small, "max-w-[34ch]")}>{HERO.note}</p>
-            <PauseMotion className={cn(small, "mt-1 min-h-6 underline underline-offset-4 hover:text-white")} />
+            <p className={cn(SMALL, "max-w-[34ch]")}>{HERO.note}</p>
+            <PauseMotion className={cn(SMALL, "mt-1 min-h-6 underline underline-offset-4 hover:text-white")} />
           </div>
         </>
       }
@@ -86,7 +83,7 @@ function Opening() {
       </Display>
       <Lead className="mt-4 stage:mt-5">{HERO.text}</Lead>
       <div className="mt-5 flex flex-wrap gap-2.5 stage:mt-7">
-        <GoLink href={BETA_SIGNUP_HREF}>{HERO.join}</GoLink>
+        <GoLink href={BETA_SIGNUP_HREF}>{JOIN}</GoLink>
         <ScrollLink to={APART}>{HERO.apart}</ScrollLink>
       </div>
     </Scene>
@@ -158,17 +155,15 @@ function BigSpeed({ value, label, className }: { value: number; label: string; c
   );
 }
 
-const plain = "gutter relative bg-background py-[clamp(5rem,9vw,8.75rem)]";
-
 function TheTool() {
   return (
-    <section id="tool" className={plain}>
+    <Plain id="tool">
       <div className="mb-8 grid items-end gap-x-15 gap-y-5 stage:mb-11 stage:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <Display>{TOOL.title}</Display>
         <Lead className="max-w-[52ch] stage:mb-1.5">{TOOL.text}</Lead>
       </div>
       <SampleLapTool {...TOOL.lap} />
-    </section>
+    </Plain>
   );
 }
 
@@ -182,7 +177,7 @@ async function NextPlace() {
     <Scene show="tower" rows={towerRows(rows)} hasPicture={!featured}>
       <Display>{BOARD.title}</Display>
       <Lead className="mt-4 stage:mt-5">{BOARD.text}</Lead>
-      <p className={cn(small, "mt-3.5")}>
+      <p className={cn(SMALL, "mt-3.5")}>
         {featured ? `${featured.board.trackName} on ${simLabel(featured.source)}, best valid laps.` : BOARD.sampleNote}
       </p>
       {featured ? (
@@ -197,48 +192,6 @@ async function NextPlace() {
           ))}
         </ol>
       ) : null}
-    </Scene>
-  );
-}
-
-function Facts() {
-  return (
-    <section className={plain}>
-      <Display size="section">{WORKS_WITH.title}</Display>
-      <Rows className="mt-7" rows={WORKS_WITH.rows} />
-      <Display size="section" className="mt-20">
-        {FAQ.title}
-      </Display>
-      <div className="mt-7 border-b border-[#2e2e2e]">
-        {FAQ.items.map((item, i) => (
-          <details key={item.question} open={i === 0} className="group border-t border-[#2e2e2e]">
-            <summary className="font-display flex cursor-pointer list-none justify-between gap-5 py-4 text-[clamp(1.5rem,2.1vw,1.95rem)] leading-tight tracking-normal text-bone [&::-webkit-details-marker]:hidden">
-              <h3>{item.question}</h3>
-              <span aria-hidden="true" className="text-lost">
-                <span className="group-open:hidden">+</span>
-                <span className="hidden group-open:inline">−</span>
-              </span>
-            </summary>
-            <p className="max-w-[66ch] pb-5 pr-10 text-[#cfcfcf]">{item.answer}</p>
-          </details>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function Ending() {
-  return (
-    <Scene show="lights" align="centre" className="group/lights">
-      <Display>{END.title}</Display>
-      <Lead className="mt-4 stage:mt-5">{END.text}</Lead>
-      {/* The button lights up when the start lights go out. */}
-      <GoLink
-        href={BETA_SIGNUP_HREF}
-        className="mt-6 transition-shadow group-data-lights-out/lights:shadow-[0_0_0_4px_var(--bone)] stage:mt-7"
-      >
-        {HERO.join}
-      </GoLink>
     </Scene>
   );
 }

@@ -8,12 +8,13 @@ import { isSceneName } from "@/lib/rig/timeline";
 import { CHANNEL_META_V2 } from "@/lib/simracing/protocol";
 import { towerRows } from "@/lib/site/board";
 import * as home from "@/lib/site/home";
+import * as shared from "@/lib/site/shared";
 import { faqJsonLd, softwareJsonLd } from "@/lib/site/json-ld";
-import { HOME_IMAGE, SOCIAL } from "@/lib/site/social";
+import { SOCIAL, socialImage } from "@/lib/site/social";
 import { PLANS } from "@/lib/plans";
 
 const backend = (path: string) => readFileSync(join(process.cwd(), "../turn-one-backend", path), "utf8");
-const everyWord = JSON.stringify(home);
+const everyWord = JSON.stringify([home, shared]);
 
 describe("what Home says about the lap", () => {
   it("comes from the recording", () => {
@@ -67,9 +68,9 @@ describe("the wording", () => {
   });
 
   it("names every sim we support, and marks the experimental one", () => {
-    expect(home.WORKS_WITH.rows.map((r) => r.name)).toEqual(["Assetto Corsa Competizione", "EA SPORTS F1 25", "iRacing", "Assetto Corsa"]);
-    expect(home.WORKS_WITH.rows.map((r) => r.text.startsWith("Experimental"))).toEqual([false, false, false, true]);
-    expect(home.WORKS_WITH.rows[1].note).toBe("PC, PS5, Xbox");
+    expect(shared.WORKS_WITH.rows.map((r) => r.name)).toEqual(["Assetto Corsa Competizione", "EA SPORTS F1 25", "iRacing", "Assetto Corsa"]);
+    expect(shared.WORKS_WITH.rows.map((r) => r.text.startsWith("Experimental"))).toEqual([false, false, false, true]);
+    expect(shared.WORKS_WITH.rows[1].note).toBe("PC, PS5, Xbox");
   });
 });
 
@@ -77,12 +78,12 @@ describe("what search engines and social sites get", () => {
   it("is the same as on the page", () => {
     const faq = faqJsonLd(home.FAQ.items);
     expect(faq.mainEntity.map((q) => q.name)).toEqual(home.FAQ.items.map((q) => q.question));
-    const software = softwareJsonLd({ url: "https://example.com", image: HOME_IMAGE, description: home.HERO.text });
+    const software = softwareJsonLd({ url: "https://example.com", image: socialImage("/"), description: home.HERO.text });
     expect(software.offers.map((o) => o.price)).toEqual(PLANS.map((p) => p.price));
   });
 
   it("has its pictures", () => {
     for (const { file } of SOCIAL) expect(existsSync(join(process.cwd(), "public/og-images", file)), file).toBe(true);
-    expect(SOCIAL.some(({ file }) => HOME_IMAGE.endsWith(`/${file}`))).toBe(true);
+    expect(() => socialImage("/nowhere")).toThrow();
   });
 });

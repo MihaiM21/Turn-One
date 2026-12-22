@@ -42,7 +42,11 @@ One lap against another, in panels that share a cursor. `components/lap/workbenc
 
 ### Public pages in v2
 
-The words of a page are in one file, `lib/site/<page>.ts`. Figures come from code or from the recorded lap, and tests check the ones that are written out. The leaderboard on Home shows real laps as soon as a featured board has some (`lib/server/featured-board.ts`), and marked samples until then.
+The words of a page are in one file, `lib/site/<page>.ts`, and what several pages share in `lib/site/shared.ts`. The pages themselves are in `components/site-v2/pages/` (Home in `components/home/`). Figures come from code or from the recorded lap, and tests check the ones that are written out. The leaderboard on Home shows real laps as soon as a featured board has some (`lib/server/featured-board.ts`), and marked samples until then.
+
+A route that has an old and a new version picks one at build time (`process.env.UI_V2_PRICING === "1"`, set for every part in `next.config.ts`), so it carries the code of one. Pages that v2 folds into another one redirect once that one is on: `/about` to `/company`, `/how-it-works` to `/download`, `/news` to `/f1`.
+
+The picture for shared links of every page is listed in `lib/site/social.ts` and drawn by `scripts/rig/posters.mjs`.
 
 There is no loading screen around public pages: a finished page would wait behind it until its scripts run. The app has one in `app/(dashboard)/layout.tsx`.
 

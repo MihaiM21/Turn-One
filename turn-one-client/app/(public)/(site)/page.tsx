@@ -7,7 +7,7 @@ import { Broadcast, ChannelSection, HowItWorks, LeaderboardTeaser, SupportedSims
 import { Faq, FinalCta, faqJsonLd, softwareJsonLd } from "@/components/landing/sections";
 import { channelUrl, getLatestChannelVideos } from "@/lib/server/youtube-feed";
 import { Bento } from "@/components/landing/bento";
-import { HOME_IMAGE } from "@/lib/site/social";
+import { socialImage } from "@/lib/site/social";
 
 // Leaderboard and channel sections are fetched server-side; refresh every 5 minutes.
 export const revalidate = 300;
@@ -17,7 +17,7 @@ export const metadata: Metadata = generateSEO({
   description:
     "Find the tenth in every corner. Turn One Link records every lap in ACC, EA SPORTS F1 25 and iRacing; the web shows where you lose time, corner by corner, against your best and verified leaderboards.",
   url: "/",
-  image: process.env.UI_V2_HOME === "1" ? HOME_IMAGE : "/og-images/turn-one-landing.jpg",
+  image: process.env.UI_V2_HOME === "1" ? socialImage("/") : "/og-images/turn-one-landing.jpg",
   keywords: [
     "sim racing telemetry",
     "ACC telemetry",
