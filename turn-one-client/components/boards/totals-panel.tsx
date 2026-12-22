@@ -38,7 +38,7 @@ export function TotalsPanel() {
       ) : rows === undefined ? (
         <PanelNote>The totals didn’t load. Open the page again in a minute.</PanelNote>
       ) : rows.length ? (
-        <DataTable columns={columns} rows={rows} rowKey={(r) => r.userId} sort={{ by: "Distance", descending: true }} isPicked={isMe} />
+        <DataTable columns={columns} rows={rows} rowKey={(r) => r.id} sort={{ by: "Distance", descending: true }} isPicked={isMe} />
       ) : (
         <PanelNote>Nobody has driven yet.</PanelNote>
       )}

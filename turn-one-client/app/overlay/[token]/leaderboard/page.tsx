@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Trophy } from "lucide-react";
 
 interface LeaderboardRow {
-    userId: string;
+    id: string;
     username: string;
     totalDistanceKm: number;
     totalLaps: number;
@@ -47,7 +47,7 @@ export default function LeaderboardOverlayPage() {
                     ) : (
                         <ol className="space-y-1">
                             {rows.map((r, i) => (
-                                <li key={r.userId} className="flex items-center justify-between text-sm font-mono">
+                                <li key={r.id} className="flex items-center justify-between text-sm font-mono">
                                     <span className="flex items-center gap-2">
                                         <span className="w-5 text-right text-muted-foreground">{i + 1}.</span>
                                         <span className="text-white">{r.username}</span>

@@ -351,13 +351,25 @@ public class TelemetrySessionService : ITelemetrySessionService
         await _context.SaveChangesAsync();
     }
 
-    public async Task<List<SimUser>> GetLeaderboardsAsync(int limit = 50)
+    public async Task<List<DriverTotalsDto>> GetDriverTotalsAsync(int limit = 50)
     {
-        return await _context.SimUsers
+        var drivers = await _context.SimUsers.AsNoTracking()
             .Include(u => u.User)
+            .Where(u => u.LeaderboardVisibility != LeaderboardVisibility.Hidden)
             .OrderByDescending(u => u.TotalDistanceKm)
             .Take(limit)
             .ToListAsync();
+        return drivers.Select(u => new DriverTotalsDto
+        {
+            Id = u.Id,
+            Username = u.LeaderboardVisibility == LeaderboardVisibility.Public ? u.User.Username : SimLeaderboardService.AnonymousName(u.UserId),
+            TotalDistanceKm = u.TotalDistanceKm,
+            TotalLaps = u.TotalLaps,
+            TotalSessions = u.TotalSessions,
+            HighestSpeedKmh = u.HighestSpeedKmh,
+            TotalPlayTimeSeconds = u.TotalPlayTimeSeconds,
+            LastSessionAt = u.LastSessionAt,
+        }).ToList();
     }
 
     public async Task UpdateSimUserStatsAsync(Guid userId, double distanceKm, int playTimeSeconds, float highestSpeedKmh)

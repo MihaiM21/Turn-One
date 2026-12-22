@@ -147,7 +147,7 @@ export default function LeaderboardsPage() {
                                 const isMe = user?.username && row.username === user.username;
                                 return (
                                     <tr
-                                        key={row.userId}
+                                        key={row.id}
                                         className={`border-b border-border/60 transition-colors hover:bg-secondary/60 ${
                                             isMe ? "bg-primary/5" : ""
                                         }`}
