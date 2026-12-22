@@ -238,8 +238,8 @@ export default function StorePage() {
             label="About tokens"
             title="What are tokens?"
             bullets={[
-              'Use tokens to access advanced AI predictions',
-              'Unlock exclusive prediction features and analytics',
+              'Each plot in the plot generator costs one token',
+              'Your own laps never cost tokens',
               'Refills automatically each month based on your plan',
               'Buy more anytime with coins earned from predictions',
             ]}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Target, Zap, Trophy, BarChart3 } from "lucide-react"
 import { MainNav } from "@/components/navigation/main-nav"
 import { SectionHeader } from "@/components/site/section-header"
 import { PublicCard } from "@/components/site/public-card"
@@ -10,16 +9,22 @@ import { generateSEO } from "@/lib/seo"
 export const metadata: Metadata = generateSEO({
   title: "About Turn One",
   description:
-    "Turn One is an independent, fan-built Formula 1 telemetry and live timing platform — not affiliated with or endorsed by Formula 1.",
+    "Turn One makes telemetry tools for sim racers and films that explain how racing works. Independent, and not affiliated with or endorsed by Formula 1.",
   url: "/about",
-  keywords: ["about turn one", "f1 telemetry platform", "independent f1 fan project"],
+  keywords: ["about turn one", "sim racing telemetry", "lap analysis", "sim racing tools"],
 })
 
-const timeline = [
-  { year: "2023", title: "The beginning", description: "Started as a side project by F1 fans frustrated with the lack of accessible telemetry tools." },
-  { year: "2024", title: "First platform launch", description: "Shipped to a 1,000+ enthusiast community with live timing and lap-by-lap analysis." },
-  { year: "2025", title: "AI integration", description: "Added predictive models and automated insights, processing 10M+ data points per race weekend." },
-  { year: "2026", title: "Next generation", description: "Real-time SignalR telemetry, gamified predictions, daily rewards and a refreshed dashboard.", highlight: true },
+const products = [
+  { name: "Turn One", body: "Read your laps: where the time went, corner by corner.", href: "/features" },
+  { name: "Turn One Link", body: "The Windows app that records every lap you drive.", href: "/download" },
+  { name: "F1 Archive", body: "Timing and telemetry from past Formula 1 sessions.", href: "/f1" },
+]
+
+const principles = [
+  { title: "The answer comes first", body: "We find what cost you the most and say so. The data stays one step behind it." },
+  { title: "Real laps", body: "What we show as a lap was driven. Samples are labelled as samples." },
+  { title: "Your laps are yours", body: "Sessions are private until you share them, and your own data is free to read in full." },
+  { title: "Independent", body: "No connection to Formula 1, to the FIA or to any game studio." },
 ]
 
 export default function AboutPage() {
@@ -30,47 +35,30 @@ export default function AboutPage() {
       <main className="mx-auto max-w-5xl space-y-16 px-4 py-16 sm:px-6 lg:px-8">
         <section className="space-y-6">
           <SectionHeader
-            eyebrow="Our story"
-            title="Motorsport intelligence specialists"
-            subtitle="Turn One combines deep Formula One expertise with modern engineering to give fans, content creators and analysts the same kind of tools the paddock uses."
+            eyebrow="About"
+            title="We build instruments for people who drive"
+            subtitle="Racing is full of numbers. Turn One makes the tools and the films that explain them."
           />
 
-          <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-            <PublicCard accent className="p-6">
-              <p className="text-[10px] uppercase tracking-[0.3em] text-primary">Mission</p>
-              <p className="mt-3 text-base text-zinc-300">
-                Democratize access to professional-grade telemetry. Turn the millions of raw data points
-                from every session into something anyone can understand and explore.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {["Data-driven", "Professional grade", "Innovation first", "Community owned"].map((b) => (
-                  <span
-                    key={b}
-                    className="border border-zinc-700 px-2 py-0.5 text-[10px] uppercase tracking-wider text-zinc-300"
-                  >
-                    {b}
-                  </span>
-                ))}
-              </div>
-            </PublicCard>
-
-            <PublicCard className="p-6">
-              <div className="grid grid-cols-2 gap-3">
-                {[Target, Zap, Trophy, BarChart3].map((Icon, i) => (
-                  <div key={i} className="flex aspect-square items-center justify-center border border-zinc-800 bg-zinc-900">
-                    <Icon className="h-6 w-6 text-primary" />
-                  </div>
-                ))}
-              </div>
-            </PublicCard>
+          <div className="grid gap-3 md:grid-cols-3">
+            {products.map((p) => (
+              <Link key={p.name} href={p.href} className="block">
+                <PublicCard hover className="h-full p-5">
+                  <p className="text-sm font-bold uppercase tracking-tight">{p.name}</p>
+                  <p className="mt-2 text-sm text-zinc-400">{p.body}</p>
+                </PublicCard>
+              </Link>
+            ))}
           </div>
+        </section>
 
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-            {timeline.map((t) => (
-              <PublicCard key={t.year} accent={t.highlight} className="p-5">
-                <p className="font-mono text-2xl font-black tabular-nums text-primary">{t.year}</p>
-                <p className="mt-2 text-sm font-bold">{t.title}</p>
-                <p className="mt-1 text-xs text-zinc-400">{t.description}</p>
+        <section className="space-y-6">
+          <SectionHeader eyebrow="Principles" title="How we work" />
+          <div className="grid gap-3 md:grid-cols-2">
+            {principles.map((p) => (
+              <PublicCard key={p.title} className="p-5">
+                <p className="text-sm font-bold">{p.title}</p>
+                <p className="mt-2 text-sm text-zinc-400">{p.body}</p>
               </PublicCard>
             ))}
           </div>

@@ -112,19 +112,12 @@ export const FAQ = [
   },
   {
     q: "What does it cost?",
-    a: "Recording, your own lap analysis and the leaderboards are free. Paid plans add comparing against other drivers' laps, the corner coach, spectating and overlays. Paid plans aren't on sale yet.",
+    a: "Recording and analysing your own laps is free, with every channel your sim sends. So are the leaderboards. Paid plans add other drivers' laps, coaching tips, overlays and spectating. They aren't on sale yet.",
   },
   {
     q: "When can I download Turn One Link?",
     a: "It's in closed beta for 20–50 drivers from January 2027. Join the beta with your sims and setup; the decision shows up in your dashboard.",
   },
-];
-
-/** Mirrors app/(site)/pricing — used only for the SoftwareApplication offers in JSON-LD. */
-export const PLANS = [
-  { name: "Enthusiast", price: "0" },
-  { name: "Professional", price: "9.99" },
-  { name: "Elite", price: "19.99" },
 ];
 
 /** The Turn One car. Model optimised from public/turn-one-car/2026-turn-one-car/2026_TurnOneCar.glb
