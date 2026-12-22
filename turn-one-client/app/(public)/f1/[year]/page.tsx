@@ -9,6 +9,7 @@ import { driverName } from "@/lib/f1/driver-names"
 import { loadSeason } from "@/lib/f1/pages"
 import { eventPath, sessionPath, supportedYears, yearPath } from "@/lib/f1/session-manifest"
 import { generateBreadcrumbSchema, generateCollectionPageSchema, generateSEO } from "@/lib/seo"
+import { socialImage } from "@/lib/site/social"
 
 export const revalidate = 600
 export const dynamicParams = true
@@ -37,6 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `F1 ${year} Season Results & Telemetry`,
     description: `Session results and telemetry for the ${events.length} Formula 1 ${year} Grands Prix so far: qualifying and race lap-time classifications, sprints, top speeds and throttle charts. Free, no account.`,
     url: yearPath(year),
+    ...(process.env.UI_V2_ARCHIVE === "1" ? { image: socialImage("/f1") } : {}),
     keywords: [`F1 ${year} results`, `Formula 1 ${year} qualifying results`, `F1 ${year} telemetry`],
   })
 }
