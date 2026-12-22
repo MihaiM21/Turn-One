@@ -8,11 +8,23 @@ Next.js 15 App Router, organized into route groups for layout isolation:
 
 | Route group | Access | Contents |
 |---|---|---|
-| `app/(site)/` | Public | `home/` landing page, `news/` (F1 session analysis, free + gated telemetry teaser), `pricing/`, `features/`, `examples/`, `api-launch/`, `contact/`, `privacy/`, `terms/`, `cookies/` |
+| `app/(public)/` | Public | One shared layout around everything a visitor can open, so the v2 header, footer and 3D instrument stay mounted between pages. Holds `(site)/`, `auth/` and `f1/` |
+| `app/(public)/(site)/` | Public | landing page, `features/`, `download/`, `pricing/`, `about/`, `news/`, `examples/`, `explore/`, `how-it-works/`, `contact/`, `privacy/`, `terms/`, `cookies/` |
+| `app/(public)/f1/` | Public | F1 Archive: season, event and session pages |
 | `app/(dashboard)/` | Protected (authenticated users) | Dashboard hub, game hub (predictions/trivia/leaderboard), store, sim racing, live dashboards, account/settings, admin |
-| `app/auth/` | Public | `login/`, `signup/`, `forgot-password/`, `reset-password/`, `confirm-email/`, `check-email/` |
+| `app/(public)/auth/` | Public | `login/`, `signup/`, `forgot-password/`, `reset-password/`, `confirm-email/`, `check-email/` |
 | `app/api/` | Server-side route handlers | `[...endpoint]/route.ts` (external F1 API proxy), `health/route.ts` |
 | `app/overlay/` | Public, token-scoped (no user auth) | `[token]/lap/`, `[token]/leaderboard/`, `[token]/cockpit/` — streaming overlays for OBS |
+
+### Switching on the v2 interface
+
+`lib/ui-v2.ts` lists the parts of the site that can show the v2 interface and which are on (`V2_ENABLED`). Components ask `isV2("home")`. To see parts that are still off, set `NEXT_PUBLIC_UI_V2=all` (or a list such as `site,home`) in an untracked `.env.development.local`. The value is read at build time, so public pages stay static.
+
+v2 colours live in `lib/palette.ts` for canvas and WebGL, with the same values as CSS variables in `app/globals.css`; a test keeps the two equal.
+
+### Analytics
+
+`components/analytics/analytics-consent.tsx` asks once and loads Google Analytics only after "Allow". Without a yes it removes Analytics cookies. It never renders on `/overlay/*`. There are no ad scripts.
 
 ### Inside `(dashboard)/`
 

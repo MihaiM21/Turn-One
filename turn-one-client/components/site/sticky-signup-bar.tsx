@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { X, Sparkles, ArrowRight } from "lucide-react";
+import { useConsent } from "@/hooks/use-consent";
 import { isAuthenticated } from "@/lib/auth-utils";
 
 const DISMISS_KEY = "t1.signupBar.dismissedAt";
@@ -14,6 +15,7 @@ const HIDE_ON_PATHS = ["/contact", "/auth"];
 export function StickySignupBar() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const { status, settingsOpen } = useConsent();
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -33,7 +35,8 @@ export function StickySignupBar() {
     return () => clearTimeout(timer);
   }, [pathname]);
 
-  if (!visible) return null;
+  // One bar at the bottom at a time: the cookie question comes first.
+  if (!visible || status === "unset" || settingsOpen) return null;
 
   const dismiss = () => {
     setVisible(false);

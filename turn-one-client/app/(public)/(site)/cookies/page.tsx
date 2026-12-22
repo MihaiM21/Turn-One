@@ -1,6 +1,7 @@
 import { MainNav } from "@/components/navigation/main-nav"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
+import { CookieSettingsButton } from "@/components/analytics/cookie-settings-button"
 import { ObfuscatedEmail } from "@/components/ui/obfuscated-email"
 import { ScrollAnimation } from "@/components/animation/scroll-animation"
 import { Metadata } from "next"
@@ -15,9 +16,9 @@ export const metadata: Metadata = generateSEO({
     keywords: ["cookie policy", "tracking technologies", "web cookies", "GDPR cookies"],
 })
 
-const EFFECTIVE_DATE = "June 7, 2026"
-const LAST_UPDATED = "June 7, 2026"
-const VERSION = "v2.0"
+const EFFECTIVE_DATE = "December 22, 2026"
+const LAST_UPDATED = "December 22, 2026"
+const VERSION = "v2.1"
 
 type Section = {
     id: string
@@ -103,7 +104,10 @@ const sections: Section[] = [
                     <li>Feature usage, prediction and trivia engagement;</li>
                     <li>Performance and error telemetry.</li>
                 </ul>
-                <p>Placed only with your consent where required.</p>
+                <p>
+                    We use Google Analytics for this. It loads only after you choose &ldquo;Allow&rdquo;, and we ask
+                    again after 12 months.
+                </p>
 
                 <h3 className="text-sm font-semibold text-white uppercase tracking-wide pt-2">3.4 Marketing & Advertising</h3>
                 <p className="border-l-2 border-red-500/60 pl-4 text-zinc-200">
@@ -181,9 +185,10 @@ const sections: Section[] = [
                 </p>
                 <ul className="list-disc pl-6 marker:text-red-500/60 space-y-1.5">
                     <li>
-                        <span className="text-white font-semibold">In-product controls</span> &mdash; where we display
-                        a cookie banner or preference centre, you can accept, reject, or customise non-essential
-                        cookies at any time;
+                        <span className="text-white font-semibold">In-product controls</span> &mdash;{" "}
+                        <CookieSettingsButton className="text-red-400 underline-offset-4 hover:text-red-300 hover:underline" />{" "}
+                        opens the analytics choice again, here or from the foot of any page. Declining also deletes the
+                        analytics cookies already set;
                     </li>
                     <li>
                         <span className="text-white font-semibold">Browser settings</span> &mdash; most browsers let

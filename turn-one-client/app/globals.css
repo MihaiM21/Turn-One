@@ -57,12 +57,29 @@
   --sidebar-accent-foreground: #f8f8f8;
   --sidebar-border: #1b1b1b;
   --sidebar-ring: #d40924;
+
+  /* v2 (lib/ui-v2.ts). Same values as lib/palette.ts, which canvas and WebGL read. */
+  --bone: #ede8de;
+  --crimson: #d40924;
+  --lost: #ff5263;
+  --gained: #00e436;
+  --best: #b24bf3;
+  --best-text: #c98aff;
+  --brake: #ffc61a;
+  --panel: #141414;
+  --panel-raised: #1f1f1f;
+  --panel-active: #2c2c2c;
+  --panel-line: #262626;
+  --ink: #f4f4f4;
+  --ink-mid: #bdbdbd;
+  --ink-dim: #8f8f8f;
 }
 
 @theme inline {
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-figures: var(--font-barlow-semi), var(--font-barlow), ui-sans-serif, sans-serif;
   --color-surface: var(--surface);
   --color-timing-fastest: var(--timing-fastest);
   --color-timing-pb: var(--timing-pb);
@@ -105,6 +122,20 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-bone: var(--bone);
+  --color-crimson: var(--crimson);
+  --color-lost: var(--lost);
+  --color-gained: var(--gained);
+  --color-best: var(--best);
+  --color-best-text: var(--best-text);
+  --color-brake: var(--brake);
+  --color-panel: var(--panel);
+  --color-panel-raised: var(--panel-raised);
+  --color-panel-active: var(--panel-active);
+  --color-panel-line: var(--panel-line);
+  --color-ink: var(--ink);
+  --color-ink-mid: var(--ink-mid);
+  --color-ink-dim: var(--ink-dim);
 }
 
 @utility font-display {
@@ -121,6 +152,11 @@
   letter-spacing: 0.12em;
   font-size: 0.75rem;
   color: var(--muted-foreground);
+}
+
+/* v2 page margin: 20px on a phone, then a 1240px column. */
+@utility gutter {
+  padding-inline: max(1.25rem, calc((100% - 77.5rem) / 2));
 }
 
 @layer base {

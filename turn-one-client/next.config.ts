@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { isV2 } from "./lib/ui-v2";
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   
@@ -12,6 +14,8 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.t1f1.com/api',
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || 'https://turnonehub.com',
+    // Inlined as a constant so app/(public)/layout.tsx drops the v2 shell and its fonts while it is off.
+    UI_V2_SITE: isV2("site") ? "1" : "0",
   },
   
   // SEO optimizations
@@ -132,7 +136,7 @@ const nextConfig: NextConfig = {
       },
       // Public page consolidation: services merged into features.
       // /about used to redirect to /home#about; it is now a real page
-      // (see app/(site)/about/page.tsx) so the legal disclaimer has a home.
+      // (see app/(public)/(site)/about/page.tsx) so the legal disclaimer has a home.
       {
         source: '/services',
         destination: '/features#services-platform',

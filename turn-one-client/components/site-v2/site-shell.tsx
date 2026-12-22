@@ -1,0 +1,21 @@
+import type { ReactNode } from "react";
+
+import { SiteFooter } from "@/components/site-v2/site-footer";
+import { SiteHeader } from "@/components/site-v2/site-header";
+import { FONTS_V2 } from "@/lib/fonts-v2";
+
+/**
+ * What every v2 public page shares. It sits in the `(public)` layout, so it stays mounted while you
+ * move between pages; the 3D instrument (P3) lives here for the same reason.
+ */
+export function SiteShell({ children }: { children: ReactNode }) {
+  return (
+    <div data-ui="v2" className={`${FONTS_V2} min-h-screen bg-background font-sans text-[17px] leading-normal text-bone`}>
+      <SiteHeader />
+      <div id="content" tabIndex={-1} className="outline-none">
+        {children}
+      </div>
+      <SiteFooter />
+    </div>
+  );
+}

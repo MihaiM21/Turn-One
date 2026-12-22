@@ -1,4 +1,4 @@
-// Server-only fetcher for the news page (app/(site)/news), a Server Component
+// Server-only fetcher for the news page (app/(public)/(site)/news), a Server Component
 // with no request-scoped cookies/JWT. Calls F1_API_URL directly with the API
 // key, bypassing app/api/[...endpoint]'s browser-facing proxy and its
 // cookie/anon-cookie auth gate entirely — that gate can never be satisfied

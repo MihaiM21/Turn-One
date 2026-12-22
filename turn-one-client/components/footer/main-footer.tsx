@@ -6,6 +6,7 @@ import VersionDisplay from "@/components/ui/version-display"
 import { ObfuscatedEmail } from "@/components/ui/obfuscated-email"
 import { SOCIAL_LINKS } from "@/lib/social-links"
 import { LegalDisclaimer } from "@/components/footer/legal-disclaimer"
+import { CookieSettingsButton } from "@/components/analytics/cookie-settings-button"
 
 export function MainFooter() {
   const currentYear = new Date().getFullYear()
@@ -152,7 +153,7 @@ export function MainFooter() {
               <span className="text-muted-foreground/50">|</span>
               <VersionDisplay className="text-sm text-muted-foreground/70" />
             </div>
-            <div className="flex space-x-6 text-sm">
+            <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm">
               <Link href="/privacy" className="text-muted-foreground hover:text-primary transition-colors duration-200">
                 Privacy Policy
               </Link>
@@ -162,6 +163,7 @@ export function MainFooter() {
               <Link href="/cookies" className="text-muted-foreground hover:text-primary transition-colors duration-200">
                 Cookie Policy
               </Link>
+              <CookieSettingsButton className="text-muted-foreground hover:text-primary transition-colors duration-200" />
             </div>
           </div>
           <LegalDisclaimer variant="minimal" className="text-center md:text-left" />
