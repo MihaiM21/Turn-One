@@ -1,6 +1,6 @@
 import { formatSigned } from "./format";
 import { valueAt } from "./lap";
-import type { LapView } from "./view";
+import type { LapPart, LapView } from "./view";
 
 export type ChannelId = "gap" | "speed" | "throttle" | "brake" | "gear" | "longitudinalG" | "lateralG";
 
@@ -19,6 +19,16 @@ export interface Channel {
   read: (lap: LapView, metres: number) => string;
 }
 
+/** What each one is made of. */
+const NEEDS: Partial<Record<ChannelId, LapPart>> = { throttle: "throttle", brake: "brake", gear: "gear", longitudinalG: "forces", lateralG: "forces" };
+
+/** The part a channel is missing, or null when it can be drawn. The gap needs another lap instead. */
+export const lackedBy = (lap: LapView, id: ChannelId): LapPart | null => {
+  const part = NEEDS[id];
+  return part && lap.lacks.includes(part) ? part : null;
+};
+export const isThere = (lap: LapView, id: ChannelId): boolean => !lackedBy(lap, id) && (id !== "gap" || lap.refNumber !== null);
+
 /** Whole multiples of a round step inside a range, about `count` of them. */
 function rules(low: number, high: number, count: number): number[] {
   const step = [0.5, 1, 2, 5, 10, 20, 50, 100, 200].find((s) => (high - low) / s <= count + 0.5) ?? 500;
@@ -32,6 +42,9 @@ const spread = (values: number[], below: number, above: number, count: number) =
   const span = high - low || 1;
   return { low: low - span * below, high: high + span * above, rules: rules(low, high, count) };
 };
+
+/** Reverse is -1 on the wire. */
+export const gearName = (gear: number) => (gear < 0 ? "R" : gear === 0 ? "N" : String(gear));
 
 const pedal = { low: -4, high: 108, rules: [50] };
 const whole = (values: (lap: LapView) => number[]) => (lap: LapView, metres: number) => String(Math.round(valueAt(lap, values(lap), metres)));
@@ -72,9 +85,9 @@ export const CHANNELS: Channel[] = [
     values: (lap) => lap.gear,
     scale: (lap) => {
       const top = Math.max(...lap.gear);
-      return { low: 0.4, high: top + 0.7, rules: [2, 4, 6, 8].filter((g) => g <= top) };
+      return { low: Math.min(0.4, Math.min(...lap.gear) - 0.6), high: top + 0.7, rules: [2, 4, 6, 8].filter((g) => g <= top) };
     },
-    read: (lap, m) => String(lap.gear[Math.round(m / lap.stepM)]),
+    read: (lap, m) => gearName(lap.gear[Math.round(m / lap.stepM)]),
   },
   {
     id: "longitudinalG",

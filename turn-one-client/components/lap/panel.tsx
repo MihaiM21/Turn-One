@@ -54,4 +54,9 @@ export function Panel({ title, tools, drawing = false, className, children }: Pa
   );
 }
 
+/** In place of a panel's contents when the lap doesn't have them. */
+export function PanelNote({ children }: { children: ReactNode }) {
+  return <p className="max-w-[46ch] text-pretty px-3 pb-3 pt-0.5 leading-snug text-ink-mid">{children}</p>;
+}
+
 export const drawingClass = "absolute inset-0 size-full font-figures";

@@ -25,11 +25,12 @@ const READOUTS: { name: string; width: string; read: (lap: LapView, at: number) 
 ];
 
 /** Plays the lap, and moves through it by hand or with the arrow keys. */
-export function Transport({ className }: { className?: string }) {
+export function Transport({ className, hasSteps = false }: { className?: string; /** Buttons to the corner before and after. */ hasSteps?: boolean }) {
   const store = useLapStore();
   const { lap } = store;
   const playing = useLapState((s) => s.playing);
   const rate = useLapState((s) => s.rate);
+  const shown = lap.refNumber === null ? READOUTS.filter((r) => r.name !== "Gap") : READOUTS;
   const range = useRef<HTMLInputElement>(null);
   const needle = useRef<HTMLSpanElement>(null);
   const frame = useRef<HTMLSpanElement>(null);
@@ -46,7 +47,7 @@ export function Transport({ className }: { className?: string }) {
         range.current.setAttribute("aria-valuetext", formatMetres(now.at));
       }
       if (needle.current) needle.current.style.left = share(now.at);
-      READOUTS.forEach(({ read }, i) => {
+      shown.forEach(({ read }, i) => {
         const element = readouts.current[i];
         const text = read(lap, now.at);
         if (element && element.textContent !== text) element.textContent = text;
@@ -69,8 +70,29 @@ export function Transport({ className }: { className?: string }) {
         <svg viewBox="0 0 14 14" className="size-3.5 fill-current" aria-hidden="true">
           <path d={playing ? "M1 0h4v14H1zM9 0h4v14H9z" : "M2 0l11 7-11 7z"} />
         </svg>
-        {playing ? "Pause" : "Play"}
+        <span className={hasSteps ? "max-stage:sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
       </button>
+      {hasSteps && lap.corners.length ? (
+        <div className="flex gap-0.5">
+          {[
+            { by: -1, label: "Corner before", path: "M9 2L4 7l5 5" },
+            { by: 1, label: "Next corner", path: "M5 2l5 5-5 5" },
+          ].map(({ by, label, path }) => (
+            <button
+              key={by}
+              type="button"
+              aria-label={label}
+              title={label}
+              onClick={() => store.step(by)}
+              className="grid h-[34px] w-8 place-items-center rounded-[3px] bg-panel-raised transition-colors hover:bg-panel-active lg:h-[30px] lg:w-7"
+            >
+              <svg viewBox="0 0 14 14" aria-hidden="true" className="size-3.5 fill-none stroke-current stroke-2">
+                <path d={path} />
+              </svg>
+            </button>
+          ))}
+        </div>
+      ) : null}
       <Select label="Playback speed" hideLabel value={rate} options={RATES} onChange={(value) => store.set({ rate: value })} />
 
       <div className="relative h-7 min-w-16 flex-1 rounded-[3px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
@@ -99,7 +121,7 @@ export function Transport({ className }: { className?: string }) {
       </div>
 
       <dl className="flex gap-2.5 lg:gap-4">
-        {READOUTS.map(({ name, width, read }, i) => (
+        {shown.map(({ name, width, read }, i) => (
           <div key={name} className={cn("flex gap-1.5 whitespace-nowrap", i > 1 && "hidden lg:flex")}>
             {/* On a phone there is only room for the figures. */}
             <dt className="text-ink-dim max-lg:sr-only">{name}</dt>

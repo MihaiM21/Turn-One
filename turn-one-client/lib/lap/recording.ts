@@ -10,7 +10,8 @@ export interface Recording {
   recordedAt: string;
   stepM: number;
   lap: { number: number; timeMs: number; sectorsMs: number[] };
-  ref: { number: number; timeMs: number; sectorsMs: number[] };
+  /** Null when there is nothing to compare it with. */
+  ref: { number: number; timeMs: number; sectorsMs: number[] } | null;
   map: { x: number[]; y: number[] };
   channels: {
     speed: number[];
@@ -20,8 +21,12 @@ export interface Recording {
     refSpeed: number[];
     /** Seconds; positive = the shown lap is behind its reference at that distance. */
     deltaS: number[];
+    /** Measured by the sim. Worked out from speed and the shape of the track when they aren't there. */
+    time?: number[];
+    lateralG?: number[];
+    longitudinalG?: number[];
   };
 }
 
 /** The real lap the public site shows. */
-export const SAMPLE_RECORDING = raw as Recording;
+export const SAMPLE_RECORDING = raw as Recording & { ref: NonNullable<Recording["ref"]> };

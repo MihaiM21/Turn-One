@@ -1,6 +1,6 @@
-import { CHANNELS, type Channel, type ChannelId } from "@/lib/lap/channels";
+import { CHANNELS, isThere, type Channel, type ChannelId } from "@/lib/lap/channels";
 import { LEVEL_S } from "@/lib/lap/corners";
-import { formatMetres, formatSigned, groupThousands } from "@/lib/lap/format";
+import { formatLapTime, formatMetres, formatSigned, groupThousands } from "@/lib/lap/format";
 import { metresAt, valueAt } from "@/lib/lap/lap";
 import type { LapState } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
@@ -8,7 +8,7 @@ import { PALETTE } from "@/lib/palette";
 
 import { write, type Surface } from "./surface";
 
-/** Distance ruler, then the strip of corners, then the traces. */
+/** The ruler, then the strip of corners, then the traces. */
 export const STRIP = { top: 24, height: 22 };
 const TOP = 50;
 const LEFT = 40;
@@ -23,19 +23,34 @@ export interface TraceRow {
   height: number;
 }
 
-/** Turns metres into pixels and back for the stretch on screen. */
-export function traceAxis(width: number, { from, to }: Pick<LapState, "from" | "to">) {
+/** Turns metres into pixels and back for the stretch on screen. Everything else keeps counting in metres, also when it runs along time. */
+export function traceAxis(width: number, lap: LapView, { from, to, axis }: Pick<LapState, "from" | "to" | "axis">) {
   const [left, right] = [LEFT, width - RIGHT];
+  const isTime = axis === "time";
+  const along = isTime ? (metres: number) => valueAt(lap, lap.time, metres) : (metres: number) => metres;
+  const [start, end] = [along(from), along(to)];
   return {
     left,
     right,
-    x: (metres: number) => left + ((metres - from) / (to - from)) * (right - left),
-    metres: (x: number) => from + ((Math.max(left, Math.min(right, x)) - left) / (right - left)) * (to - from),
+    start,
+    end,
+    /** Pixels for metres, and for a value of the axis itself. */
+    x: (metres: number) => left + ((along(metres) - start) / (end - start)) * (right - left),
+    place: (value: number) => left + ((value - start) / (end - start)) * (right - left),
+    metres: (x: number) => {
+      const value = start + ((Math.max(left, Math.min(right, x)) - left) / (right - left)) * (end - start);
+      return isTime ? metresAt(lap, value) : value;
+    },
   };
 }
 
-export function traceRows(height: number, shown: readonly ChannelId[]): TraceRow[] {
-  const channels = CHANNELS.filter((c) => shown.includes(c.id));
+const RULER = {
+  distance: { steps: [50, 100, 200, 500, 1000], write: (v: number, isFirst: boolean) => (isFirst ? formatMetres(v) : groupThousands(v)) },
+  time: { steps: [1, 2, 5, 10, 20, 30, 60], write: (v: number) => formatLapTime(v * 1000, 0) },
+};
+
+export function traceRows(height: number, lap: LapView, shown: readonly ChannelId[]): TraceRow[] {
+  const channels = CHANNELS.filter((c) => shown.includes(c.id) && isThere(lap, c.id));
   const total = channels.reduce((sum, c) => sum + c.weight, 0) || 1;
   let top = TOP;
   return channels.map((channel) => {
@@ -53,19 +68,20 @@ const cornerColour = (lossS: number) => (lossS > LEVEL_S ? PALETTE.lost : lossS 
 /** Everything except the cursor. */
 export function drawTraces(s: Surface, lap: LapView, state: LapState) {
   const { context: c, width, height } = s;
-  const axis = traceAxis(width, state);
+  const axis = traceAxis(width, lap, state);
   const { x, left, right } = axis;
   const first = Math.max(0, Math.floor(state.from / lap.stepM) - 1);
   const last = Math.min(lap.n - 1, Math.ceil(state.to / lap.stepM) + 1);
   c.clearRect(0, 0, width, height);
 
-  const span = state.to - state.from;
-  const step = [50, 100, 200, 500, 1000].find((v) => (v / span) * (right - left) > 64) ?? 1000;
-  const start = Math.ceil(state.from / step) * step;
-  for (let m = start; m <= state.to; m += step) {
+  const ruler = RULER[state.axis];
+  const span = axis.end - axis.start;
+  const step = ruler.steps.find((v) => (v / span) * (right - left) > 64) ?? ruler.steps[ruler.steps.length - 1];
+  const start = Math.ceil(axis.start / step) * step;
+  for (let v = start; v <= axis.end; v += step) {
     c.fillStyle = "#4a4a4a";
-    c.fillRect(x(m), 14, 1, 6);
-    write(s, m === start ? formatMetres(m) : groupThousands(m), x(m), 11, { colour: PALETTE.inkDim, size: 12, align: m === 0 ? "left" : "center" });
+    c.fillRect(axis.place(v), 14, 1, 6);
+    write(s, ruler.write(v, v === start), axis.place(v), 11, { colour: PALETTE.inkDim, size: 12, align: v === 0 ? "left" : "center" });
   }
 
   c.save();
@@ -86,7 +102,7 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState) {
     const [visibleA, visibleB] = [Math.max(a, left), Math.min(b, right)];
     const room = visibleB - visibleA;
     if (room > 18) {
-      write(s, room > 66 ? `${corner.name}  ${formatSigned(corner.lossS)}` : corner.name, (visibleA + visibleB) / 2, 39.5, {
+      write(s, room > 66 && lap.refNumber !== null ? `${corner.name}  ${formatSigned(corner.lossS)}` : corner.name, (visibleA + visibleB) / 2, 39.5, {
         colour: "#fff",
         weight: 600,
         align: "center",
@@ -105,7 +121,7 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState) {
   });
   c.restore();
 
-  for (const row of traceRows(height, state.channels)) {
+  for (const row of traceRows(height, lap, state.channels)) {
     const { channel, top } = row;
     const { low, high, rules } = channel.scale(lap);
     const y = rowY(row, low, high);
@@ -148,8 +164,10 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState) {
 
     const values = channel.values(lap);
     if (channel.id === "speed") {
-      speedDifference(c, lap, first, last, x, y);
-      line(lap.refSpeed, PALETTE.best, 1.5);
+      if (lap.refNumber !== null) {
+        speedDifference(c, lap, first, last, x, y);
+        line(lap.refSpeed, PALETTE.best, 1.5);
+      }
       line(values, PALETTE.ink, 1.8);
     } else if (channel.id === "gap") {
       area(values, "#777", 0.16);
@@ -203,14 +221,15 @@ function speedDifference(
 /** The cursor, what every trace reads under it, and the stretch being dragged over. */
 export function drawTraceCursor(s: Surface, lap: LapView, state: LapState, drag: [number, number] | null) {
   const { context: c, width, height } = s;
-  const { x, left, right } = traceAxis(width, state);
+  const { x, left, right } = traceAxis(width, lap, state);
+  const isCompared = lap.refNumber !== null;
   const at = x(state.at);
 
   if (drag && Math.abs(drag[1] - drag[0]) > 4) {
     c.fillStyle = "#ffffff26";
     c.fillRect(Math.min(...drag), TOP, Math.abs(drag[1] - drag[0]), height - TOP);
   }
-  if (state.playing) {
+  if (state.playing && isCompared) {
     // Where the best lap was at this moment.
     const other = x(metresAt(lap, valueAt(lap, lap.time, state.at), lap.refTime));
     if (other >= left && other <= right) {
@@ -222,7 +241,7 @@ export function drawTraceCursor(s: Surface, lap: LapView, state: LapState, drag:
   if (isVisible) {
     c.fillStyle = PALETTE.ink;
     c.fillRect(at - 0.5, 20, 1, height);
-    const text = formatMetres(state.at);
+    const text = state.axis === "time" ? formatLapTime(valueAt(lap, lap.time, state.at) * 1000, 2) : formatMetres(state.at);
     c.font = `600 12px ${s.family}`;
     const box = c.measureText(text).width + 10;
     const boxX = Math.max(left, Math.min(right - box, at - box / 2));
@@ -233,7 +252,7 @@ export function drawTraceCursor(s: Surface, lap: LapView, state: LapState, drag:
     write(s, text, boxX + 5, 13.5, { colour: "#000", size: 12, weight: 600 });
   }
 
-  for (const row of traceRows(height, state.channels)) {
+  for (const row of traceRows(height, lap, state.channels)) {
     const isSpeed = row.channel.id === "speed";
     write(s, row.channel.read(lap, state.at), width - 10, row.top + (isSpeed ? 24 : 18), {
       colour: PALETTE.ink,
@@ -242,7 +261,7 @@ export function drawTraceCursor(s: Surface, lap: LapView, state: LapState, drag:
       align: "right",
     });
     if (!isSpeed) continue;
-    write(s, String(Math.round(valueAt(lap, lap.refSpeed, state.at))), width - 10, row.top + 44, {
+    if (isCompared) write(s, String(Math.round(valueAt(lap, lap.refSpeed, state.at))), width - 10, row.top + 44, {
       colour: PALETTE.bestText,
       size: 16,
       weight: 600,
@@ -250,10 +269,7 @@ export function drawTraceCursor(s: Surface, lap: LapView, state: LapState, drag:
     });
     if (!isVisible) continue;
     const { low, high } = row.channel.scale(lap);
-    for (const [values, colour] of [
-      [lap.refSpeed, PALETTE.best],
-      [lap.speed, PALETTE.ink],
-    ] as const) {
+    for (const [values, colour] of [...(isCompared ? [[lap.refSpeed, PALETTE.best] as const] : []), [lap.speed, PALETTE.ink] as const]) {
       c.fillStyle = colour;
       c.beginPath();
       c.arc(at, rowY(row, low, high)(valueAt(lap, values, state.at)), 3.4, 0, 7);

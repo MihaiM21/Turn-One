@@ -15,6 +15,9 @@ interface ShareCardButtonProps {
     session: SimSession;
     summary: SimSessionSummary | null;
     laps: SimLap[];
+    /** Opened from somewhere else, such as a menu: the button is left out. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -24,8 +27,10 @@ interface ShareCardButtonProps {
  * admin graph exporter already uses, so branding and output presets stay consistent across the
  * product rather than diverging into a second implementation.
  */
-export function ShareCardButton({ session, summary, laps }: ShareCardButtonProps) {
-    const [open, setOpen] = useState(false);
+export function ShareCardButton({ session, summary, laps, open: openOutside, onOpenChange }: ShareCardButtonProps) {
+    const [openInside, setOpenInside] = useState(false);
+    const open = openOutside ?? openInside;
+    const setOpen = onOpenChange ?? setOpenInside;
     const [exporting, setExporting] = useState<OutputSizeKey | null>(null);
     const [renderSize, setRenderSize] = useState<OutputSizeKey | null>(null);
     const cardRef = useRef<HTMLDivElement>(null);
@@ -72,13 +77,15 @@ export function ShareCardButton({ session, summary, laps }: ShareCardButtonProps
 
     return (
         <>
-            <button
-                onClick={() => setOpen(true)}
-                className="inline-flex h-8 items-center gap-1.5 border border-border bg-secondary/60 px-3 text-xs text-foreground/85 transition-colors hover:border-primary/40 hover:text-primary"
-            >
-                <Share2 className="h-3.5 w-3.5" />
-                Share
-            </button>
+            {openOutside === undefined ? (
+                <button
+                    onClick={() => setOpen(true)}
+                    className="inline-flex h-8 items-center gap-1.5 border border-border bg-secondary/60 px-3 text-xs text-foreground/85 transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share
+                </button>
+            ) : null}
 
             {open ? (
                 <div

@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import { toneOf, type Corner } from "@/lib/lap/corners";
 import { formatLapTime, formatMetres, formatSigned } from "@/lib/lap/format";
-import type { BrakingZone, LapRow } from "@/lib/lap/view";
+import type { BrakingZone, LapPart, LapRow, LapView } from "@/lib/lap/view";
+import { missing } from "@/lib/lap/words";
 import { cn } from "@/lib/utils";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { Panel } from "./panel";
+import { Panel, PanelNote } from "./panel";
 import { useLapState, useLapStore } from "./use-lap";
 
 interface Column<Row> {
@@ -119,16 +120,22 @@ function DataTable<Row>({ columns, rows, rowKey, sort: initial, isPicked, onPick
 const TONE = { lost: "text-lost", gained: "text-gained", level: "text-ink-dim" } as const;
 const metres = (value: number | null) => (value === null ? <None /> : `${value} m`);
 
-const CORNER_COLUMNS: Column<Corner>[] = [
-  { title: "Corner", isName: true, value: (c) => c.number, cell: (c) => <b className="font-semibold">{c.name}</b> },
-  { title: "Gap", value: (c) => c.lossS, cell: (c) => <b className={cn("font-semibold", TONE[toneOf(c.lossS)])}>{formatSigned(c.lossS)}</b> },
-  { title: "Slowest km/h", value: (c) => c.minSpeed, cell: (c) => c.minSpeed },
-  { title: "Best lap km/h", value: (c) => c.refMinSpeed, cell: (c) => <span className="text-best-text">{c.refMinSpeed}</span> },
-  { title: "Brakes before", value: (c) => c.brakesBeforeM, cell: (c) => metres(c.brakesBeforeM) },
-  { title: "Full gas after", value: (c) => c.fullThrottleAfterM, cell: (c) => metres(c.fullThrottleAfterM) },
-  { title: "Peak brake", value: (c) => c.peakBrake, cell: (c) => `${c.peakBrake} %`, className: "hidden @[400px]:table-cell" },
-  { title: "Peak lat. g", value: (c) => c.peakLateralG, cell: (c) => c.peakLateralG.toFixed(1), className: "hidden @[455px]:table-cell" },
-];
+/** The columns a lap has something for. */
+function cornerColumns({ refNumber, isRefBest, lacks }: LapView): Column<Corner>[] {
+  const isCompared = refNumber !== null;
+  const has = (part: LapPart) => !lacks.includes(part);
+  const columns: (Column<Corner> | false)[] = [
+    { title: "Corner", isName: true, value: (c) => c.number, cell: (c) => <b className="font-semibold">{c.name}</b> },
+    isCompared && { title: "Gap", value: (c) => c.lossS, cell: (c) => <b className={cn("font-semibold", TONE[toneOf(c.lossS)])}>{formatSigned(c.lossS)}</b> },
+    { title: "Slowest km/h", value: (c) => c.minSpeed, cell: (c) => c.minSpeed },
+    isCompared && { title: isRefBest ? "Best lap km/h" : `Lap ${refNumber} km/h`, value: (c) => c.refMinSpeed, cell: (c) => <span className="text-best-text">{c.refMinSpeed}</span> },
+    has("brake") && { title: "Brakes before", value: (c) => c.brakesBeforeM, cell: (c) => metres(c.brakesBeforeM) },
+    has("throttle") && { title: "Full gas after", value: (c) => c.fullThrottleAfterM, cell: (c) => metres(c.fullThrottleAfterM) },
+    has("brake") && { title: "Peak brake", value: (c) => c.peakBrake, cell: (c) => `${c.peakBrake} %`, className: "hidden @[400px]:table-cell" },
+    has("forces") && { title: "Peak lat. g", value: (c) => c.peakLateralG, cell: (c) => c.peakLateralG.toFixed(1), className: "hidden @[455px]:table-cell" },
+  ];
+  return columns.filter((c) => c !== false);
+}
 
 export function CornersPanel({ className }: { className?: string }) {
   const store = useLapStore();
@@ -136,10 +143,10 @@ export function CornersPanel({ className }: { className?: string }) {
   return (
     <Panel title={PANEL_NAMES.corners} className={className}>
       <DataTable
-        columns={CORNER_COLUMNS}
+        columns={cornerColumns(store.lap)}
         rows={store.lap.corners}
         rowKey={(c) => c.number}
-        sort={{ column: 1, descending: true }}
+        sort={store.lap.refNumber === null ? { column: 0, descending: false } : { column: 1, descending: true }}
         isPicked={(c) => c.number === picked}
         onPick={(c) => store.pick(c.number)}
         pickLabel={(c) => `Show ${c.name}`}
@@ -159,6 +166,13 @@ const BRAKING_COLUMNS: Column<BrakingZone>[] = [
 
 export function BrakingPanel({ className }: { className?: string }) {
   const store = useLapStore();
+  if (store.lap.lacks.includes("brake")) {
+    return (
+      <Panel title={PANEL_NAMES.braking} className={className}>
+        <PanelNote>{missing(store.lap, "brake")}</PanelNote>
+      </Panel>
+    );
+  }
   return (
     <Panel title={PANEL_NAMES.braking} className={className}>
       <DataTable
@@ -173,24 +187,79 @@ export function BrakingPanel({ className }: { className?: string }) {
   );
 }
 
+/** What the lap table can do where there are more laps to open. */
+export interface LapActions {
+  onRead: (number: number) => void;
+  onCompare: (number: number) => void;
+}
+export const LapActionsContext = createContext<LapActions | null>(null);
+
 export function LapsPanel({ className }: { className?: string }) {
   const { lap } = useLapStore();
-  const bestSector = [0, 1, 2].map((i) => Math.min(...lap.laps.flatMap((l) => (l.timeMs ? [l.sectorsMs[i]] : []))));
+  const actions = useContext(LapActionsContext);
+  const ref = lap.laps.find((l) => l.isRef);
+  const sectors = Math.max(0, ...lap.laps.map((l) => l.sectorsMs.length));
+  const best = Array.from({ length: sectors }, (_, i) => Math.min(...lap.laps.flatMap((l) => (l.isValid && l.sectorsMs[i]) || [])));
   const columns: Column<LapRow>[] = [
     { title: "Lap", isName: true, cell: (l) => <b className="font-semibold">{l.number}</b> },
-    { title: "Time", cell: (l) => (l.timeMs ? <b className={cn("font-semibold", l.isBest && "text-best-text")}>{formatLapTime(l.timeMs)}</b> : <None />) },
-    ...[0, 1, 2].map(
-      (i): Column<LapRow> => ({
+    {
+      title: "Time",
+      cell: (l) =>
+        l.timeMs ? (
+          <b className={cn("font-semibold", l.isBest ? "text-best-text" : !l.isValid && "font-medium text-ink-dim")}>{formatLapTime(l.timeMs)}</b>
+        ) : (
+          <None />
+        ),
+    },
+    ...best.map(
+      (quickest, i): Column<LapRow> => ({
         title: `S${i + 1}`,
-        cell: (l) => <span className={cn(l.sectorsMs[i] === bestSector[i] && "text-best-text")}>{(l.sectorsMs[i] / 1000).toFixed(3)}</span>,
+        cell: (l) => {
+          const ms = l.sectorsMs[i];
+          return ms ? <span className={cn(ms === quickest && "text-best-text")}>{(ms / 1000).toFixed(3)}</span> : <None />;
+        },
         className: "hidden @[330px]:table-cell",
       }),
     ),
-    { title: "Gap", cell: (l) => (l.isBest ? <span className="text-ink-dim">best</span> : <span className="text-lost">{formatSigned(lap.gapS, 3)}</span>) },
+    {
+      title: "Gap",
+      cell: (l) => {
+        if (l.isRef) return <span className="text-ink-dim">{l.isBest ? "best" : "compared"}</span>;
+        if (!l.timeMs || !ref?.timeMs) return <span className="text-ink-dim">{l.note ?? null}</span>;
+        const gap = (l.timeMs - ref.timeMs) / 1000;
+        return <span className={gap > 0 ? "text-lost" : "text-gained"}>{formatSigned(gap, 3)}</span>;
+      },
+    },
+    ...(actions
+      ? [
+          {
+            title: "Against",
+            cell: (l: LapRow) => (
+              <input
+                type="radio"
+                name="against"
+                aria-label={`Compare with lap ${l.number}`}
+                checked={l.isRef}
+                disabled={!l.timeMs || l.isShown}
+                onClick={(e) => e.stopPropagation()}
+                onChange={() => actions.onCompare(l.number)}
+                className="size-4 accent-ink align-middle"
+              />
+            ),
+          },
+        ]
+      : []),
   ];
   return (
     <Panel title={PANEL_NAMES.laps} className={className}>
-      <DataTable columns={columns} rows={lap.laps} rowKey={(l) => l.number} isPicked={(l) => l.isShown} />
+      <DataTable
+        columns={columns}
+        rows={lap.laps}
+        rowKey={(l) => l.number}
+        isPicked={(l) => l.isShown}
+        onPick={actions ? (l) => actions.onRead(l.number) : undefined}
+        pickLabel={(l) => `Read lap ${l.number}`}
+      />
     </Panel>
   );
 }

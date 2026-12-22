@@ -1,4 +1,4 @@
-import { BRAKING, COSTLY_S, FULL_THROTTLE } from "@/lib/lap/corners";
+import { BRAKING, costlyFrom, FULL_THROTTLE } from "@/lib/lap/corners";
 import { formatSigned } from "@/lib/lap/format";
 import { metresAt, valueAt } from "@/lib/lap/lap";
 import type { LapState } from "@/lib/lap/store";
@@ -90,9 +90,10 @@ export function placeCornerLabels(s: Surface, lap: LapView, state: LapState, cam
     return { number: q.number, x: view.x(lap.x[i]), y: view.y(lap.y[i]) };
   });
   const placed: CornerLabel[] = [];
+  const costlyS = costlyFrom(lap.corners);
   // The costly corners choose first: their labels are longer and matter more.
   for (const corner of [...lap.corners].sort((a, b) => b.lossS - a.lossS)) {
-    const costly = corner.lossS > COSTLY_S;
+    const costly = corner.lossS > costlyS;
     if (!costly && width < 300) continue;
     const i = Math.round(corner.apexM / lap.stepM);
     const [px, py] = [view.x(lap.x[i]), view.y(lap.y[i])];
@@ -196,10 +197,7 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
       c.lineTo(x(tx), y(ty));
       c.stroke();
     }
-    for (const [speed, colour, line] of [
-      [lap.refSpeed, PALETTE.best, 1.8],
-      [lap.speed, PALETTE.ink, 2],
-    ] as const) {
+    for (const [speed, colour, line] of [...(lap.refNumber === null ? [] : [[lap.refSpeed, PALETTE.best, 1.8] as const]), [lap.speed, PALETTE.ink, 2] as const]) {
       c.strokeStyle = colour;
       c.lineWidth = line;
       c.beginPath();
@@ -234,9 +232,10 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
   c.lineTo(x(lap.x[0]), y(lap.y[0]));
   c.stroke();
 
+  const costlyS = costlyFrom(lap.corners);
   for (const label of labels) {
     const corner = lap.corners[label.number - 1];
-    const costly = corner.lossS > COSTLY_S;
+    const costly = corner.lossS > costlyS;
     const size = costly ? 16 : 14;
     write(s, corner.name, label.x + 2, label.y + 14, { colour: costly ? PALETTE.ink : "#9a9a9a", size, weight: 600 });
     if (costly && !state.corner) {
@@ -254,7 +253,7 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
     c.fill();
     c.stroke();
   };
-  car(metresAt(lap, valueAt(lap, lap.time, state.at), lap.refTime), PALETTE.best, 5.5);
+  if (lap.refNumber !== null) car(metresAt(lap, valueAt(lap, lap.time, state.at), lap.refTime), PALETTE.best, 5.5);
   car(state.at, PALETTE.ink, 6.5);
 
   const metres = [20, 50, 100, 200, 500, 1000].find((m) => (m / lap.metresPerUnit) * k > 52) ?? 1000;

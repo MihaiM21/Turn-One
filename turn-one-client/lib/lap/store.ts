@@ -3,6 +3,8 @@ import { metresAt, valueAt } from "./lap";
 import { levelNamed, type LevelId } from "@/lib/workbench/levels";
 import type { LapView } from "./view";
 
+/** What the traces run along. */
+export type TraceAxis = "distance" | "time";
 export type TrackColour = "gap" | "speed" | "pedals" | "gear";
 
 /** What every panel of a lap shares: move one and the others follow. */
@@ -22,6 +24,7 @@ export interface LapState {
   colour: TrackColour;
   /** Speed standing beside the track in a picked corner. */
   wall: boolean;
+  axis: TraceAxis;
 }
 
 export interface LapStore {
@@ -50,11 +53,14 @@ const NARROWEST_M = 160;
 
 interface Options {
   level?: LevelId;
+  axis?: TraceAxis;
+  /** A point to open on, metres; in a corner it opens the corner. */
+  at?: number | null;
   /** True when nothing may move by itself. */
   isCalm?: () => boolean;
 }
 
-export function createLapStore(lap: LapView, { level = "new", isCalm = () => false }: Options = {}): LapStore {
+export function createLapStore(lap: LapView, { level = "new", axis = "distance", at = null, isCalm = () => false }: Options = {}): LapStore {
   const listeners = new Set<(before: LapState) => void>();
   const worst = lap.corners.reduce((a, b) => (b.lossS > a.lossS ? b : a), lap.corners[0]);
   let state: LapState = {
@@ -67,8 +73,9 @@ export function createLapStore(lap: LapView, { level = "new", isCalm = () => fal
     playing: false,
     rate: 4,
     channels: levelNamed(level).channels,
-    colour: "gap",
+    colour: lap.refNumber === null ? "speed" : "gap",
     wall: true,
+    axis,
   };
   let zooming = 0;
   let playing = 0;
@@ -97,6 +104,13 @@ export function createLapStore(lap: LapView, { level = "new", isCalm = () => fal
       if (t < 1) zooming = requestAnimationFrame(frame);
     };
     zooming = requestAnimationFrame(frame);
+  }
+
+  if (at !== null) {
+    const corner = lap.corners.find((c) => at >= c.fromM && at <= c.toM);
+    state = corner
+      ? { ...state, corner: corner.number, at: corner.apexM, from: Math.max(0, corner.fromM - MARGIN_M), to: Math.min(lap.endM, corner.toM + MARGIN_M) }
+      : { ...state, at: clampM(at) };
   }
 
   const cornerNamed = (number: number) => lap.corners.find((c) => c.number === number);

@@ -2,17 +2,28 @@
 
 import { BRAKING } from "@/lib/lap/corners";
 import { valueAt } from "@/lib/lap/lap";
+import { missing } from "@/lib/lap/words";
 import { PALETTE } from "@/lib/palette";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { drawingClass, Panel } from "./panel";
+import { drawingClass, Panel, PanelNote } from "./panel";
 import { useLapChange, useSurface, write } from "./surface";
 import { useLapStore } from "./use-lap";
 
 const FAINT = "#7d7d7d";
 
-/** Braking and cornering together: the closer the dots are to the edge, the more of the tyre is used. */
 export function GripPanel({ className }: { className?: string }) {
+  const { lap } = useLapStore();
+  if (!lap.lacks.includes("forces")) return <GripCircle className={className} />;
+  return (
+    <Panel title={PANEL_NAMES.grip} className={className}>
+      <PanelNote>{missing(lap, "forces")}</PanelNote>
+    </Panel>
+  );
+}
+
+/** Braking and cornering together: the closer the dots are to the edge, the more of the tyre is used. */
+function GripCircle({ className }: { className?: string }) {
   const store = useLapStore();
   const { lap } = store;
   const { ref, redraw } = useSurface((s) => {

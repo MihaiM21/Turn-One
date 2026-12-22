@@ -4,7 +4,7 @@ import { resolveV2, V2_PARTS } from "@/lib/ui-v2";
 
 describe("resolveV2", () => {
   it("follows the enabled list without an override", () => {
-    expect([...resolveV2(undefined, ["lap"])]).toEqual(["lap"]);
+    expect([...resolveV2(undefined, ["shell"])]).toEqual(["shell"]);
     expect([...resolveV2("  ", [])]).toEqual([]);
   });
 
@@ -14,10 +14,14 @@ describe("resolveV2", () => {
 
   it("brings the header, footer and drawing along with any public page", () => {
     expect([...resolveV2("home", [])].sort()).toEqual(["home", "site"]);
-    expect([...resolveV2("lap", [])]).toEqual(["lap"]);
+    expect([...resolveV2("shell", [])]).toEqual(["shell"]);
+  });
+
+  it("brings the frame along with any app page", () => {
+    expect([...resolveV2("lap", [])].sort()).toEqual(["lap", "shell"]);
   });
 
   it("adds the named parts and ignores unknown names", () => {
-    expect([...resolveV2("site, home,nope", ["lap"])].sort()).toEqual(["home", "lap", "site"]);
+    expect([...resolveV2("site, home,nope", ["shell"])].sort()).toEqual(["home", "shell", "site"]);
   });
 });

@@ -6,11 +6,19 @@ export interface LapRow {
   number: number;
   /** Null for a lap that wasn't timed, such as the one out of the pits. */
   timeMs: number | null;
-  sectorsMs: number[];
-  /** The one the others are compared with. */
+  sectorsMs: (number | null)[];
+  /** The quickest valid one. */
   isBest: boolean;
+  /** The one on screen, and the one it is compared with. */
   isShown: boolean;
+  isRef: boolean;
+  isValid: boolean;
+  /** Such as "Out lap", for one that was never meant to be quick. */
+  note?: string;
 }
+
+/** What a sim can leave out of a lap. */
+export type LapPart = "track" | "throttle" | "brake" | "gear" | "forces";
 
 export interface BrakingZone {
   fromM: number;
@@ -33,7 +41,17 @@ export interface PedalUse {
 /** One lap against another, with everything the panels show. Where it came from doesn't matter to them. */
 export interface LapView extends DrivenLap {
   number: number;
-  refNumber: number;
+  /** Null when there is nothing to compare it with. */
+  refNumber: number | null;
+  /** "your best lap" or "lap 3", for sentences. */
+  refName: string;
+  isRefBest: boolean;
+  /** Why it stands alone, when a lap to compare it with was picked. */
+  whyAlone?: string;
+  /** What the sim didn't send. */
+  lacks: readonly LapPart[];
+  /** The sim it was driven in, for people. */
+  sim: string;
   /** Distance of the last sample. */
   endM: number;
   /** Seconds behind the reference at the line. */
@@ -48,6 +66,15 @@ export interface LapView extends DrivenLap {
   gears: { gear: number; seconds: number }[];
 }
 
+/** What a recording doesn't know about itself. */
+export interface LapStory {
+  laps?: LapRow[];
+  refName?: string;
+  isRefBest?: boolean;
+  whyAlone?: string;
+  lacks?: readonly LapPart[];
+}
+
 function brakingZones(lap: DrivenLap): BrakingZone[] {
   const zones: BrakingZone[] = [];
   let start = -1;
@@ -59,9 +86,9 @@ function brakingZones(lap: DrivenLap): BrakingZone[] {
         zones.push({
           fromM: start * lap.stepM,
           lengthM: (i - start) * lap.stepM,
-          fromSpeed: lap.speed[start],
-          toSpeed: lap.speed[i],
-          peakBrake: Math.max(...lap.brake.slice(start, i)),
+          fromSpeed: Math.round(lap.speed[start]),
+          toSpeed: Math.round(lap.speed[i]),
+          peakBrake: Math.round(Math.max(...lap.brake.slice(start, i))),
           peakG: -Math.min(...lap.longitudinalG.slice(start, i + 1)),
         });
       }
@@ -71,7 +98,7 @@ function brakingZones(lap: DrivenLap): BrakingZone[] {
   return zones;
 }
 
-export function viewLap(recording: Recording, spans: CornerSpan[]): LapView {
+export function viewLap(recording: Recording, spans: CornerSpan[], story: LapStory = {}): LapView {
   const lap = driveLap(recording);
   const pedals: PedalUse = { full: 0, part: 0, coast: 0, brake: 0 };
   const gears = new Map<number, number>();
@@ -90,14 +117,19 @@ export function viewLap(recording: Recording, spans: CornerSpan[]): LapView {
   return {
     ...lap,
     number: recording.lap.number,
-    refNumber: recording.ref.number,
+    refNumber: recording.ref?.number ?? null,
+    refName: story.refName ?? "your best lap",
+    isRefBest: story.isRefBest ?? true,
+    whyAlone: recording.ref ? undefined : story.whyAlone,
+    lacks: story.lacks ?? [],
+    sim: recording.sim,
     endM: (lap.n - 1) * lap.stepM,
-    gapS: (recording.lap.timeMs - recording.ref.timeMs) / 1000,
+    gapS: recording.ref ? (recording.lap.timeMs - recording.ref.timeMs) / 1000 : 0,
     corners: measureCorners(lap, spans),
     sectorsM,
-    laps: [
-      { ...recording.lap, isBest: false, isShown: true },
-      { ...recording.ref, isBest: true, isShown: false },
+    laps: story.laps ?? [
+      { ...recording.lap, isBest: !recording.ref, isShown: true, isRef: false, isValid: true },
+      ...(recording.ref ? [{ ...recording.ref, isBest: true, isShown: false, isRef: true, isValid: true }] : []),
     ],
     zones: brakingZones(lap),
     pedals,

@@ -14,6 +14,14 @@ function soften(values: number[], weights: number[]): number[] {
   return values.map((_, i) => weights.reduce((sum, w, k) => sum + w * values[wrap(i + k - half, n)], 0) / total);
 }
 
+/** Seconds at every sample, stretched so the last one is the lap time. */
+function timeFromSpeed(speed: number[], stepM: number, seconds: number): number[] {
+  const time = [0];
+  for (let i = 1; i < speed.length; i++) time.push(time[i - 1] + stepM / (((speed[i] + speed[i - 1]) / 2) * KMH));
+  const correction = seconds / time[time.length - 1];
+  return time.map((t) => t * correction);
+}
+
 /** A recording with everything that can be worked out from it at each point of the lap. */
 export interface DrivenLap {
   /** Number of samples, one every `stepM` metres. */
@@ -42,7 +50,7 @@ export interface DrivenLap {
   time: number[];
   /** The same for the reference lap. */
   refTime: number[];
-  /** Cornering, positive to the left of the driver. */
+  /** Cornering, positive in a right-hander. */
   lateralG: number[];
   longitudinalG: number[];
 }
@@ -57,7 +65,7 @@ export function driveLap(source: Recording): DrivenLap {
   const y = soften(soften(source.map.y, bell), bell);
   let outline = 0;
   for (let i = 0; i < n; i++) outline += Math.hypot(x[wrap(i + 1, n)] - x[i], y[wrap(i + 1, n)] - y[i]);
-  const metresPerUnit = source.trackLengthM / outline;
+  const metresPerUnit = source.trackLengthM / (outline || 1);
 
   let area = 0;
   for (let i = 0; i < n; i++) area += x[i] * y[wrap(i + 1, n)] - x[wrap(i + 1, n)] * y[i];
@@ -74,10 +82,7 @@ export function driveLap(source: Recording): DrivenLap {
   const gear = source.channels.gear.slice();
   for (let i = 1; i < n; i++) if (!gear[i]) gear[i] = gear[i - 1];
 
-  const time = [0];
-  for (let i = 1; i < n; i++) time.push(time[i - 1] + stepM / (((speed[i] + speed[i - 1]) / 2) * KMH));
-  const correction = source.lap.timeMs / 1000 / time[n - 1];
-  for (let i = 0; i < n; i++) time[i] *= correction;
+  const time = source.channels.time ?? timeFromSpeed(speed, stepM, source.lap.timeMs / 1000);
 
   const three = [1, 1, 1];
   const even = soften(speed, three);
@@ -87,13 +92,13 @@ export function driveLap(source: Recording): DrivenLap {
       const [a, b, c] = [wrap(i - 3, n), i, wrap(i + 3, n)].map((k) => [x[k] * metresPerUnit, y[k] * metresPerUnit]);
       const area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
       return (
-        (2 * area) / (Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1]) * Math.hypot(c[0] - a[0], c[1] - a[1]))
+        (2 * area) / (Math.hypot(b[0] - a[0], b[1] - a[1]) * Math.hypot(c[0] - b[0], c[1] - b[1]) * Math.hypot(c[0] - a[0], c[1] - a[1]) || 1)
       );
     }),
     three,
   );
-  const lateralG = even.map((v, i) => ((v * KMH) ** 2 * curvature[i]) / G);
-  const longitudinalG = even.map((v, i) => {
+  const lateralG = source.channels.lateralG ?? even.map((v, i) => ((v * KMH) ** 2 * curvature[i]) / G);
+  const longitudinalG = source.channels.longitudinalG ?? even.map((v, i) => {
     const [a, b] = [Math.max(0, i - 1), Math.min(n - 1, i + 1)];
     return (v * KMH * ((even[b] - even[a]) * KMH)) / ((b - a) * stepM) / G;
   });

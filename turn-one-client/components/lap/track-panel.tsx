@@ -3,19 +3,21 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import type { TrackColour } from "@/lib/lap/store";
+import type { LapPart } from "@/lib/lap/view";
+import { missing } from "@/lib/lap/words";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { drawingClass, Panel, toolClass } from "./panel";
+import { drawingClass, Panel, PanelNote, toolClass } from "./panel";
 import { Select } from "./select";
 import { useLapChange, useSurface, type Surface } from "./surface";
 import { drawTrack, frameTrack, placeCornerLabels, trackUnder, type Camera, type CornerLabel } from "./track-drawing";
 import { useLapState, useLapStore } from "./use-lap";
 
-const COLOURS: { value: TrackColour; label: string }[] = [
-  { value: "gap", label: "Time gap" },
-  { value: "speed", label: "Speed" },
-  { value: "pedals", label: "Pedals" },
-  { value: "gear", label: "Gear" },
+const COLOURS: { value: TrackColour; label: string; needs: LapPart[] }[] = [
+  { value: "gap", label: "Time gap", needs: [] },
+  { value: "speed", label: "Speed", needs: [] },
+  { value: "pedals", label: "Pedals", needs: ["throttle", "brake"] },
+  { value: "gear", label: "Gear", needs: ["gear"] },
 ];
 
 /** The camera is on a spring, so it settles on a corner instead of stopping dead. */
@@ -24,10 +26,21 @@ const DAMPING = 15;
 const AXES = ["x", "y", "zoom"] as const;
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** The circuit from above. In a picked corner, speed stands beside the track as a wall. */
 export function TrackPanel({ className }: { className?: string }) {
+  const { lap } = useLapStore();
+  if (!lap.lacks.includes("track")) return <TrackMap className={className} />;
+  return (
+    <Panel title={PANEL_NAMES.track} className={className}>
+      <PanelNote>{missing(lap, "track")} Without it there is nothing to draw the circuit from.</PanelNote>
+    </Panel>
+  );
+}
+
+/** The circuit from above. In a picked corner, speed stands beside the track as a wall. */
+function TrackMap({ className }: { className?: string }) {
   const store = useLapStore();
   const { lap } = store;
+  const colours = COLOURS.filter((c) => (c.value === "gap" ? lap.refNumber !== null : !c.needs.some((part) => lap.lacks.includes(part))));
   const colour = useLapState((s) => s.colour);
   const wall = useLapState((s) => s.wall);
   const picked = useLapState((s) => s.corner);
@@ -152,7 +165,7 @@ export function TrackPanel({ className }: { className?: string }) {
       className={className}
       tools={
         <>
-          <Select label="Colour" hideLabel compact value={colour} options={COLOURS} onChange={(value) => store.set({ colour: value })} />
+          <Select label="Colour" hideLabel compact value={colour} options={colours} onChange={(value) => store.set({ colour: value })} />
           <button type="button" className={toolClass} aria-pressed={wall} onClick={() => store.set({ wall: !wall })}>
             Speed wall
           </button>
@@ -172,7 +185,7 @@ export function TrackPanel({ className }: { className?: string }) {
       <canvas
         ref={ref}
         role="img"
-        aria-label="Map of the circuit, coloured by where the lap lost and gained time"
+        aria-label={`Map of the circuit, coloured by ${colour === "gap" ? "where the lap lost and gained time" : colour}`}
         className={`${drawingClass} touch-pan-y`}
         onPointerDown={(e) => {
           const { x, y } = under(e);
@@ -216,8 +229,14 @@ export function TrackPanel({ className }: { className?: string }) {
           <b className="font-semibold">{corner.name} slowest point</b>
           <br />
           {corner.minSpeed} km/h this lap
-          <br />
-          <span className="text-best-text">{corner.refMinSpeed} km/h your best</span>
+          {lap.refNumber === null ? null : (
+            <>
+              <br />
+              <span className="text-best-text">
+                {corner.refMinSpeed} km/h {lap.isRefBest ? "your best" : lap.refName}
+              </span>
+            </>
+          )}
         </p>
       ) : null}
     </Panel>

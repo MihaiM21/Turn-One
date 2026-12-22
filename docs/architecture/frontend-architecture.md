@@ -81,6 +81,16 @@ There is no loading screen around public pages: a finished page would wait behin
 - `lib/workbench/layout.ts` opens, closes and resizes panels in a layout. `usePanels` (`components/workbench/`) adds what the driver changed, kept in the browser for each page and level (`t1.panels.<page>.<level>`), and `<Workspace>` draws it with edges to drag.
 - `components/lap/desk.tsx` is a lap with all of this, for the app; `components/lap/workbench.tsx` is the fixed one on the public site. Both use the panels in `components/lap/panels.tsx`. `/simracing/sessions/sample` opens the recorded lap in the first.
 
+### A lap of your own in v2
+
+`/simracing/sessions/[id]` is `components/lap/session/session-lap.tsx` once the `lap` part is on. The address holds the view: `?lap=3&ref=4&at=1520&x=time` is lap 3 against lap 4, in the corner at 1 520 m, along lap time.
+
+- `lib/lap/from-telemetry.ts` turns two laps from the server (on a 10 m grid) into the `LapView` every panel draws. It lines laps up by their share of the track, stretches the clock to the lap time, and refuses to compare laps of different lengths, such as an out lap that went round twice.
+- **A corner answers for a stretch:** from where its braking begins to the next corner, or 300 m past its exit. Its slowest speed is only looked for in the turn itself.
+- **What a sim doesn't send** is in `LapView.lacks`. A panel that needs it says so, and its trace can't be picked. Without positions the circuit is drawn from the car's heading: iRacing has positions only in its own recordings. The lateral forces decide which way round it goes.
+- `lib/lap/pick.ts` picks the two laps when the address doesn't, and `lib/lap/words.ts` has the sentences.
+- Coach and Session are panels only this page has, closed at every level to begin with.
+
 ### Joining and signing in, in v2
 
 The words are in `lib/site/auth.ts`, the forms in `components/site-v2/auth/`, and what happens between them in `lib/join.ts`:

@@ -5,11 +5,17 @@ export interface CornerSpan {
   apexM: number;
   fromM: number;
   toM: number;
+  /** The turn itself, where its slowest point is looked for. The whole stretch when it isn't given. */
+  turn?: { fromM: number; toM: number };
+  /** What the track's profile calls it: its number there, and its name when somebody gave it one. */
+  name?: string;
+  place?: string;
 }
 
 export interface Corner extends CornerSpan {
-  /** 1, 2, 3… in driving order. */
+  /** 1, 2, 3… in driving order, among the ones shown. */
   number: number;
+  /** "T8" */
   name: string;
   /** Seconds lost in it; negative when it gained. */
   lossS: number;
@@ -42,7 +48,7 @@ export function measureCorners(lap: DrivenLap, spans: CornerSpan[]): Corner[] {
   const at = (metres: number) => Math.round(metres / stepM);
   const gapAt = (metres: number) => valueAt(lap, lap.delta, metres);
 
-  return spans.map(({ apexM, fromM, toM }, i) => {
+  return spans.map(({ apexM, fromM, toM, turn, name, place }, i) => {
     const [from, apex, to] = [at(fromM), at(apexM), at(toM)];
 
     // Back from the slowest point to where this corner's braking began.
@@ -57,50 +63,62 @@ export function measureCorners(lap: DrivenLap, spans: CornerSpan[]): Corner[] {
     while (gas < n && lap.throttle[gas] < FULL_THROTTLE) gas++;
 
     const span = (channel: number[]) => channel.slice(from, to + 1);
+    const slowest = (speed: number[]) => Math.round(Math.min(...(turn ? speed.slice(at(turn.fromM), at(turn.toM) + 1) : span(speed))));
     return {
       apexM,
       fromM,
       toM,
       number: i + 1,
-      name: `T${i + 1}`,
+      name: name ?? `T${i + 1}`,
+      place,
       lossS: round2(gapAt(toM) - gapAt(fromM)),
       lossInS: gapAt(apexM) - gapAt(fromM),
       lossOutS: gapAt(toM) - gapAt(apexM),
-      minSpeed: Math.min(...span(lap.speed)),
-      refMinSpeed: Math.min(...span(lap.refSpeed)),
+      minSpeed: slowest(lap.speed),
+      refMinSpeed: slowest(lap.refSpeed),
       timeS: valueAt(lap, lap.time, toM) - valueAt(lap, lap.time, fromM),
       refTimeS: valueAt(lap, lap.refTime, toM) - valueAt(lap, lap.refTime, fromM),
       brakesBeforeM,
       fullThrottleAfterM: gas < n ? gas * stepM - apexM : null,
-      peakBrake: Math.max(...lap.brake.slice(Math.max(0, from - 4), apex + 2)),
+      peakBrake: Math.round(Math.max(...lap.brake.slice(Math.max(0, from - 4), apex + 2))),
       peakLateralG: Math.max(...span(lap.lateralG).map(Math.abs)),
     };
   });
 }
 
-/** A corner that lost more than this is worth talking about, seconds. */
-export const COSTLY_S = 0.3;
+/** A corner that lost more than this is always worth talking about, seconds. */
+const COSTLY_S = 0.3;
 /** Anything smaller either way is noise. */
 export const LEVEL_S = 0.1;
 /** Smaller differences in slowest speed aren't worth a sentence, km/h. */
 const SAME_SPEED = 3;
 
-export const costliest = (corners: Corner[]) => corners.filter((c) => c.lossS > COSTLY_S).sort((a, b) => b.lossS - a.lossS);
+/** Where "costly" starts for a lap. Between two close laps the bigger of the small losses are the story. */
+export function costlyFrom(corners: Corner[]): number {
+  return corners.some((c) => c.lossS > COSTLY_S) ? COSTLY_S : LEVEL_S;
+}
+
+export const costliest = (corners: Corner[]) => {
+  const from = costlyFrom(corners);
+  return corners.filter((c) => c.lossS > from).sort((a, b) => b.lossS - a.lossS);
+};
 
 export type Tone = "lost" | "gained" | "level";
 export const toneOf = (seconds: number): Tone => (seconds > LEVEL_S ? "lost" : seconds < -LEVEL_S ? "gained" : "level");
 
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
+
 /** What happened in a corner, for someone who doesn't read charts. */
-export function describeCorner({ minSpeed, refMinSpeed }: Corner): string {
+export function describeCorner({ minSpeed, refMinSpeed }: Corner, refName = "your best lap"): string {
   const difference = minSpeed - refMinSpeed;
-  if (difference < -SAME_SPEED) return `Slowed to ${minSpeed} km/h. Your best lap kept ${refMinSpeed}.`;
-  if (difference > SAME_SPEED) return `Kept ${minSpeed} km/h, ${difference} more than your best lap.`;
-  return "Same slowest speed as your best lap.";
+  if (difference < -SAME_SPEED) return `Slowed to ${minSpeed} km/h. ${capital(refName)} kept ${refMinSpeed}.`;
+  if (difference > SAME_SPEED) return `Kept ${minSpeed} km/h, ${difference} more than ${refName}.`;
+  return `Same slowest speed as ${refName}.`;
 }
 
 /** The same in as few words as fit beside other things. */
-export function cornerInShort({ minSpeed, refMinSpeed }: Corner): string {
-  return Math.abs(minSpeed - refMinSpeed) > SAME_SPEED ? `${minSpeed} km/h, best lap ${refMinSpeed}` : `${minSpeed} km/h, the same`;
+export function cornerInShort({ minSpeed, refMinSpeed }: Corner, refName = "your best lap"): string {
+  return Math.abs(minSpeed - refMinSpeed) > SAME_SPEED ? `${minSpeed} km/h, ${refName.replace("your ", "")} ${refMinSpeed}` : `${minSpeed} km/h, the same`;
 }
 
 /** What to do about it: where the time went, where the braking is, and a number to aim for. */

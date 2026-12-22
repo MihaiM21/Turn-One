@@ -1,20 +1,20 @@
 import { costliest } from "@/lib/lap/corners";
 import { LAP } from "@/lib/lap/sample";
 import type { Layout } from "@/lib/workbench/layout";
-import type { PanelId } from "@/lib/workbench/levels";
+import type { LapPanelId } from "@/lib/workbench/levels";
 import { PALETTE } from "@/lib/palette";
 
 const [WIDTH, HEIGHT] = [200, 116];
 
 interface Box {
-  panel: PanelId;
+  panel: LapPanelId;
   x: number;
   y: number;
   width: number;
   height: number;
 }
 
-function boxes(layout: Layout<PanelId>, x: number, y: number, width: number, height: number): Box[] {
+function boxes(layout: Layout<LapPanelId>, x: number, y: number, width: number, height: number): Box[] {
   if (typeof layout === "string") return [{ panel: layout, x: x + 1, y: y + 1, width: width - 2, height: height - 2 }];
   let at = 0;
   return layout.parts.flatMap(({ share, layout: part }) => {
@@ -36,7 +36,7 @@ const TRACK = `${outline(0, LAP.n - 1)}Z`;
 const LOSSES = costliest(LAP.corners).map((c) => outline(c.fromM / LAP.stepM, c.toM / LAP.stepM));
 
 /** A small drawing of what a level puts on screen, made from its real layout. */
-export function LevelSketch({ layout, className }: { layout: Layout<PanelId>; className?: string }) {
+export function LevelSketch({ layout, className }: { layout: Layout<LapPanelId>; className?: string }) {
   return (
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" className={className}>
       {boxes(layout, 0, 0, WIDTH, HEIGHT).map((box) => (
