@@ -34,6 +34,8 @@ interface DeskProps<Id extends string> {
   head?: ReactNode;
   /** After the panels menu. */
   menu?: ReactNode;
+  /** The bar has a lot in it: the levels become a list sooner. */
+  isCrowded?: boolean;
   /** A line above the panels. */
   notice?: ReactNode;
   /** Stays below the panels. */
@@ -44,7 +46,7 @@ interface DeskProps<Id extends string> {
 }
 
 /** An app page made of panels: every one can be opened, closed and resized at any level, and stays that way. */
-export function Desk<Id extends string>({ page, ids, names, layouts, panel, head = <PageHead isTitle />, menu, notice, foot, onKey, style }: DeskProps<Id>) {
+export function Desk<Id extends string>({ page, ids, names, layouts, panel, head = <PageHead isTitle />, menu, isCrowded = menu !== undefined, notice, foot, onKey, style }: DeskProps<Id>) {
   const level = useLevel();
   const isWide = useIsWide();
   const panels = usePanels(page, level, layouts[level], ids);
@@ -100,7 +102,7 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
     <>
       <InBar>
         {isWide ? head : null}
-        <LevelPicker level={level} onChange={setLevel} isCrowded={menu !== undefined} />
+        <LevelPicker level={level} onChange={setLevel} isCrowded={isCrowded} />
         <PanelsMenu
           names={names}
           ids={ids}

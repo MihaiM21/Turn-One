@@ -253,7 +253,8 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
     c.fill();
     c.stroke();
   };
-  if (lap.refNumber !== null) car(metresAt(lap, valueAt(lap, lap.time, state.at), lap.refTime), PALETTE.best, 5.5);
+  const ghost = state.ghost ?? (lap.refNumber === null ? null : metresAt(lap, valueAt(lap, lap.time, state.at), lap.refTime));
+  if (ghost !== null) car(ghost, PALETTE.best, 5.5);
   car(state.at, PALETTE.ink, 6.5);
 
   const metres = [20, 50, 100, 200, 500, 1000].find((m) => (m / lap.metresPerUnit) * k > 52) ?? 1000;

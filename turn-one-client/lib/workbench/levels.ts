@@ -121,3 +121,36 @@ export const LAPS_LAYOUTS: Record<LevelId, Layout<LapsPanelId>> = {
   advanced: row<LapsPanelId>([0.6, "sessions"], [0.4, column<LapsPanelId>([0.6, "laps"], [0.4, "times"])]),
   expert: row<LapsPanelId>([0.62, "sessions"], [0.38, column<LapsPanelId>([0.55, "laps"], [0.45, "times"])]),
 };
+
+export type LivePanelId = "gap" | "track" | "inputs" | "lap" | "grip" | "car" | "tyres";
+
+export const LIVE_PANELS: Record<LivePanelId, string> = {
+  gap: "Gap to your best",
+  track: "Track",
+  inputs: "Last 12 seconds",
+  lap: "This lap",
+  grip: "Grip used",
+  car: "Car",
+  tyres: "Tyres and brakes",
+};
+
+export const LIVE_LAYOUTS: Record<LevelId, Layout<LivePanelId>> = {
+  new: column<LivePanelId>([0.42, "gap"], [0.58, "track"]),
+  intermediate: column<LivePanelId>([0.36, "gap"], [0.64, row<LivePanelId>([0.55, "track"], [0.45, "inputs"])]),
+  advanced: column<LivePanelId>([0.34, "gap"], [0.66, row<LivePanelId>([0.42, "track"], [0.34, "inputs"], [0.24, "lap"])]),
+  expert: column<LivePanelId>(
+    [0.3, "gap"],
+    [0.7, row<LivePanelId>([0.36, "track"], [0.36, "inputs"], [0.28, column<LivePanelId>([0.5, "lap"], [0.5, "grip"])])],
+  ),
+};
+
+export type BoardsPanelId = "board" | "you" | "totals";
+
+export const BOARDS_PANELS: Record<BoardsPanelId, string> = { board: "Lap times", you: "You and the driver ahead", totals: "All-time totals" };
+
+export const BOARDS_LAYOUTS: Record<LevelId, Layout<BoardsPanelId>> = {
+  new: row<BoardsPanelId>([0.66, "board"], [0.34, "you"]),
+  intermediate: row<BoardsPanelId>([0.68, "board"], [0.32, "you"]),
+  advanced: row<BoardsPanelId>([0.66, "board"], [0.34, column<BoardsPanelId>([0.55, "you"], [0.45, "totals"])]),
+  expert: row<BoardsPanelId>([0.66, "board"], [0.34, column<BoardsPanelId>([0.5, "you"], [0.5, "totals"])]),
+};

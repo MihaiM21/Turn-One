@@ -159,7 +159,7 @@ describe("the stretch a corner answers for", () => {
 
   it("goes from the braking to the next corner, without kinks", () => {
     const list = [
-      corner({ entryM: 480, apexM: 500, exitM: 540, brakingPointM: 400 }, 0),
+      corner({ entryM: 480, apexM: 500, exitM: 540, brakingPointM: 400, refIndex: 0 }, 0),
       corner({ entryM: 600, apexM: 600, exitM: 620, isKink: true }, 1),
       corner({ entryM: 720, apexM: 740, exitM: 780, brakingPointM: 650, name: "La Source", refIndex: 4 }, 2),
     ];
@@ -167,6 +167,11 @@ describe("the stretch a corner answers for", () => {
       { apexM: 520, fromM: 400, toM: 650, turn: { fromM: 460, toM: 560 }, name: "T1", place: undefined },
       { apexM: 750, fromM: 650, toM: 1080, turn: { fromM: 700, toM: 800 }, name: "T5", place: "La Source" },
     ]);
+  });
+
+  it("counts for itself when two corners share a number", () => {
+    const twice = [corner({ entryM: 480, apexM: 500, exitM: 540, refIndex: 6 }, 0), corner({ entryM: 720, apexM: 740, exitM: 780, refIndex: 6 }, 1)];
+    expect(stretches(twice, speed, 1990).map((c) => c.name)).toEqual(["T1", "T2"]);
   });
 
   it("never starts before the corner in front of it, or runs past the line", () => {

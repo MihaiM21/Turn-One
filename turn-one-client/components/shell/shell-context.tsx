@@ -12,6 +12,8 @@ export interface Sessions {
   all: SimSession[] | null | undefined;
   /** Takes some away without asking the server again. */
   forget: (ids: readonly string[]) => void;
+  /** Asks again, such as when a new one has just begun. */
+  reload: () => void;
 }
 
 interface Shell {

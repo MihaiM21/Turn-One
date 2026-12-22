@@ -90,6 +90,17 @@ There is no loading screen around public pages: a finished page would wait behin
 - Sessions are read once, in the frame: `useShell().sessions`. Call `forget` after deleting one, so the menu and the tables agree.
 - "Next driver ahead" comes with the personal bests: `aheadDriver` and `aheadByMs` from `GET /api/simracing/drivers/{username}/pbs`. Hidden drivers are never named there.
 
+### Live in v2
+
+- `lib/live/follow.ts` is the whole logic, without React: one `tick` in, and out come the place on the reference lap, the gap, which way it goes, and the sectors so far. For a sim that doesn't send distances it works them out from speed, from the first time it sees you cross the line.
+- The reference is your quickest valid lap in the same car on that track (`lib/live/reference.ts`), and it changes as soon as a quicker one has been worked out. A lap that Link only saw the end of is passed over. Earlier sessions are matched by name as well as by track profile: Link has written `Paul_Ricard` and `paul_ricard`, and the backend files those apart.
+- The feed changes twenty times a second, so it lives in a store (`lib/live/store.ts`). Panels draw from it with `useEveryMoment`, or read one value with `useLive`.
+- To try it without a sim, send a recorded log from Link's `dev_logs` to `/api/ws/telemetry` as in the protocol document.
+
+### Leaderboards in v2
+
+`components/boards/`. The board opens on the track you drove last. `lib/simracing/board-rows.ts` has which rows to show and where the time to the driver ahead is; `ahead` comes with the board.
+
 ### A lap of your own in v2
 
 `/simracing/sessions/[id]` is `components/lap/session/session-lap.tsx` once the `lap` part is on. The address holds the view: `?lap=3&ref=4&at=1520&x=time` is lap 3 against lap 4, in the corner at 1 520 m, along lap time.

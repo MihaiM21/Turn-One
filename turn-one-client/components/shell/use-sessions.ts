@@ -9,6 +9,7 @@ import type { Sessions } from "./shell-context";
 /** Read once for the whole app, and again whenever you come back to the tab. */
 export function useSessions(): Sessions {
   const [all, setAll] = useState<SimSession[] | null | undefined>(null);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let isGone = false;
     const load = () => {
@@ -24,7 +25,8 @@ export function useSessions(): Sessions {
       isGone = true;
       document.removeEventListener("visibilitychange", load);
     };
-  }, []);
+  }, [asked]);
   const forget = useCallback((ids: readonly string[]) => setAll((old) => old?.filter((s) => !ids.includes(s.id))), []);
-  return useMemo(() => ({ all, forget }), [all, forget]);
+  const reload = useCallback(() => setAsked((n) => n + 1), []);
+  return useMemo(() => ({ all, forget, reload }), [all, forget, reload]);
 }

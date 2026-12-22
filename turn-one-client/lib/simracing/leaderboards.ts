@@ -51,6 +51,8 @@ export interface Board {
     total: number;
     entries: BoardEntry[];
     me: BoardEntry | null;
+    /** The next quicker driver, for the viewer to chase; null for the leader. */
+    ahead?: BoardEntry | null;
 }
 
 export interface PersonalBest {

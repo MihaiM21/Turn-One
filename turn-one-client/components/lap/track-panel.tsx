@@ -26,9 +26,15 @@ const DAMPING = 15;
 const AXES = ["x", "y", "zoom"] as const;
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function TrackPanel({ className }: { className?: string }) {
+interface TrackPanelProps {
+  className?: string;
+  /** The car is somewhere on it right now: pointing at it doesn't move the car. */
+  isLive?: boolean;
+}
+
+export function TrackPanel({ className, isLive = false }: TrackPanelProps) {
   const { lap } = useLapStore();
-  if (!lap.lacks.includes("track")) return <TrackMap className={className} />;
+  if (!lap.lacks.includes("track")) return <TrackMap className={className} isLive={isLive} />;
   return (
     <Panel title={PANEL_NAMES.track} className={className}>
       <PanelNote>{missing(lap, "track")} Without it there is nothing to draw the circuit from.</PanelNote>
@@ -37,7 +43,7 @@ export function TrackPanel({ className }: { className?: string }) {
 }
 
 /** The circuit from above. In a picked corner, speed stands beside the track as a wall. */
-function TrackMap({ className }: { className?: string }) {
+function TrackMap({ className, isLive }: TrackPanelProps) {
   const store = useLapStore();
   const { lap } = store;
   const colours = COLOURS.filter((c) => (c.value === "gap" ? lap.refNumber !== null : !c.needs.some((part) => lap.lacks.includes(part))));
@@ -116,7 +122,7 @@ function TrackMap({ className }: { className?: string }) {
 
   useLapChange(store, (now, before) => {
     if (now.corner !== before.corner || now.wall !== before.wall) fly();
-    else if (now.at !== before.at || now.colour !== before.colour) redraw(false);
+    else if (now.at !== before.at || now.ghost !== before.ghost || now.colour !== before.colour) redraw(false);
   });
 
   const relabel = useCallback(() => {
@@ -166,9 +172,11 @@ function TrackMap({ className }: { className?: string }) {
       tools={
         <>
           <Select label="Colour" hideLabel compact value={colour} options={colours} onChange={(value) => store.set({ colour: value })} />
-          <button type="button" className={toolClass} aria-pressed={wall} onClick={() => store.set({ wall: !wall })}>
-            Speed wall
-          </button>
+          {isLive ? null : (
+            <button type="button" className={toolClass} aria-pressed={wall} onClick={() => store.set({ wall: !wall })}>
+              Speed wall
+            </button>
+          )}
           <button
             type="button"
             className={toolClass}
@@ -210,14 +218,15 @@ function TrackMap({ className }: { className?: string }) {
             d.y = y;
             return;
           }
-          e.currentTarget.style.cursor = label ? "pointer" : "grab";
+          e.currentTarget.style.cursor = label && !isLive ? "pointer" : "grab";
+          if (isLive) return;
           if (metres !== null && !store.get().playing) store.moveTo(metres);
         }}
         onPointerUp={(e) => {
           const { label, metres } = under(e);
           const wasClick = drag.current && drag.current.moved < 6;
           drag.current = null;
-          if (!wasClick) return;
+          if (!wasClick || isLive) return;
           const target = label?.number ?? lap.corners.find((c) => metres !== null && metres >= c.fromM && metres <= c.toM)?.number;
           if (target) store.pick(target);
         }}

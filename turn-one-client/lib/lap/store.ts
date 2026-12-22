@@ -25,6 +25,8 @@ export interface LapState {
   /** Speed standing beside the track in a picked corner. */
   wall: boolean;
   axis: TraceAxis;
+  /** Where the other car is, metres, when it isn't worked out from the lap itself. */
+  ghost?: number | null;
 }
 
 export interface LapStore {
