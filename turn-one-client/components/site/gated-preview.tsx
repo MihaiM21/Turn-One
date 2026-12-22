@@ -38,7 +38,7 @@ export function GatedPreview({
   }
 
   const blur = intensity === "sm" ? "blur-sm" : intensity === "lg" ? "blur-md" : "blur-[6px]";
-  const ctaHref = cta?.href ?? `/auth/login?redirect=${encodeURIComponent(pathname ?? "/")}`;
+  const ctaHref = cta?.href ?? `/auth/login?next=${encodeURIComponent(pathname ?? "/")}`;
   const ctaLabel = cta?.label ?? "Sign in to unlock";
 
   return (
