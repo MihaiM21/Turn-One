@@ -79,7 +79,40 @@ There is no loading screen around public pages: a finished page would wait behin
 
 - `lib/workbench/levels.ts` has the four levels and the layout each one opens; `lib/level.ts` keeps the driver's choice. Read it with `useLevel()`.
 - `lib/workbench/layout.ts` opens, closes and resizes panels in a layout. `usePanels` (`components/workbench/`) adds what the driver changed, kept in the browser for each page and level (`t1.panels.<page>.<level>`), and `<Workspace>` draws it with edges to drag.
+- `<Desk>` (`components/workbench/desk.tsx`) puts it together for a page: the level picker and the panels menu in the bar, keys 1 to 4, and panels and levels in search. Give it the names, a layout for each level and a function that draws a panel.
+- What panels are made of is next to it: `Panel`, `DataTable`, `Select`, `Confirm`, and `useSurface` for a canvas.
 - `components/lap/desk.tsx` is a lap with all of this, for the app; `components/lap/workbench.tsx` is the fixed one on the public site. Both use the panels in `components/lap/panels.tsx`. `/simracing/sessions/sample` opens the recorded lap in the first.
+
+### Home and Laps in v2
+
+- `components/app-home/home-desk.tsx` (part `app-home`) opens on the session being driven or the last one, with the one corner to look at first. A driver without sessions gets `first-lap.tsx` instead.
+- `components/sessions/laps-desk.tsx` (part `laps`) has every session and the laps of the one picked, kept in the address (`?session=`). A second click opens it.
+- Sessions are read once, in the frame: `useShell().sessions`. Call `forget` after deleting one, so the menu and the tables agree.
+- "Next driver ahead" comes with the personal bests: `aheadDriver` and `aheadByMs` from `GET /api/simracing/drivers/{username}/pbs`. Hidden drivers are never named there.
+
+### Live in v2
+
+- `lib/live/follow.ts` is the whole logic, without React: one `tick` in, and out come the place on the reference lap, the gap, which way it goes, and the sectors so far. For a sim that doesn't send distances it works them out from speed, from the first time it sees you cross the line.
+- The reference is your quickest valid lap in the same car on that track (`lib/live/reference.ts`), and it changes as soon as a quicker one has been worked out. A lap that Link only saw the end of is passed over. Earlier sessions are matched by name as well as by track profile: Link has written `Paul_Ricard` and `paul_ricard`, and the backend files those apart.
+- The feed changes twenty times a second, so it lives in a store (`lib/live/store.ts`). Panels draw from it with `useEveryMoment`, or read one value with `useLive`.
+- To try it without a sim, send a recorded log from Link's `dev_logs` to `/api/ws/telemetry` as in the protocol document.
+
+### Leaderboards in v2
+
+`components/boards/`. The board opens on the track you drove last. `lib/simracing/board-rows.ts` has which rows to show and where the time to the driver ahead is; `ahead` comes with the board.
+
+### Settings, Turn One Link, Your page, Overlays and Rewards in v2
+
+These pages have the same panels at every level (`always` in `lib/workbench/levels.ts`); there a level only changes the size of the text.
+
+- **Settings** (`components/settings/`): the level, the units, and who can see your laps. `WhoSees` is also on Your page. Whether your laps train the coach is asked here and no longer on `/link`, so the `computers` part turns `settings` on.
+- **Units** (`lib/units.ts`, `useUnits`): everything is kept in km/h, °C and psi, and a unit is only how it is written down. Write a recorded figure with `inUnit` or `withUnit`, never with a unit typed into the text. Kept in this browser as `t1.units`. Analysis, Coach and the picture of a lap still write km/h.
+- **Turn One Link** (`/link`, `components/computers/`): Link opens it with `?code=`, so the address and the parameter have to stay.
+- **Your page** (`/simracing/drivers/{username}`, `components/driver/`): another driver's page shows your own best next to theirs.
+- **Overlays**: `/simracing/streamer` hands out the links, `/overlay/{token}/{cockpit|lap|leaderboard}` is what OBS opens. The key a link is traded for only opens the live feed, so an overlay may not ask for laps: `lib/live/recorder.ts` keeps the best whole lap out of what goes by and the gap is to that one. The key lasts half an hour; `use-overlay-feed.ts` gets a new one when the connection drops. OBS has none of the driver's settings, so the speed unit and the board are in the address (`lib/overlays.ts`).
+- **Rewards** (`components/rewards/`): the coin history is `GET /api/coin/transactions`.
+
+Choices kept in the browser go through `savedChoice` (`lib/saved-choice.ts`), which also hears changes from other tabs and works with storage blocked.
 
 ### A lap of your own in v2
 

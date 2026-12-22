@@ -31,7 +31,8 @@ public interface ITelemetrySessionService
     Task UpdateVisibilityAsync(Guid sessionId, Guid userId, TelemetryVisibility visibility);
     Task DeleteSessionAsync(Guid sessionId, Guid userId);
 
-    Task<List<SimUser>> GetLeaderboardsAsync(int limit = 50);
+    /// <summary>Drivers by distance, named the way each of them chose; the ones who chose "hidden" are left out.</summary>
+    Task<List<DriverTotalsDto>> GetDriverTotalsAsync(int limit = 50);
     Task RecordLapAsync(TelemetryLap lap);
     Task UpdateSimUserStatsAsync(Guid userId, double distanceKm, int playTimeSeconds, float highestSpeedKmh);
 }

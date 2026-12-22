@@ -126,6 +126,9 @@ export function stretches(corners: LapCornerDto[], speed: number[], endM: number
     const start = Math.min(c.entryM, c.brakingPointM ?? c.entryM);
     return Math.max(i ? real[i - 1].apexM + GRID_M : 0, start);
   });
+  // The track's own numbers, unless two corners of this lap were taken for the same one.
+  const numbers = real.map((c) => c.refIndex);
+  const isNumbered = numbers.every((n) => n != null) && new Set(numbers).size === numbers.length;
   return real.map((c, i) => {
     const [fromM, toM] = [starts[i], Math.min(starts[i + 1] ?? endM, Math.max(c.exitM, c.fullThrottleM ?? 0) + WAY_OUT_M, endM)];
     // Where this lap was slowest in it, which isn't exactly where the other one was. Clear of the next corner:
@@ -139,7 +142,7 @@ export function stretches(corners: LapCornerDto[], speed: number[], endM: number
       fromM: from,
       toM: to,
       turn: { fromM: first * GRID_M, toM: last * GRID_M },
-      name: `T${c.refIndex != null ? c.refIndex + 1 : i + 1}`,
+      name: `T${isNumbered ? c.refIndex! + 1 : i + 1}`,
       place: c.name && !/^T\d+$/.test(c.name) ? c.name : undefined,
     };
   });

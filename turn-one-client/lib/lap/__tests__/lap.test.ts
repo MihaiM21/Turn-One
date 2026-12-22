@@ -94,7 +94,7 @@ describe("numbers on screen", () => {
         expect(v, channel.name).toBeGreaterThanOrEqual(low);
         expect(v, channel.name).toBeLessThanOrEqual(high);
       }
-      for (const r of rules) expect(r > low && r < high, `${channel.name} ${r}`).toBe(true);
+      for (const r of rules) expect(r.at > low && r.at < high, `${channel.name} ${r.label}`).toBe(true);
       expect(rules.length, channel.name).toBeLessThanOrEqual(5);
       expect(channel.read(LAP, 5530), channel.name).not.toContain("NaN");
     }

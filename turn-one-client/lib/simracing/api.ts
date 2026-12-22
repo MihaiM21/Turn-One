@@ -174,7 +174,7 @@ export interface SimSessionSummary {
 }
 
 export interface SimLeaderboardRow {
-    userId: string;
+    id: string;
     username: string;
     totalDistanceKm: number;
     totalLaps: number;

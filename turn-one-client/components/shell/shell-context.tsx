@@ -4,6 +4,17 @@ import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import type { LinkStatus } from "@/components/dashboard/shell/link-status-pill";
+import type { SimSession } from "@/lib/simracing/api";
+
+/** Every session of yours, the newest first. */
+export interface Sessions {
+  /** Null while they load, and undefined when they can't be read. */
+  all: SimSession[] | null | undefined;
+  /** Takes some away without asking the server again. */
+  forget: (ids: readonly string[]) => void;
+  /** Asks again, such as when a new one has just begun. */
+  reload: () => void;
+}
 
 interface Shell {
   /** Menus and dialogs open in here, so they keep the app's fonts. */
@@ -12,6 +23,7 @@ interface Shell {
   link: LinkStatus;
   unread: number;
   isAdmin: boolean;
+  sessions: Sessions;
   openSearch: () => void;
 }
 

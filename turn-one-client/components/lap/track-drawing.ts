@@ -5,7 +5,7 @@ import type { LapState } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
 import { PALETTE } from "@/lib/palette";
 
-import { write, type Surface } from "./surface";
+import { write, type Surface } from "@/components/workbench/surface";
 
 /** Middle of the picture in map units, and pixels per map unit as a logarithm so zooming feels even. */
 export interface Camera {
@@ -253,7 +253,8 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
     c.fill();
     c.stroke();
   };
-  if (lap.refNumber !== null) car(metresAt(lap, valueAt(lap, lap.time, state.at), lap.refTime), PALETTE.best, 5.5);
+  const ghost = state.ghost ?? (lap.refNumber === null ? null : metresAt(lap, valueAt(lap, lap.time, state.at), lap.refTime));
+  if (ghost !== null) car(ghost, PALETTE.best, 5.5);
   car(state.at, PALETTE.ink, 6.5);
 
   const metres = [20, 50, 100, 200, 500, 1000].find((m) => (m / lap.metresPerUnit) * k > 52) ?? 1000;

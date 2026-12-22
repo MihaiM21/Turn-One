@@ -71,23 +71,8 @@ public class TelemetryController : ControllerBase
 
     [HttpGet("leaderboards")]
     [AllowAnonymous]
-    public async Task<ActionResult> GetLeaderboards()
-    {
-        var users = await _sessionService.GetLeaderboardsAsync(50);
-        var result = users.Select(u => new
-        {
-            u.Id,
-            u.UserId,
-            Username = u.User.Username,
-            u.TotalDistanceKm,
-            u.TotalLaps,
-            u.TotalSessions,
-            u.HighestSpeedKmh,
-            u.TotalPlayTimeSeconds,
-            u.LastSessionAt
-        });
-        return Ok(result);
-    }
+    public async Task<ActionResult<List<DriverTotalsDto>>> GetLeaderboards() =>
+        Ok(await _sessionService.GetDriverTotalsAsync(50));
 
     [HttpGet("sessions/public")]
     public async Task<ActionResult<List<TelemetrySessionDto>>> GetPublicSessions()

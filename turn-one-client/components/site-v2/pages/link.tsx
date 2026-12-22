@@ -29,7 +29,7 @@ export function LinkPage() {
       <Phone />
       <Plain>
         <Chapters chapters={LINK_CHAPTERS} />
-        <Display size="section" className="mt-20 stage:mt-24">
+        <Display size="section" id="help" className="mt-20 scroll-mt-24 stage:mt-24">
           If something is off
         </Display>
         <Questions className="mt-7" items={LINK_QUESTIONS} />

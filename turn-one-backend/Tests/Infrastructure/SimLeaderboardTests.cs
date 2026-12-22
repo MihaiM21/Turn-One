@@ -212,4 +212,29 @@ public class SimLeaderboardTests
         pbs.Single(p => p.CarSlug == "acc:ferrari_296_gt3").Should().Match<SimLeaderboardService.PersonalBest>(p => p.Rank == 2 && p.Total == 2);
         (await w.Boards.GetPersonalBestsAsync("nobody", null)).Should().BeNull();
     }
+
+    [Fact]
+    public async Task Personal_Bests_Say_Who_Is_Next_And_By_How_Much()
+    {
+        var w = await WorldAsync(nameof(Personal_Bests_Say_Who_Is_Next_And_By_How_Much));
+        var alice = await w.DriverAsync("alice");
+        await w.LapAsync(await w.DriverAsync("leader"), 137_000);
+        await w.LapAsync(await w.DriverAsync("shy", LeaderboardVisibility.Anonymous), 137_800);
+        await w.LapAsync(await w.DriverAsync("ghost", LeaderboardVisibility.Hidden), 137_950);
+        await w.LapAsync(alice, 138_000);
+        await w.LapAsync(await w.DriverAsync("behind"), 139_000);
+        await w.LapAsync(alice, 139_000, car: "bmw_m4_gt4");
+
+        var pbs = (await w.Boards.GetPersonalBestsAsync("alice", alice.Id))!;
+
+        // Hidden drivers aren't there to be chased, and anonymous ones keep their pseudonym.
+        var contested = pbs.Single(p => p.CarSlug == "acc:ferrari_296_gt3");
+        contested.Rank.Should().Be(3);
+        contested.AheadDriver.Should().StartWith("Anonymous driver");
+        contested.AheadByMs.Should().Be(200);
+        var alone = pbs.Single(p => p.CarSlug != "acc:ferrari_296_gt3");
+        alone.Rank.Should().Be(1);
+        alone.AheadDriver.Should().BeNull();
+        alone.AheadByMs.Should().BeNull();
+    }
 }

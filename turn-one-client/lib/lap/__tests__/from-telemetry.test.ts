@@ -6,7 +6,7 @@ import { formatLapTime } from "@/lib/lap/format";
 import { valueAt } from "@/lib/lap/lap";
 import { SAMPLE_RECORDING } from "@/lib/lap/recording";
 import { LAP } from "@/lib/lap/sample";
-import { breakdown, headline, missing } from "@/lib/lap/words";
+import { breakdown, firstToLook, headline, missing } from "@/lib/lap/words";
 import type { LapCornerDto, LapTelemetryDto } from "@/lib/simracing/protocol";
 
 const { channels, lap: timed, ref: other } = SAMPLE_RECORDING;
@@ -159,7 +159,7 @@ describe("the stretch a corner answers for", () => {
 
   it("goes from the braking to the next corner, without kinks", () => {
     const list = [
-      corner({ entryM: 480, apexM: 500, exitM: 540, brakingPointM: 400 }, 0),
+      corner({ entryM: 480, apexM: 500, exitM: 540, brakingPointM: 400, refIndex: 0 }, 0),
       corner({ entryM: 600, apexM: 600, exitM: 620, isKink: true }, 1),
       corner({ entryM: 720, apexM: 740, exitM: 780, brakingPointM: 650, name: "La Source", refIndex: 4 }, 2),
     ];
@@ -167,6 +167,11 @@ describe("the stretch a corner answers for", () => {
       { apexM: 520, fromM: 400, toM: 650, turn: { fromM: 460, toM: 560 }, name: "T1", place: undefined },
       { apexM: 750, fromM: 650, toM: 1080, turn: { fromM: 700, toM: 800 }, name: "T5", place: "La Source" },
     ]);
+  });
+
+  it("counts for itself when two corners share a number", () => {
+    const twice = [corner({ entryM: 480, apexM: 500, exitM: 540, refIndex: 6 }, 0), corner({ entryM: 720, apexM: 740, exitM: 780, refIndex: 6 }, 1)];
+    expect(stretches(twice, speed, 1990).map((c) => c.name)).toEqual(["T1", "T2"]);
   });
 
   it("never starts before the corner in front of it, or runs past the line", () => {
@@ -185,6 +190,12 @@ describe("in words", () => {
     expect(headline({ ...story, gapS: -0.61 })).toBe("Lap 4 is 0.61 s quicker than lap 2.");
     expect(headline({ ...story, gapS: 0 })).toMatch(/exactly as long as lap 2/);
     expect(headline({ ...story, refNumber: null })).toBe("Lap 4 by itself.");
+  });
+
+  it("says what to look at first", () => {
+    expect(firstToLook(LAP)).toEqual({ corner: 8, lead: "T8 is where to look first.", rest: "It cost 1.22 s on lap 2. T1 and T7 cost 1.26 s together." });
+    expect(firstToLook({ ...story, corners: [] })).toEqual({ corner: null, lead: "Lap 4 is 0.60 s slower than lap 2.", rest: "No single corner cost much time." });
+    expect(firstToLook({ ...story, refNumber: null })).toEqual({ corner: null, lead: "Lap 4 by itself.", rest: "" });
   });
 
   it("counts corners the way people do", () => {

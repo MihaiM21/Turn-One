@@ -124,7 +124,7 @@ CRUD for the user's own profile. (Exact route table not exhaustively enumerated 
 |---|---|---|---|
 | `/me/stats` | GET | Auth | Caller's sim stats (sessions, laps, distance, best lap) |
 | `/sessions/me` | GET | Auth | Caller's telemetry sessions |
-| `/leaderboards?limit=50` | GET | Anon | Sim driver leaderboard |
+| `/leaderboards` | GET | Anon | Everything driven, added up per driver. Hidden drivers are left out, anonymous ones get a pseudonym, and no user id is sent |
 | `/sessions/public` | GET | Plan (PRO/ELITE) | Public sessions |
 | `/live` | GET | Plan (PRO/ELITE) | Live sessions available to spectate |
 | `/sessions/{id}` | GET | Auth | Session detail |

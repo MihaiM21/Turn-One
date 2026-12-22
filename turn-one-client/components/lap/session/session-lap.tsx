@@ -2,26 +2,26 @@
 
 import { format } from "date-fns";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { InBar } from "@/components/shell/shell-context";
+import { InBar, useShell } from "@/components/shell/shell-context";
 import { useIsWide } from "@/hooks/use-is-wide";
 import { usePlan } from "@/hooks/use-plan";
 import { formatLapTime } from "@/lib/lap/format";
-import { viewSessionLap, type SessionLap as LapWithTelemetry } from "@/lib/lap/from-telemetry";
-import { bestLap, lapRows, pickLaps } from "@/lib/lap/pick";
+import { pickLaps } from "@/lib/lap/pick";
 import type { TraceAxis } from "@/lib/lap/store";
 import type { SimLap } from "@/lib/simracing/api";
-import { simMeta } from "@/lib/simracing/sims";
 
 import { LapDesk, LapGap } from "../desk";
-import { Select } from "../select";
+import { Select } from "@/components/workbench/select";
 import { CoachPanel } from "./coach-panel";
-import { LapMenu, startReprocess } from "./lap-menu";
+import { analysisHref } from "./hrefs";
+import { LapMenu, removeSession, startReprocess } from "./lap-menu";
 import { SessionPanel } from "./session-panel";
-import { useLapPair, useSession, type Telemetry } from "./use-session";
+import { useLapView } from "./use-lap-view";
+import { useSession } from "./use-session";
 
 const AXIS_KEY = "t1.workbench.axis";
 const NO_LAP = -1;
@@ -46,9 +46,12 @@ const nameOf = (lap: SimLap) => `Lap ${lap.lapNumber}, ${lap.lapTimeMs ? formatL
  * (`?lap=3&ref=4&at=1520&x=time`), so a link opens the same view.
  */
 export function SessionLap({ id }: { id: string }) {
-  const { status, session, laps, summary, refresh, setSession } = useSession(id);
+  const data = useSession(id);
+  const { status, session, laps, summary, refresh, setSession } = data;
   const { user } = useAuth();
   const { features } = usePlan();
+  const { sessions } = useShell();
+  const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
   const isWide = useIsWide();
@@ -57,7 +60,7 @@ export function SessionLap({ id }: { id: string }) {
 
   const wanted = { lap: numberIn(search, "lap"), ref: numberIn(search, "ref") };
   const picked = pickLaps(laps, wanted);
-  const pair = useLapPair(id, picked?.lap ?? null, picked?.ref ?? null, version);
+  const { pair, view } = useLapView(data, picked, version);
   const [axis, setAxis] = useState<TraceAxis>(() => (search.get("x") === "time" ? "time" : savedAxis()));
 
   /** Changes the address in place: going back leaves the lap, and doesn't step through every corner. */
@@ -82,26 +85,6 @@ export function SessionLap({ id }: { id: string }) {
   };
 
   const isOwner = !!session && !!user && session.userId === user.id;
-  const sim = simMeta(session?.source)?.short ?? "The sim";
-  const view = useMemo(() => {
-    if (!pair || !session || typeof pair.telemetry === "string") return null;
-    const withTelemetry = (number: number, telemetry: Telemetry | null): LapWithTelemetry | null =>
-      telemetry && typeof telemetry !== "string" ? { number, timeMs: laps.find((l) => l.lapNumber === number)?.lapTimeMs || null, telemetry } : null;
-    const ref = pair.ref === null ? null : withTelemetry(pair.ref, pair.refTelemetry);
-    const best = bestLap(laps);
-    const isRefBest = best !== null && best.lapNumber === pair.ref;
-    return viewSessionLap(withTelemetry(pair.lap, pair.telemetry)!, ref, {
-      track: session.track,
-      car: session.carModel || null,
-      sim,
-      recordedAt: session.startedAt,
-      laps: lapRows(laps, { lap: pair.lap, ref: pair.ref }),
-      isRefBest,
-      whyAlone: pair.ref !== null && !ref ? `There is nothing recorded for lap ${pair.ref} to compare it with.` : undefined,
-      refName: isRefBest ? (isOwner ? "your best lap" : "the best lap") : `lap ${pair.ref}`,
-    });
-  }, [pair, session, laps, sim, isOwner]);
-
   // Laps finish one by one after the server was asked to work them out again.
   const polls = useRef<ReturnType<typeof setInterval>>(undefined);
   useEffect(() => () => clearInterval(polls.current), []);
@@ -132,7 +115,7 @@ export function SessionLap({ id }: { id: string }) {
   const byNumber = [...laps].sort((a, b) => a.lapNumber - b.lapNumber);
   const track = session.track || "Unknown track";
   const head = (
-    <div className="flex min-w-0 flex-1 items-center gap-2 max-stage:flex-wrap">
+    <div className="flex min-w-0 flex-1 items-center gap-2 max-stage:flex-wrap max-stage:px-2 max-stage:pb-2.5">
       <h1 className="min-w-0 truncate px-1.5 text-[17px] font-semibold text-ink max-stage:flex-1">
         {track}
         <span className="hidden font-medium text-ink-dim min-[1400px]:inline">, {format(new Date(session.startedAt), "d MMM")}</span>
@@ -163,20 +146,20 @@ export function SessionLap({ id }: { id: string }) {
       {view && isWide ? <LapGap lap={view} /> : null}
     </div>
   );
-  const lapOf = (n: number | null | undefined) => laps.find((l) => l.lapNumber === n);
-  const analysis = new URLSearchParams({ track: session.trackProfileId ?? "" });
-  const [shown, other] = [lapOf(picked?.lap), lapOf(picked?.ref)];
-  if (other ?? shown) analysis.set("ref", (other ?? shown)!.id);
-  if (shown) analysis.set("laps", [shown.id, other?.id].filter(Boolean).join(","));
   const menu = (
     <LapMenu
       session={session}
       summary={summary}
       laps={laps}
       isOwner={isOwner}
-      analysisHref={`/simracing/analysis?${analysis}`}
+      analysisHref={analysisHref(session, laps, picked)}
       onSession={setSession}
       onReprocess={reprocess}
+      onDelete={async () => {
+        if (!(await removeSession(id))) return;
+        sessions.forget([id]);
+        router.push("/simracing/sessions");
+      }}
     />
   );
 
@@ -255,7 +238,7 @@ const ToSessions = () => (
 function Page({ head, children }: { head?: ReactNode; children: ReactNode }) {
   return (
     <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-50px)]">
-      {head ? <div className="px-2 pb-2.5">{head}</div> : null}
+      {head}
       <p role="status" className="min-h-[60dvh] flex-1 bg-background px-3 py-2.5 text-[15px] leading-snug text-ink-mid">
         {children}
       </p>

@@ -125,7 +125,9 @@ public class SimLeaderboardService
 
     public sealed record BoardEntry(int Rank, string Driver, string? AvatarUrl, bool IsViewer, Guid LapId, int LapTimeMs, int?[] SectorsMs, int GapMs, DateTime SetAt);
 
-    public sealed record Board(string TrackSlug, string TrackName, string? CarSlug, string? CarName, string? ClassSlug, int Total, List<BoardEntry> Entries, BoardEntry? Me);
+    public sealed record Board(string TrackSlug, string TrackName, string? CarSlug, string? CarName, string? ClassSlug, int Total, List<BoardEntry> Entries, BoardEntry? Me,
+        /// <summary>The next quicker driver on the board, for the viewer to chase; null for the leader.</summary>
+        BoardEntry? Ahead = null);
 
     public static DateTime? PeriodStart(string period, DateTime now) => period switch
     {
@@ -194,16 +196,19 @@ public class SimLeaderboardService
             .Select((v, i) => ToEntry(v, (q.Page - 1) * q.Size + i + 1)).ToList();
 
         BoardEntry? me = null;
+        BoardEntry? ahead = null;
         if (q.ViewerId is { } viewer && ordered.FirstOrDefault(b => b.UserId == viewer) is { } mine)
         {
-            var rank = publicRows.Count(b => b.UserId != viewer && b.LapTimeMs < mine.LapTimeMs) + 1;
-            me = ToEntry(mine, rank);
+            var quicker = publicRows.Where(b => b.UserId != viewer && b.LapTimeMs < mine.LapTimeMs).ToList();
+            me = ToEntry(mine, quicker.Count + 1);
+            if (quicker.Count > 0) ahead = ToEntry(quicker[^1], quicker.Count);
         }
 
-        return new Board(layout.Slug, layout.Name, car?.Slug, car?.Name, carClass?.Slug, publicRows.Count, page, me);
+        return new Board(layout.Slug, layout.Name, car?.Slug, car?.Name, carClass?.Slug, publicRows.Count, page, me, ahead);
     }
 
-    public sealed record PersonalBest(string Source, string TrackSlug, string TrackName, string? CarSlug, string? CarName, Guid LapId, int LapTimeMs, int Rank, int Total);
+    public sealed record PersonalBest(string Source, string TrackSlug, string TrackName, string? CarSlug, string? CarName, Guid LapId, int LapTimeMs, int Rank, int Total,
+        string? AheadDriver = null, int? AheadByMs = null);
 
     public async Task<List<PersonalBest>?> GetPersonalBestsAsync(string username, Guid? viewerId)
     {
@@ -225,7 +230,8 @@ public class SimLeaderboardService
             var car = await _db.Cars.AsNoTracking().FirstAsync(c => c.Id == pb.CarId);
             var board = await GetBoardAsync(new BoardQuery(pb.Source, layout.Slug, car.Slug, null, "all", 1, 1, user.Id));
             result.Add(new PersonalBest(CatalogService.SourceSlug(pb.Source), layout.Slug, layout.Name, car.Slug, car.Name,
-                pb.LapId, pb.LapTimeMs!.Value, board?.Me?.Rank ?? 0, board?.Total ?? 0));
+                pb.LapId, pb.LapTimeMs!.Value, board?.Me?.Rank ?? 0, board?.Total ?? 0,
+                board?.Ahead?.Driver, board?.Ahead is { } ahead ? pb.LapTimeMs.Value - ahead.LapTimeMs : null));
         }
         return result.OrderBy(r => r.TrackName).ToList();
     }

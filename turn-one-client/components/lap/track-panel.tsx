@@ -7,11 +7,13 @@ import type { LapPart } from "@/lib/lap/view";
 import { missing } from "@/lib/lap/words";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { drawingClass, Panel, PanelNote, toolClass } from "./panel";
-import { Select } from "./select";
-import { useLapChange, useSurface, type Surface } from "./surface";
+import { drawingClass, Panel, PanelNote, toolClass } from "@/components/workbench/panel";
+import { Select } from "@/components/workbench/select";
+import { useSurface, type Surface } from "@/components/workbench/surface";
+import { useUnits } from "@/hooks/use-units";
+import { withUnit } from "@/lib/units";
 import { drawTrack, frameTrack, placeCornerLabels, trackUnder, type Camera, type CornerLabel } from "./track-drawing";
-import { useLapState, useLapStore } from "./use-lap";
+import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
 const COLOURS: { value: TrackColour; label: string; needs: LapPart[] }[] = [
   { value: "gap", label: "Time gap", needs: [] },
@@ -26,9 +28,15 @@ const DAMPING = 15;
 const AXES = ["x", "y", "zoom"] as const;
 const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function TrackPanel({ className }: { className?: string }) {
+interface TrackPanelProps {
+  className?: string;
+  /** The car is somewhere on it right now: pointing at it doesn't move the car. */
+  isLive?: boolean;
+}
+
+export function TrackPanel({ className, isLive = false }: TrackPanelProps) {
   const { lap } = useLapStore();
-  if (!lap.lacks.includes("track")) return <TrackMap className={className} />;
+  if (!lap.lacks.includes("track")) return <TrackMap className={className} isLive={isLive} />;
   return (
     <Panel title={PANEL_NAMES.track} className={className}>
       <PanelNote>{missing(lap, "track")} Without it there is nothing to draw the circuit from.</PanelNote>
@@ -37,9 +45,10 @@ export function TrackPanel({ className }: { className?: string }) {
 }
 
 /** The circuit from above. In a picked corner, speed stands beside the track as a wall. */
-function TrackMap({ className }: { className?: string }) {
+function TrackMap({ className, isLive }: TrackPanelProps) {
   const store = useLapStore();
   const { lap } = store;
+  const { speed } = useUnits();
   const colours = COLOURS.filter((c) => (c.value === "gap" ? lap.refNumber !== null : !c.needs.some((part) => lap.lacks.includes(part))));
   const colour = useLapState((s) => s.colour);
   const wall = useLapState((s) => s.wall);
@@ -116,7 +125,7 @@ function TrackMap({ className }: { className?: string }) {
 
   useLapChange(store, (now, before) => {
     if (now.corner !== before.corner || now.wall !== before.wall) fly();
-    else if (now.at !== before.at || now.colour !== before.colour) redraw(false);
+    else if (now.at !== before.at || now.ghost !== before.ghost || now.colour !== before.colour) redraw(false);
   });
 
   const relabel = useCallback(() => {
@@ -166,9 +175,11 @@ function TrackMap({ className }: { className?: string }) {
       tools={
         <>
           <Select label="Colour" hideLabel compact value={colour} options={colours} onChange={(value) => store.set({ colour: value })} />
-          <button type="button" className={toolClass} aria-pressed={wall} onClick={() => store.set({ wall: !wall })}>
-            Speed wall
-          </button>
+          {isLive ? null : (
+            <button type="button" className={toolClass} aria-pressed={wall} onClick={() => store.set({ wall: !wall })}>
+              Speed wall
+            </button>
+          )}
           <button
             type="button"
             className={toolClass}
@@ -210,14 +221,15 @@ function TrackMap({ className }: { className?: string }) {
             d.y = y;
             return;
           }
-          e.currentTarget.style.cursor = label ? "pointer" : "grab";
+          e.currentTarget.style.cursor = label && !isLive ? "pointer" : "grab";
+          if (isLive) return;
           if (metres !== null && !store.get().playing) store.moveTo(metres);
         }}
         onPointerUp={(e) => {
           const { label, metres } = under(e);
           const wasClick = drag.current && drag.current.moved < 6;
           drag.current = null;
-          if (!wasClick) return;
+          if (!wasClick || isLive) return;
           const target = label?.number ?? lap.corners.find((c) => metres !== null && metres >= c.fromM && metres <= c.toM)?.number;
           if (target) store.pick(target);
         }}
@@ -228,12 +240,12 @@ function TrackMap({ className }: { className?: string }) {
         <p className="pointer-events-none absolute left-3 top-0 font-figures leading-snug">
           <b className="font-semibold">{corner.name} slowest point</b>
           <br />
-          {corner.minSpeed} km/h this lap
+          {withUnit(speed, corner.minSpeed)} this lap
           {lap.refNumber === null ? null : (
             <>
               <br />
               <span className="text-best-text">
-                {corner.refMinSpeed} km/h {lap.isRefBest ? "your best" : lap.refName}
+                {withUnit(speed, corner.refMinSpeed)} {lap.isRefBest ? "your best" : lap.refName}
               </span>
             </>
           )}

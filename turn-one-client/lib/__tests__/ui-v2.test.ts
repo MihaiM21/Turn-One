@@ -21,6 +21,10 @@ describe("resolveV2", () => {
     expect([...resolveV2("lap", [])].sort()).toEqual(["lap", "shell"]);
   });
 
+  it("keeps the training question somewhere when it leaves the page of the computers", () => {
+    expect([...resolveV2("computers", [])].sort()).toEqual(["computers", "settings", "shell"]);
+  });
+
   it("adds the named parts and ignores unknown names", () => {
     expect([...resolveV2("site, home,nope", ["shell"])].sort()).toEqual(["home", "shell", "site"]);
   });

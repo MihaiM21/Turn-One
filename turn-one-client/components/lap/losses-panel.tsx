@@ -6,7 +6,9 @@ import { breakdown, headline } from "@/lib/lap/words";
 import { cn } from "@/lib/utils";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
-import { Panel } from "./panel";
+import { Panel } from "@/components/workbench/panel";
+import { useUnits } from "@/hooks/use-units";
+import { withUnit } from "@/lib/units";
 import { useLapState, useLapStore } from "./use-lap";
 
 const TEXT = { lost: "text-lost", gained: "text-gained", level: "text-ink-dim" } as const;
@@ -18,6 +20,7 @@ export function LossesPanel({ className }: { className?: string }) {
   const level = useLapState((s) => s.level);
   const ranked = [...lap.corners].sort((a, b) => b.lossS - a.lossS);
   const costly = costliest(lap.corners);
+  const { speed } = useUnits();
   const talk = level === "new" || level === "intermediate";
 
   return (
@@ -32,16 +35,16 @@ export function LossesPanel({ className }: { className?: string }) {
         {level === "new" && costly.length ? (
           <>
             {costly.map((c) => (
-              <LossRow key={c.number} corner={c} text={describeCorner(c, lap.refName)} ranked={ranked} />
+              <LossRow key={c.number} corner={c} text={describeCorner(c, lap.refName, speed)} ranked={ranked} />
             ))}
             <li className="border-t border-panel-line px-3 pb-1.5 pt-3.5 text-ink-dim">The other corners</li>
             {ranked.slice(costly.length).map((c) => (
-              <LossRow key={c.number} corner={c} text={cornerInShort(c, lap.refName)} ranked={ranked} />
+              <LossRow key={c.number} corner={c} text={cornerInShort(c, lap.refName, speed)} ranked={ranked} />
             ))}
           </>
         ) : (
           ranked.map((c) => (
-            <LossRow key={c.number} corner={c} text={talk && costly.includes(c) ? describeCorner(c, lap.refName) : cornerInShort(c, lap.refName)} ranked={ranked} />
+            <LossRow key={c.number} corner={c} text={talk && costly.includes(c) ? describeCorner(c, lap.refName, speed) : cornerInShort(c, lap.refName, speed)} ranked={ranked} />
           ))
         )}
       </ol>
@@ -51,6 +54,7 @@ export function LossesPanel({ className }: { className?: string }) {
 
 function LossRow({ corner: c, text, ranked }: { corner: Corner; text: string; ranked: Corner[] }) {
   const store = useLapStore();
+  const { speed } = useUnits();
   const picked = useLapState((s) => s.corner === c.number);
   const [most, least] = [Math.max(0, ranked[0].lossS), Math.min(0, ranked[ranked.length - 1].lossS)];
   const span = most - least || 1;
@@ -91,8 +95,8 @@ function LossRow({ corner: c, text, ranked }: { corner: Corner; text: string; ra
             <tbody>
               <tr>
                 <th scope="row">Slowest</th>
-                <td>{c.minSpeed} km/h</td>
-                <td className="text-best-text">{c.refMinSpeed} km/h</td>
+                <td>{withUnit(speed, c.minSpeed)}</td>
+                <td className="text-best-text">{withUnit(speed, c.refMinSpeed)}</td>
               </tr>
               <tr>
                 <th scope="row">Time in the corner</th>
@@ -103,7 +107,7 @@ function LossRow({ corner: c, text, ranked }: { corner: Corner; text: string; ra
           </table>
           <p className="mt-2.5 text-pretty leading-snug">
             {c.place ? `${c.place}. ` : null}
-            {adviseCorner(c)}
+            {adviseCorner(c, speed)}
           </p>
         </div>
       ) : null}

@@ -37,8 +37,8 @@ export interface Level {
   layout: Layout<LapPanelId>;
 }
 
-const row = (...parts: [share: number, layout: Layout<LapPanelId>][]): Layout<LapPanelId> => ({ split: "row", parts: parts.map(([share, layout]) => ({ share, layout })) });
-const column = (...parts: [share: number, layout: Layout<LapPanelId>][]): Layout<LapPanelId> => ({
+const row = <Id extends string>(...parts: [share: number, layout: Layout<Id>][]): Layout<Id> => ({ split: "row", parts: parts.map(([share, layout]) => ({ share, layout })) });
+const column = <Id extends string>(...parts: [share: number, layout: Layout<Id>][]): Layout<Id> => ({
   split: "column",
   parts: parts.map(([share, layout]) => ({ share, layout })),
 });
@@ -83,3 +83,110 @@ export const LEVELS: Level[] = [
 ];
 
 export const levelNamed = (id: LevelId): Level => LEVELS.find((l) => l.id === id)!;
+
+export type HomePanelId = "last" | "track" | "sessions" | "rivals" | "times" | "link";
+
+export const HOME_PANELS: Record<HomePanelId, string> = {
+  last: "Last session",
+  track: "Track",
+  sessions: "Sessions",
+  rivals: "Next driver ahead",
+  times: "Lap times",
+  link: "Turn One Link",
+};
+
+export const HOME_LAYOUTS: Record<LevelId, Layout<HomePanelId>> = {
+  new: row<HomePanelId>([0.42, column<HomePanelId>([0.46, "last"], [0.54, "track"])], [0.58, "sessions"]),
+  intermediate: row<HomePanelId>(
+    [0.38, column<HomePanelId>([0.42, "last"], [0.58, "track"])],
+    [0.62, column<HomePanelId>([0.58, "sessions"], [0.42, "rivals"])],
+  ),
+  advanced: row<HomePanelId>(
+    [0.32, column<HomePanelId>([0.4, "last"], [0.6, "track"])],
+    [0.68, column<HomePanelId>([0.52, "sessions"], [0.48, row<HomePanelId>([0.55, "times"], [0.45, "rivals"])])],
+  ),
+  expert: row<HomePanelId>(
+    [0.27, column<HomePanelId>([0.36, "last"], [0.44, "track"], [0.2, "link"])],
+    [0.73, column<HomePanelId>([0.52, "sessions"], [0.48, row<HomePanelId>([0.55, "times"], [0.45, "rivals"])])],
+  ),
+};
+
+export type LapsPanelId = "sessions" | "laps" | "times";
+
+export const LAPS_PANELS: Record<LapsPanelId, string> = { sessions: "Sessions", laps: "Laps in this session", times: "Lap times" };
+
+export const LAPS_LAYOUTS: Record<LevelId, Layout<LapsPanelId>> = {
+  new: row<LapsPanelId>([0.55, "sessions"], [0.45, "laps"]),
+  intermediate: row<LapsPanelId>([0.58, "sessions"], [0.42, column<LapsPanelId>([0.6, "laps"], [0.4, "times"])]),
+  advanced: row<LapsPanelId>([0.6, "sessions"], [0.4, column<LapsPanelId>([0.6, "laps"], [0.4, "times"])]),
+  expert: row<LapsPanelId>([0.62, "sessions"], [0.38, column<LapsPanelId>([0.55, "laps"], [0.45, "times"])]),
+};
+
+export type LivePanelId = "gap" | "track" | "inputs" | "lap" | "grip" | "car" | "tyres";
+
+export const LIVE_PANELS: Record<LivePanelId, string> = {
+  gap: "Gap to your best",
+  track: "Track",
+  inputs: "Last 12 seconds",
+  lap: "This lap",
+  grip: "Grip used",
+  car: "Car",
+  tyres: "Tyres and brakes",
+};
+
+export const LIVE_LAYOUTS: Record<LevelId, Layout<LivePanelId>> = {
+  new: column<LivePanelId>([0.42, "gap"], [0.58, "track"]),
+  intermediate: column<LivePanelId>([0.36, "gap"], [0.64, row<LivePanelId>([0.55, "track"], [0.45, "inputs"])]),
+  advanced: column<LivePanelId>([0.34, "gap"], [0.66, row<LivePanelId>([0.42, "track"], [0.34, "inputs"], [0.24, "lap"])]),
+  expert: column<LivePanelId>(
+    [0.3, "gap"],
+    [0.7, row<LivePanelId>([0.36, "track"], [0.36, "inputs"], [0.28, column<LivePanelId>([0.5, "lap"], [0.5, "grip"])])],
+  ),
+};
+
+export type BoardsPanelId = "board" | "you" | "totals";
+
+export const BOARDS_PANELS: Record<BoardsPanelId, string> = { board: "Lap times", you: "You and the driver ahead", totals: "All-time totals" };
+
+export const BOARDS_LAYOUTS: Record<LevelId, Layout<BoardsPanelId>> = {
+  new: row<BoardsPanelId>([0.66, "board"], [0.34, "you"]),
+  intermediate: row<BoardsPanelId>([0.68, "board"], [0.32, "you"]),
+  advanced: row<BoardsPanelId>([0.66, "board"], [0.34, column<BoardsPanelId>([0.55, "you"], [0.45, "totals"])]),
+  expert: row<BoardsPanelId>([0.66, "board"], [0.34, column<BoardsPanelId>([0.5, "you"], [0.5, "totals"])]),
+};
+
+/** For a page with the same panels at every level: there a level only changes the size of the text. */
+const always = <Id extends string>(layout: Layout<Id>): Record<LevelId, Layout<Id>> => ({ new: layout, intermediate: layout, advanced: layout, expert: layout });
+
+export type SettingsPanelId = "level" | "units" | "privacy";
+
+export const SETTINGS_PANELS: Record<SettingsPanelId, string> = { level: "How much to show", units: "Units", privacy: "Who can see your laps" };
+
+export const SETTINGS_LAYOUTS = always(row<SettingsPanelId>([0.62, "level"], [0.38, column<SettingsPanelId>([0.3, "units"], [0.7, "privacy"])]));
+
+export type ComputersPanelId = "computers" | "sims";
+
+export const COMPUTERS_PANELS: Record<ComputersPanelId, string> = { computers: "Computers", sims: "Sims" };
+
+export const COMPUTERS_LAYOUTS = always(row<ComputersPanelId>([0.46, "computers"], [0.54, "sims"]));
+
+export type DriverPanelId = "bests" | "visible";
+
+export const DRIVER_PANELS: Record<DriverPanelId, string> = { bests: "Personal bests", visible: "Who can see this" };
+
+export const DRIVER_LAYOUTS = always(row<DriverPanelId>([0.68, "bests"], [0.32, "visible"]));
+
+/** Somebody else's page: what they let others see is theirs to know. */
+export const OTHER_DRIVER_LAYOUTS = always<"bests">("bests");
+
+export type OverlaysPanelId = "sources" | "links";
+
+export const OVERLAYS_PANELS: Record<OverlaysPanelId, string> = { sources: "Browser sources for OBS", links: "Links" };
+
+export const OVERLAYS_LAYOUTS = always(row<OverlaysPanelId>([0.66, "sources"], [0.34, "links"]));
+
+export type RewardsPanelId = "balance" | "earn";
+
+export const REWARDS_PANELS: Record<RewardsPanelId, string> = { balance: "Coins and level", earn: "Earn and spend" };
+
+export const REWARDS_LAYOUTS = always(row<RewardsPanelId>([0.64, "balance"], [0.36, "earn"]));

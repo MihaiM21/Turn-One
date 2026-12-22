@@ -2,23 +2,24 @@
 
 import { useRef } from "react";
 
+import { useUnits } from "@/hooks/use-units";
 import { LEVEL_S } from "@/lib/lap/corners";
 import { formatLapTime, formatMetres, formatSigned } from "@/lib/lap/format";
 import { valueAt } from "@/lib/lap/lap";
 import type { LapState } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
+import { inUnit, type Unit } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
-import { Select } from "./select";
-import { useLapChange } from "./surface";
-import { useLapState, useLapStore } from "./use-lap";
+import { Select } from "@/components/workbench/select";
+import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
 const RATES = [1, 2, 4, 8].map((value) => ({ value, label: `${value}×` }));
 
-const READOUTS: { name: string; width: string; read: (lap: LapView, at: number) => string }[] = [
+const READOUTS: { name: string; width: string; read: (lap: LapView, at: number, speed: Unit) => string }[] = [
   { name: "Time", width: "3.3em", read: (lap, at) => formatLapTime(valueAt(lap, lap.time, at) * 1000, 2) },
   { name: "Gap", width: "2.4em", read: (lap, at) => formatSigned(valueAt(lap, lap.delta, at)) },
-  { name: "Speed", width: "1.7em", read: (lap, at) => String(Math.round(valueAt(lap, lap.speed, at))) },
+  { name: "Speed", width: "1.7em", read: (lap, at, speed) => inUnit(speed, valueAt(lap, lap.speed, at)) },
   { name: "Throttle", width: "2.6em", read: (lap, at) => `${Math.round(valueAt(lap, lap.throttle, at))} %` },
   { name: "Brake", width: "2.6em", read: (lap, at) => `${Math.round(valueAt(lap, lap.brake, at))} %` },
   { name: "Gear", width: "0.6em", read: (lap, at) => String(lap.gear[Math.round(at / lap.stepM)]) },
@@ -28,6 +29,7 @@ const READOUTS: { name: string; width: string; read: (lap: LapView, at: number) 
 export function Transport({ className, hasSteps = false }: { className?: string; /** Buttons to the corner before and after. */ hasSteps?: boolean }) {
   const store = useLapStore();
   const { lap } = store;
+  const { speed } = useUnits();
   const playing = useLapState((s) => s.playing);
   const rate = useLapState((s) => s.rate);
   const shown = lap.refNumber === null ? READOUTS.filter((r) => r.name !== "Gap") : READOUTS;
@@ -49,7 +51,7 @@ export function Transport({ className, hasSteps = false }: { className?: string;
       if (needle.current) needle.current.style.left = share(now.at);
       shown.forEach(({ read }, i) => {
         const element = readouts.current[i];
-        const text = read(lap, now.at);
+        const text = read(lap, now.at, speed);
         if (element && element.textContent !== text) element.textContent = text;
       });
     }
@@ -132,7 +134,7 @@ export function Transport({ className, hasSteps = false }: { className?: string;
               className="text-right font-semibold tabular-nums"
               style={{ minWidth: width }}
             >
-              {read(lap, initial.at)}
+              {read(lap, initial.at, speed)}
             </dd>
           </div>
         ))}

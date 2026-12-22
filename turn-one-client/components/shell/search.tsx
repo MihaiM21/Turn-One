@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ACCOUNT_MENU, ADMIN_SECTION, ELSEWHERE, hrefFor, LINK_SECTION, MENU } from "@/lib/navigation/app-nav";
 import { searchScore } from "@/lib/search-score";
-import { formatLapTime, type SimSession } from "@/lib/simracing/api";
+import { formatLapTime } from "@/lib/simracing/api";
 
 import { usePageCommands, type Command as PageCommand } from "./commands";
 import { useShell } from "./shell-context";
@@ -16,12 +16,11 @@ import { useShell } from "./shell-context";
 interface SearchProps {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  sessions: SimSession[] | null | undefined;
 }
 
 /** Ctrl K: go to a page or a session, or do something on the page you are on. */
-export function Search({ isOpen, onOpenChange, sessions }: SearchProps) {
-  const { layers, isAdmin } = useShell();
+export function Search({ isOpen, onOpenChange }: SearchProps) {
+  const { layers, isAdmin, sessions } = useShell();
   const { user } = useAuth();
   const router = useRouter();
   const onThisPage = usePageCommands();
@@ -38,7 +37,7 @@ export function Search({ isOpen, onOpenChange, sessions }: SearchProps) {
     { title: "Pages", commands: [...pages, ...ELSEWHERE.map((page) => ({ ...page, hint: undefined, run: () => router.push(page.href) }))] },
     {
       title: "Recent sessions",
-      commands: (sessions ?? []).map((s) => ({
+      commands: (sessions.all ?? []).map((s) => ({
         title: `${s.track || "Unknown track"}, ${format(new Date(s.startedAt), "d MMM")}`,
         hint: s.bestLapMs ? formatLapTime(s.bestLapMs) : undefined,
         words: s.carModel,
