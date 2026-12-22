@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google"
 import type React from "react"
-import Script from "next/script"
 import { Suspense } from "react"
 import './globals.css'
+import { AnalyticsConsent } from "@/components/analytics/analytics-consent"
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner";
@@ -51,31 +51,11 @@ export default function RootLayout({ children, }: {
             <head>
                 {/* Structured Data for SEO */}
                 <JsonLd data={[organizationSchema, websiteSchema]} />
-                
-                {/* Google AdSense */}
-                <script 
-                    async 
-                    src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9643370480021725"
-                    crossOrigin="anonymous"
-                />
-                
+
                 {/* DNS Prefetch for faster external resource loading */}
                 <link rel="dns-prefetch" href="https://www.formula1.com" />
                 <link rel="dns-prefetch" href="https://media.api-sports.io" />
             </head>
-            {/* Google Analytics */}
-            <Script
-                src="https://www.googletagmanager.com/gtag/js?id=G-KY3D64KP8W"
-                strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-                {`
-                    window.dataLayer = window.dataLayer || [];
-                    function gtag(){dataLayer.push(arguments);}
-                    gtag('js', new Date());
-                    gtag('config', 'G-KY3D64KP8W');
-                `}
-            </Script>
             <body className="font-sans antialiased">
                 <ThemeProvider attribute="data-theme" themes={["t1"]} defaultTheme="t1" enableSystem={false} disableTransitionOnChange>
                     <AuthProvider>
@@ -85,6 +65,9 @@ export default function RootLayout({ children, }: {
                                     {children}
                                 </Suspense>
                                 <Toaster />
+                                <Suspense fallback={null}>
+                                    <AnalyticsConsent />
+                                </Suspense>
                             </PageLoadingProvider>
                         </VersionProvider>
                     </AuthProvider>
