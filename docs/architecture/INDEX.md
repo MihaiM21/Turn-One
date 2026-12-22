@@ -16,7 +16,7 @@ For build/run commands, environment variables, and repo-level conventions, see t
 | [`realtime-signalr.md`](./realtime-signalr.md) | `F1LiveDataHub` and `SimTelemetryHub` — events, groups, client hooks, and the Cloudflare-Worker-to-UI trace for live F1 timing |
 | [`gamification-system.md`](./gamification-system.md) | Predictions, trivia, leaderboards, coins vs. tokens, level/XP, daily gifts, subscription plans |
 | [`sim-racing-telemetry.md`](./sim-racing-telemetry.md) | Sim session/lap lifecycle, visibility & plan gating, lap analytics, InfluxDB tick storage, comparison, coaching, spectating, overlay tokens |
-| [`news-external-data.md`](./news-external-data.md) | The `/news` page, the external F1 stats API, the `app/api/[...endpoint]` proxy, free vs. gated content |
+| [`news-external-data.md`](./news-external-data.md) | The external F1 stats API, the `app/api/[...endpoint]` proxy and who uses it |
 | [`glossary.md`](./glossary.md) | Quick disambiguation for easily-confused terms (coins/tokens, the two "F1 session" meanings, the two SignalR hubs, etc.) |
 
 ## Quick lookup by keyword

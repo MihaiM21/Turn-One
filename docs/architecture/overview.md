@@ -51,7 +51,7 @@ There are three distinct "shapes" of request in this system — don't assume the
 1. **Normal CRUD / gamification calls** (predictions, trivia, coins, leaderboard, admin, etc.)
    Browser → Next.js server (client-side `fetch` with `Authorization: Bearer <jwt>`, via `lib/data-fetcher.ts`) → ASP.NET Core API controller → EF Core → PostgreSQL.
 
-2. **F1 stats/news data** (season standings, lap-time distributions, tyre stints — the `/news` page)
+2. **F1 stats/news data** (plots, lap-time distributions, tyre stints: Examples, Explore, the plot generator and the F1 Archive)
    Browser → Next.js API route proxy (`app/api/[...endpoint]/route.ts`, adds a server-side API key) → external F1 stats API → JSON back to browser. This is plain REST, polled/fetched on demand — **not** the live-timing WebSocket path. See [`news-external-data.md`](./news-external-data.md).
 
 3. **Live F1 timing / sim telemetry** (real-time dashboards, spectating, overlays)
