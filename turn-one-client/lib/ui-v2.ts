@@ -14,6 +14,8 @@ export const V2_PARTS = [
   "pricing",
   "archive",
   "company",
+  /** Every scene of the 3D instrument on one page, for checking it on different screens. */
+  "lab",
   /** Sign in, join, password pages. */
   "auth",
   /** Sidebar, top bar, levels and panels around every app page. */
