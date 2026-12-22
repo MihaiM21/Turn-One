@@ -11,7 +11,7 @@ import { resetPassword } from "@/lib/emailService";
 import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 
-export default function ResetPasswordPage({ searchParams }: PageProps<"/auth/reset-password">) {
+export default function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
   // A promise since Next 16: read directly, the token from the email was always missing.
   const params = use(searchParams);
   const token = typeof params.token === "string" ? params.token : "";
