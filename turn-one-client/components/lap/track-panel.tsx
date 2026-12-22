@@ -10,6 +10,8 @@ import { PANEL_NAMES } from "@/lib/workbench/levels";
 import { drawingClass, Panel, PanelNote, toolClass } from "@/components/workbench/panel";
 import { Select } from "@/components/workbench/select";
 import { useSurface, type Surface } from "@/components/workbench/surface";
+import { useUnits } from "@/hooks/use-units";
+import { withUnit } from "@/lib/units";
 import { drawTrack, frameTrack, placeCornerLabels, trackUnder, type Camera, type CornerLabel } from "./track-drawing";
 import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
@@ -46,6 +48,7 @@ export function TrackPanel({ className, isLive = false }: TrackPanelProps) {
 function TrackMap({ className, isLive }: TrackPanelProps) {
   const store = useLapStore();
   const { lap } = store;
+  const { speed } = useUnits();
   const colours = COLOURS.filter((c) => (c.value === "gap" ? lap.refNumber !== null : !c.needs.some((part) => lap.lacks.includes(part))));
   const colour = useLapState((s) => s.colour);
   const wall = useLapState((s) => s.wall);
@@ -237,12 +240,12 @@ function TrackMap({ className, isLive }: TrackPanelProps) {
         <p className="pointer-events-none absolute left-3 top-0 font-figures leading-snug">
           <b className="font-semibold">{corner.name} slowest point</b>
           <br />
-          {corner.minSpeed} km/h this lap
+          {withUnit(speed, corner.minSpeed)} this lap
           {lap.refNumber === null ? null : (
             <>
               <br />
               <span className="text-best-text">
-                {corner.refMinSpeed} km/h {lap.isRefBest ? "your best" : lap.refName}
+                {withUnit(speed, corner.refMinSpeed)} {lap.isRefBest ? "your best" : lap.refName}
               </span>
             </>
           )}

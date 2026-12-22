@@ -7,9 +7,11 @@ import { isCalm } from "@/components/workbench/arrange";
 import { Desk } from "@/components/workbench/desk";
 import { useLatest } from "@/hooks/use-latest";
 import { useLevel } from "@/hooks/use-level";
+import { useUnits } from "@/hooks/use-units";
 import { formatSigned } from "@/lib/lap/format";
 import { createLapStore, type TraceAxis } from "@/lib/lap/store";
 import type { LapView } from "@/lib/lap/view";
+import { withUnit } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import type { Layout } from "@/lib/workbench/layout";
 import { EXTRA_PANEL_IDS, LEVELS, PANEL_IDS, PANEL_NAMES, type ExtraPanelId, type LevelId, type PanelId } from "@/lib/workbench/levels";
@@ -65,6 +67,7 @@ export function LapDesk({ lap, head, menu, page = "lap", extras, at = null, onAt
     if (store.get().axis !== axis) store.set({ axis });
   }, [store, axis]);
 
+  const { speed } = useUnits();
   const tellAt = useLatest(onAt);
   useEffect(
     () =>
@@ -81,14 +84,14 @@ export function LapDesk({ lap, head, menu, page = "lap", extras, at = null, onAt
         title: "On this lap",
         commands: lap.corners.map((c) => ({
           title: c.place ? `${c.name}, ${c.place}` : c.name,
-          hint: lap.refNumber === null ? `${c.minSpeed} km/h` : `${formatSigned(c.lossS)} s`,
+          hint: lap.refNumber === null ? withUnit(speed, c.minSpeed) : `${formatSigned(c.lossS)} s`,
           words: `corner turn ${c.name.slice(1)}`,
           run: () => {
             if (store.get().corner !== c.number) store.pick(c.number);
           },
         })),
       }),
-      [lap, store],
+      [lap, store, speed],
     ),
     { isFirst: true },
   );

@@ -1,3 +1,5 @@
+import { inUnit, KMH, withUnit, type Unit } from "@/lib/units";
+
 import { valueAt, type DrivenLap } from "./lap";
 
 /** A corner as the lap processor describes it: its slowest point and the stretch it takes up, metres. */
@@ -109,26 +111,26 @@ export const toneOf = (seconds: number): Tone => (seconds > LEVEL_S ? "lost" : s
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /** What happened in a corner, for someone who doesn't read charts. */
-export function describeCorner({ minSpeed, refMinSpeed }: Corner, refName = "your best lap"): string {
+export function describeCorner({ minSpeed, refMinSpeed }: Corner, refName = "your best lap", speed: Unit = KMH): string {
   const difference = minSpeed - refMinSpeed;
-  if (difference < -SAME_SPEED) return `Slowed to ${minSpeed} km/h. ${capital(refName)} kept ${refMinSpeed}.`;
-  if (difference > SAME_SPEED) return `Kept ${minSpeed} km/h, ${difference} more than ${refName}.`;
+  if (difference < -SAME_SPEED) return `Slowed to ${withUnit(speed, minSpeed)}. ${capital(refName)} kept ${inUnit(speed, refMinSpeed)}.`;
+  if (difference > SAME_SPEED) return `Kept ${withUnit(speed, minSpeed)}, ${Number(inUnit(speed, minSpeed)) - Number(inUnit(speed, refMinSpeed))} more than ${refName}.`;
   return `Same slowest speed as ${refName}.`;
 }
 
 /** The same in as few words as fit beside other things. */
-export function cornerInShort({ minSpeed, refMinSpeed }: Corner, refName = "your best lap"): string {
-  return Math.abs(minSpeed - refMinSpeed) > SAME_SPEED ? `${minSpeed} km/h, ${refName.replace("your ", "")} ${refMinSpeed}` : `${minSpeed} km/h, the same`;
+export function cornerInShort({ minSpeed, refMinSpeed }: Corner, refName = "your best lap", speed: Unit = KMH): string {
+  return `${withUnit(speed, minSpeed)}, ${Math.abs(minSpeed - refMinSpeed) > SAME_SPEED ? `${refName.replace("your ", "")} ${inUnit(speed, refMinSpeed)}` : "the same"}`;
 }
 
 /** What to do about it: where the time went, where the braking is, and a number to aim for. */
-export function adviseCorner(c: Corner): string {
+export function adviseCorner(c: Corner, speed: Unit = KMH): string {
   const parts: string[] = [];
   if (c.lossS > LEVEL_S) {
     const after = c.lossOutS > c.lossInS;
     parts.push(`Most of it goes ${after ? "after" : "before"} the slowest point: ${(after ? c.lossOutS : c.lossInS).toFixed(2)} s.`);
   }
   if (c.brakesBeforeM) parts.push(`You brake ${c.brakesBeforeM} m before it.`);
-  if (c.minSpeed - c.refMinSpeed < -SAME_SPEED) parts.push(`Next lap, aim for ${c.refMinSpeed} km/h there.`);
+  if (c.minSpeed - c.refMinSpeed < -SAME_SPEED) parts.push(`Next lap, aim for ${withUnit(speed, c.refMinSpeed)} there.`);
   return parts.join(" ");
 }

@@ -11,20 +11,22 @@ import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { DataTable, None, type Column } from "@/components/workbench/data-table";
 import { Panel, PanelNote } from "@/components/workbench/panel";
+import { useUnits } from "@/hooks/use-units";
+import { inUnit, type Unit } from "@/lib/units";
 import { useLapState, useLapStore } from "./use-lap";
 
 const TONE = { lost: "text-lost", gained: "text-gained", level: "text-ink-dim" } as const;
 const metres = (value: number | null) => (value === null ? <None /> : `${value} m`);
 
 /** The columns a lap has something for. */
-function cornerColumns({ refNumber, isRefBest, lacks }: LapView): Column<Corner>[] {
+function cornerColumns({ refNumber, isRefBest, lacks }: LapView, speed: Unit): Column<Corner>[] {
   const isCompared = refNumber !== null;
   const has = (part: LapPart) => !lacks.includes(part);
   const columns: (Column<Corner> | false)[] = [
     { title: "Corner", isName: true, value: (c) => c.number, cell: (c) => <b className="font-semibold">{c.name}</b> },
     isCompared && { title: "Gap", value: (c) => c.lossS, cell: (c) => <b className={cn("font-semibold", TONE[toneOf(c.lossS)])}>{formatSigned(c.lossS)}</b> },
-    { title: "Slowest km/h", value: (c) => c.minSpeed, cell: (c) => c.minSpeed },
-    isCompared && { title: isRefBest ? "Best lap km/h" : `Lap ${refNumber} km/h`, value: (c) => c.refMinSpeed, cell: (c) => <span className="text-best-text">{c.refMinSpeed}</span> },
+    { title: `Slowest ${speed.name}`, value: (c) => c.minSpeed, cell: (c) => inUnit(speed, c.minSpeed) },
+    isCompared && { title: `${isRefBest ? "Best lap" : `Lap ${refNumber}`} ${speed.name}`, value: (c) => c.refMinSpeed, cell: (c) => <span className="text-best-text">{inUnit(speed, c.refMinSpeed)}</span> },
     has("brake") && { title: "Brakes before", value: (c) => c.brakesBeforeM, cell: (c) => metres(c.brakesBeforeM) },
     has("throttle") && { title: "Full gas after", value: (c) => c.fullThrottleAfterM, cell: (c) => metres(c.fullThrottleAfterM) },
     has("brake") && { title: "Peak brake", value: (c) => c.peakBrake, cell: (c) => `${c.peakBrake} %`, className: "hidden @[400px]:table-cell" },
@@ -36,10 +38,11 @@ function cornerColumns({ refNumber, isRefBest, lacks }: LapView): Column<Corner>
 export function CornersPanel({ className }: { className?: string }) {
   const store = useLapStore();
   const picked = useLapState((s) => s.corner);
+  const { speed } = useUnits();
   return (
     <Panel title={PANEL_NAMES.corners} className={className}>
       <DataTable
-        columns={cornerColumns(store.lap)}
+        columns={cornerColumns(store.lap, speed)}
         rows={store.lap.corners}
         rowKey={(c) => c.number}
         sort={store.lap.refNumber === null ? { by: "Corner", descending: false } : { by: "Gap", descending: true }}
@@ -51,17 +54,18 @@ export function CornersPanel({ className }: { className?: string }) {
   );
 }
 
-const BRAKING_COLUMNS: Column<BrakingZone>[] = [
+const brakingColumns = (speed: Unit): Column<BrakingZone>[] => [
   { title: "Starts at", isName: true, value: (z) => z.fromM, cell: (z) => <b className="font-semibold">{formatMetres(z.fromM)}</b> },
   { title: "Length", value: (z) => z.lengthM, cell: (z) => `${z.lengthM} m` },
-  { title: "From km/h", value: (z) => z.fromSpeed, cell: (z) => z.fromSpeed },
-  { title: "To km/h", value: (z) => z.toSpeed, cell: (z) => z.toSpeed },
+  { title: `From ${speed.name}`, value: (z) => z.fromSpeed, cell: (z) => inUnit(speed, z.fromSpeed) },
+  { title: `To ${speed.name}`, value: (z) => z.toSpeed, cell: (z) => inUnit(speed, z.toSpeed) },
   { title: "Peak", value: (z) => z.peakBrake, cell: (z) => `${z.peakBrake} %` },
   { title: "Peak g", value: (z) => z.peakG, cell: (z) => z.peakG.toFixed(1) },
 ];
 
 export function BrakingPanel({ className }: { className?: string }) {
   const store = useLapStore();
+  const { speed } = useUnits();
   if (store.lap.lacks.includes("brake")) {
     return (
       <Panel title={PANEL_NAMES.braking} className={className}>
@@ -72,7 +76,7 @@ export function BrakingPanel({ className }: { className?: string }) {
   return (
     <Panel title={PANEL_NAMES.braking} className={className}>
       <DataTable
-        columns={BRAKING_COLUMNS}
+        columns={brakingColumns(speed)}
         rows={store.lap.zones}
         rowKey={(z) => z.fromM}
         sort={{ by: "Starts at", descending: false }}

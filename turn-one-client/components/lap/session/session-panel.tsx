@@ -3,10 +3,12 @@
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
 
+import { useUnits } from "@/hooks/use-units";
 import { formatLapTime } from "@/lib/lap/format";
 import type { SimSession, SimSessionSummary } from "@/lib/simracing/api";
 import { carName } from "@/lib/simracing/names";
 import { getSessionValidations, reasonLabel, type LapEligibility } from "@/lib/simracing/leaderboards";
+import { withUnit } from "@/lib/units";
 import { PANEL_NAMES } from "@/lib/workbench/levels";
 
 import { Panel } from "@/components/workbench/panel";
@@ -23,6 +25,7 @@ const lapTime = (ms: number | null | undefined) => (ms ? formatLapTime(ms) : nul
 /** The session around the lap: its figures, and which laps count for the leaderboards. */
 export function SessionPanel({ session, summary, note }: SessionPanelProps) {
   const [checks, setChecks] = useState<LapEligibility[]>([]);
+  const { speed } = useUnits();
   useEffect(() => {
     let isGone = false;
     getSessionValidations(session.id)
@@ -40,7 +43,7 @@ export function SessionPanel({ session, summary, note }: SessionPanelProps) {
     ["Best lap", lapTime(summary?.bestLapMs ?? session.bestLapMs)],
     ["Best sectors together", lapTime(summary?.theoreticalBestMs)],
     ["Laps vary by", summary?.consistencyStdDevMs != null ? `${(summary.consistencyStdDevMs / 1000).toFixed(2)} s` : null],
-    ["Top speed", summary?.topSpeedKmh ? `${Math.round(summary.topSpeedKmh)} km/h` : null],
+    ["Top speed", summary?.topSpeedKmh ? withUnit(speed, summary.topSpeedKmh) : null],
     ["Fuel for a lap", summary?.averageFuelPerLap ? `${summary.averageFuelPerLap.toFixed(2)} L` : null],
     ["Turn One Link", session.clientVersion?.replace(/^v/, "") || null],
   ];

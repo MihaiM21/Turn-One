@@ -5,9 +5,11 @@ import Link from "next/link";
 import { lapHref } from "@/components/lap/session/hrefs";
 import type { Pair, SessionData } from "@/components/lap/session/use-session";
 import { Panel, PanelNote } from "@/components/workbench/panel";
+import { useUnits } from "@/hooks/use-units";
 import { formatLapTime } from "@/lib/lap/format";
 import type { LapView } from "@/lib/lap/view";
 import { firstToLook } from "@/lib/lap/words";
+import { withUnit } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { HOME_PANELS } from "@/lib/workbench/levels";
 
@@ -23,6 +25,7 @@ interface LastSessionPanelProps {
 /** The session you are in or the last one you drove, and the one thing to look at in it. */
 export function LastSessionPanel({ data, picked, pair, view }: LastSessionPanelProps) {
   const { session, summary, status } = data;
+  const { speed } = useUnits();
   if (!session) {
     return (
       <Panel title={HOME_PANELS.last} className="flex-1">
@@ -36,7 +39,7 @@ export function LastSessionPanel({ data, picked, pair, view }: LastSessionPanelP
     ["Track", session.track || "Unknown"],
     ["Best lap", bestMs ? formatLapTime(bestMs) : "–", "text-best-text"],
     ["Laps", String(summary?.totalLaps ?? session.lapCount)],
-    ...(topSpeed ? [["Top speed", `${Math.round(topSpeed)} km/h`] as [string, string]] : []),
+    ...(topSpeed ? [["Top speed", withUnit(speed, topSpeed)] as [string, string]] : []),
   ];
   const look = view ? firstToLook(view) : null;
   const corner = view?.corners.find((c) => c.number === look?.corner);

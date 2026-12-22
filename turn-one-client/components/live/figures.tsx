@@ -2,9 +2,11 @@
 
 import { None } from "@/components/workbench/data-table";
 import { Panel, PanelNote } from "@/components/workbench/panel";
+import { useUnits } from "@/hooks/use-units";
 import { gearName } from "@/lib/lap/channels";
 import { formatLapTime, formatSigned } from "@/lib/lap/format";
 import type { Four, Live } from "@/lib/live/follow";
+import { inUnit, withUnit } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { LIVE_PANELS } from "@/lib/workbench/levels";
 
@@ -77,10 +79,11 @@ function InvalidNote() {
 const whole = (value: number | null | undefined, unit = "") => (value === null || value === undefined ? null : `${Math.round(value)}${unit}`);
 
 export function CarPanel() {
+  const { speed } = useUnits();
   return (
     <Panel title={LIVE_PANELS.car} className="flex-1">
       <dl className={list}>
-        <Figure name="Speed" read={(l) => whole(l.now?.speed, " km/h")} />
+        <Figure name="Speed" read={(l) => (l.now ? withUnit(speed, l.now.speed) : null)} />
         <Figure name="Gear" read={(l) => (l.now ? gearName(l.now.gear) : null)} />
         <Figure name="Revs" read={(l) => whole(l.now?.rpm)} />
         <Figure name="Fuel" read={(l) => (l.now?.fuel == null ? null : `${l.now.fuel.toFixed(1)} L`)} />
@@ -94,16 +97,18 @@ export function CarPanel() {
 }
 
 const WHEELS = ["Front left", "Front right", "Rear left", "Rear right"];
-const ROWS: { name: string; read: (live: Live) => Four | null; write: (v: number) => string }[] = [
-  { name: "Tyres, °C", read: (l) => l.now?.tyreTemp ?? null, write: (v) => String(Math.round(v)) },
-  { name: "Pressure, psi", read: (l) => l.now?.tyrePressure ?? null, write: (v) => v.toFixed(1) },
+type Row = { name: string; read: (live: Live) => Four | null; write: (v: number) => string };
+const rowsIn = ({ temperature, pressure }: ReturnType<typeof useUnits>): Row[] => [
+  { name: `Tyres, ${temperature.name}`, read: (l) => l.now?.tyreTemp ?? null, write: (v) => inUnit(temperature, v) },
+  { name: `Pressure, ${pressure.name}`, read: (l) => l.now?.tyrePressure ?? null, write: (v) => inUnit(pressure, v) },
   { name: "Wear, %", read: (l) => l.now?.tyreWear ?? null, write: (v) => String(Math.round(v * 100)) },
-  { name: "Brakes, °C", read: (l) => l.now?.brakeTemp ?? null, write: (v) => String(Math.round(v)) },
+  { name: `Brakes, ${temperature.name}`, read: (l) => l.now?.brakeTemp ?? null, write: (v) => inUnit(temperature, v) },
 ];
 
 export function TyresPanel() {
-  const figures = useLive((l) => ROWS.map((r) => r.read(l)?.map(r.write).join(" ") ?? "").join("|")).split("|");
-  const rows = ROWS.flatMap((row, i) => (figures[i] ? [{ name: row.name, values: figures[i].split(" ") }] : []));
+  const all = rowsIn(useUnits());
+  const figures = useLive((l) => all.map((r) => r.read(l)?.map(r.write).join(" ") ?? "").join("|")).split("|");
+  const rows = all.flatMap((row, i) => (figures[i] ? [{ name: row.name, values: figures[i].split(" ") }] : []));
   return (
     <Panel title={LIVE_PANELS.tyres} className="flex-1">
       {rows.length ? (

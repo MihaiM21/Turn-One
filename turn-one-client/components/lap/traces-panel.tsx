@@ -9,6 +9,7 @@ import { PANEL_NAMES } from "@/lib/workbench/levels";
 import { drawingClass, Panel, toolClass } from "@/components/workbench/panel";
 import { Select } from "@/components/workbench/select";
 import { useSurface } from "@/components/workbench/surface";
+import { useUnits } from "@/hooks/use-units";
 import { drawTraceCursor, drawTraces, STRIP, traceAxis } from "./traces-drawing";
 import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
@@ -31,6 +32,7 @@ export function TracesPanel({ className, onAxis }: { className?: string; onAxis?
   const shown = useLapState((s) => s.channels);
   const isExpert = useLapState((s) => s.level === "expert");
   const along = useLapState((s) => s.axis);
+  const { speed } = useUnits();
   const drag = useRef<[number, number] | null>(null);
   const still = useRef<HTMLCanvasElement | null>(null);
 
@@ -38,16 +40,18 @@ export function TracesPanel({ className, onAxis }: { className?: string; onAxis?
     // The traces only change with the zoom; the cursor is drawn over a copy of them.
     const copy = (still.current ??= document.createElement("canvas"));
     if (changed) {
-      drawTraces(s, lap, store.get());
+      drawTraces(s, lap, store.get(), speed);
       copy.width = s.canvas.width;
       copy.height = s.canvas.height;
       copy.getContext("2d")!.drawImage(s.canvas, 0, 0);
     }
     s.context.clearRect(0, 0, s.width, s.height);
     s.context.drawImage(copy, 0, 0, s.width, s.height);
-    drawTraceCursor(s, lap, store.get(), drag.current);
+    drawTraceCursor(s, lap, store.get(), drag.current, speed);
   });
   useLapChange(store, (now, before) => redraw(now.from !== before.from || now.to !== before.to || now.corner !== before.corner || now.channels !== before.channels || now.axis !== before.axis));
+
+  useEffect(() => redraw(true), [speed, redraw]);
 
   useEffect(() => {
     const canvas = ref.current;

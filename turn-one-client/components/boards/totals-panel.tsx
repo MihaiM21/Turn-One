@@ -5,13 +5,16 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { DataTable, type Column } from "@/components/workbench/data-table";
 import { Panel, PanelNote } from "@/components/workbench/panel";
+import { useUnits } from "@/hooks/use-units";
 import { groupThousands } from "@/lib/lap/format";
 import { formatPlayTime, getLeaderboards, type SimLeaderboardRow } from "@/lib/simracing/api";
+import { withUnit } from "@/lib/units";
 import { BOARDS_PANELS } from "@/lib/workbench/levels";
 
 /** Everybody's driving added up, whatever the track. */
 export function TotalsPanel() {
   const { user } = useAuth();
+  const { speed } = useUnits();
   const [rows, setRows] = useState<SimLeaderboardRow[] | null | undefined>(null);
   useEffect(() => {
     let isGone = false;
@@ -29,7 +32,7 @@ export function TotalsPanel() {
     { title: "Distance", value: (r) => r.totalDistanceKm, cell: (r) => `${groupThousands(r.totalDistanceKm)} km` },
     { title: "Laps", value: (r) => r.totalLaps, cell: (r) => groupThousands(r.totalLaps) },
     { title: "Time", value: (r) => r.totalPlayTimeSeconds, cell: (r) => formatPlayTime(r.totalPlayTimeSeconds), className: "hidden @[340px]:table-cell" },
-    { title: "Top speed", value: (r) => r.highestSpeedKmh, cell: (r) => `${Math.round(r.highestSpeedKmh)} km/h`, className: "hidden @[430px]:table-cell" },
+    { title: "Top speed", value: (r) => r.highestSpeedKmh, cell: (r) => withUnit(speed, r.highestSpeedKmh), className: "hidden @[430px]:table-cell" },
   ];
   return (
     <Panel title={BOARDS_PANELS.totals} className="flex-1">

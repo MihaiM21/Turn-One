@@ -2,8 +2,10 @@
 
 import { drawingClass, Panel } from "@/components/workbench/panel";
 import { useSurface, write } from "@/components/workbench/surface";
+import { useUnits } from "@/hooks/use-units";
 import { TRAIL_S, type Trail } from "@/lib/live/follow";
 import { PALETTE } from "@/lib/palette";
+import { inUnit } from "@/lib/units";
 import { LIVE_PANELS } from "@/lib/workbench/levels";
 
 import { useEveryMoment, useLiveStore } from "./use-live";
@@ -16,6 +18,7 @@ const TOP_SPEED = 290;
 /** What your feet and the car did in the last seconds. */
 export function InputsPanel() {
   const store = useLiveStore();
+  const { speed } = useUnits();
   const { ref, redraw } = useSurface(({ context: c, width, height, family }) => {
     const { trail, now } = store.get();
     c.clearRect(0, 0, width, height);
@@ -45,11 +48,11 @@ export function InputsPanel() {
     c.restore();
 
     const label = { colour: PALETTE.inkDim, size: 13 };
-    write(text, "Speed, km/h", LEFT, 15, label);
+    write(text, `Speed, ${speed.name}`, LEFT, 15, label);
     write(text, "Throttle and brake, %", LEFT, middle + 14, label);
     if (!now) return;
     const figure = { size: 15, weight: 600, align: "right" as const };
-    write(text, String(Math.round(now.speed)), width - 10, 34, { ...figure, colour: PALETTE.ink, size: 24 });
+    write(text, inUnit(speed, now.speed), width - 10, 34, { ...figure, colour: PALETTE.ink, size: 24 });
     write(text, String(Math.round(now.throttle)), width - 10, middle + 38, { ...figure, colour: "#d0d0d0" });
     write(text, String(Math.round(now.brake)), width - 10, middle + 58, { ...figure, colour: PALETTE.brake });
   });
