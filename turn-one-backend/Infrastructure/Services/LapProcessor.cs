@@ -232,8 +232,8 @@ public class LapProcessor : ILapProcessor
 
     private async Task<TrackProfile?> ResolveProfileAsync(TelemetrySession session, LapTrackContext track, CancellationToken ct)
     {
-        var trackId = track.TrackId ?? session.TrackId;
-        if (string.IsNullOrWhiteSpace(trackId)) return null;
+        var trackId = SimIds.Normalize(track.TrackId) ?? SimIds.Normalize(session.TrackId);
+        if (trackId == null) return null;
 
         var profile = await _db.TrackProfiles.FirstOrDefaultAsync(p => p.Source == track.Source && p.TrackId == trackId, ct);
         if (profile == null)

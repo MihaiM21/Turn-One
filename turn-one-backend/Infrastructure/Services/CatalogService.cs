@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Telemetry;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Services;
@@ -27,7 +28,7 @@ public class CatalogService
     {
         Guid? layoutId = null, carId = null, classId = null;
 
-        var trackKey = Normalize(simTrackId);
+        var trackKey = SimIds.Normalize(simTrackId);
         if (trackKey != null)
         {
             var alias = await _db.TrackAliases.FirstOrDefaultAsync(a => a.Source == source && a.SimTrackId == trackKey);
@@ -48,7 +49,7 @@ public class CatalogService
             layoutId = alias.TrackLayoutId;
         }
 
-        var carKey = Normalize(simCarId);
+        var carKey = SimIds.Normalize(simCarId);
         if (carKey != null)
         {
             var alias = await _db.CarAliases.Include(a => a.Car).FirstOrDefaultAsync(a => a.Source == source && a.SimCarId == carKey);
@@ -124,9 +125,6 @@ public class CatalogService
         if (n.StartsWith("f4") || n.StartsWith("formula4") || n.StartsWith("fiaf4")) return "f4";
         return null;
     }
-
-    private static string? Normalize(string? id) =>
-        string.IsNullOrWhiteSpace(id) ? null : id.Trim().ToLowerInvariant();
 
     public static string SourceSlug(SimSource source) => source switch
     {
