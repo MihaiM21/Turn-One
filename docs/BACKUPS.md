@@ -91,9 +91,45 @@ not check who is at the other end.
 PostgreSQL and InfluxDB are reached with the API's own `ConnectionStrings:DefaultConnection`, `InfluxDB:Url` and
 `InfluxDB:Token`. The token has to be an operator token.
 
-## Restoring
+## Restoring from the panel
 
-Unzip the file into an empty folder and run the commands from it. Stop the API first.
+Restores a backup from the list into the running server. It **replaces** the chosen parts (database, raw data, files).
+It asks for your password again (same limit as downloading) and, unless you turn it off, first makes a backup of what is
+there now.
+
+What happens:
+
+1. The safety backup, then the file is checked against its manifest. A dump from a newer Turn One is refused.
+2. Raw data and files are laid out beside the current ones. Turn One is still open.
+3. Turn One closes: every request gets 503 with `Retry-After`, telemetry sockets are cut (Turn One Link keeps its laps
+   and tries again), background work waits. The health checks and the restore's own status keep answering.
+4. The old database is moved into a schema of its own (`t1_before_<id>`), the dump goes into `public`, the row counts
+   are compared with the manifest, and the steps a server takes at start run (migrations, catalog, trivia).
+5. The InfluxDB buckets and the files are switched. Buckets the backup doesn't have stay as they are.
+6. The old data is removed and Turn One opens.
+
+If anything fails before that last step, everything is put back as it was. If the server dies in the middle, the next
+start puts it back before it does anything else. If it can't be put back, Turn One stays closed (or, for the database,
+doesn't start) and the log says why. With InfluxDB out of reach it keeps trying by itself.
+
+Afterwards:
+
+- Everybody signs in again, you too. You keep your email address, password and admin role, also when the backup doesn't
+  have your account.
+- Devices paired after the backup was made have to be paired again.
+- Settings and secrets are not part of a backup and don't change.
+
+There has to be free disk space for the unpacked dump and raw data next to the backups, and for the files on the uploads
+volume, plus 256 MB. While it runs the database holds both the old and the new data, and InfluxDB both sets of buckets,
+so those servers need the room too.
+
+It assumes one API instance, and a database user that may create a schema in the database and owns what is in `public`.
+How the last restore went is kept in `restore-job.json` beside the backups; `restore-tokens` there holds the moment
+before which sign-ins no longer count. Keep both.
+
+## Restoring by hand
+
+For a new or broken server. Unzip the file into an empty folder and run the commands from it. Stop the API first.
 
 ### PostgreSQL
 
