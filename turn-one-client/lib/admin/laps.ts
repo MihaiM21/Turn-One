@@ -38,6 +38,7 @@ export const BOARD_REASONS: Record<string, string> = {
   distance_short: "the distance is too short for the track",
   distance_long: "the distance is too long for the track",
   speed_implausible: "the top speed can’t be right",
+  time_implausible: "the time is too quick to be a real lap",
   unknown_track: "the track isn’t in the catalog",
   unknown_car: "the car isn’t in the catalog",
   excluded_by_admin: "an admin took it off",

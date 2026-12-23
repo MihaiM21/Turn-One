@@ -112,7 +112,7 @@ describe("words", () => {
 
   it("has every reason a lap can be kept off the leaderboards", () => {
     // LapValidator's reasons, then the ones the leaderboard adds.
-    const reasons = ["not_processed", "sim_invalid", "not_flying_lap", "no_lap_time", "sector_sum_mismatch", "distance_short", "distance_long", "speed_implausible", "unknown_track", "unknown_car", "excluded_by_admin"];
+    const reasons = ["not_processed", "sim_invalid", "not_flying_lap", "no_lap_time", "sector_sum_mismatch", "distance_short", "distance_long", "speed_implausible", "time_implausible", "unknown_track", "unknown_car", "excluded_by_admin"];
     for (const reason of reasons) expect(BOARD_REASONS[reason], reason).toBeTruthy();
     expect(boardLine(lap)).toBe("Doesn’t count: the lap isn’t valid");
     expect(boardLine({ ...lap, board: null })).toBe("Never checked");
@@ -134,6 +134,8 @@ describe("words", () => {
 
   it("keeps the server's sentence, not its status line", () => {
     expect(problemText(new SimApiError(409, "A repair is running."))).toBe("A repair is running.");
+    const full = "A backup needs about 6 GB and the server has 2 GB free.";
+    expect(problemText(new SimApiError(409, full), "The backup didn’t start.")).toBe(full);
     expect(problemText(new SimApiError(404, "404 Not Found"), "Not here.")).toBe("Not here.");
     expect(problemText(new TypeError("Failed to fetch"))).toContain("couldn’t reach");
   });

@@ -54,8 +54,8 @@ export const getBackups = () => request<BackupOverview>(ROOT);
 export const makeBackup = (leftOut: ReadonlySet<SourceId>) => request<Backup>(ROOT, json("POST", leftOut.size ? { parts: SOURCE_IDS.filter((id) => !leftOut.has(id)) } : {}));
 export const deleteBackup = (id: string) => request<void>(`${ROOT}/${id}`, { method: "DELETE" });
 /** The address to fetch the file from, good once and for a minute. */
-export const askForDownload = async (id: string, password: string) =>
-  simApiBase() + (await request<{ url: string }>(`${ROOT}/${id}/download`, json("POST", { password }))).url;
+export const askForDownload = async (id: string, password: string, signal?: AbortSignal) =>
+  simApiBase() + (await request<{ url: string }>(`${ROOT}/${id}/download`, { ...json("POST", { password }), signal })).url;
 
 /** `812 B`, `1.4 MB`, `41 GB` */
 export function formatBytes(bytes: number): string {

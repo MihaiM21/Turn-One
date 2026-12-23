@@ -2,7 +2,7 @@
 
 import * as Dialog from "@radix-ui/react-alert-dialog";
 import { format } from "date-fns";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useShell } from "@/components/shell/shell-context";
 import { buttonClass, mainButtonClass } from "@/components/workbench/button";
@@ -40,6 +40,9 @@ function Ask({ backup, onDone }: { backup: Backup; onDone: () => void }) {
   const [password, setPassword] = useState("");
   const [isAsking, setAsking] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  // Closing the dialog while the password is being checked also calls off the download.
+  const asked = useRef<AbortController | null>(null);
+  useEffect(() => () => asked.current?.abort(), []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -48,16 +51,20 @@ function Ask({ backup, onDone }: { backup: Backup; onDone: () => void }) {
     setPassword("");
     setAsking(true);
     setRefusal(null);
+    const { signal } = (asked.current = new AbortController());
     try {
+      const url = await askForDownload(backup.id, given, signal);
+      if (signal.aborted) return;
       // A plain link: the file can be gigabytes, so the browser saves it itself.
       const link = document.createElement("a");
-      link.href = await askForDownload(backup.id, given);
+      link.href = url;
       link.download = "";
       document.body.append(link);
       link.click();
       link.remove();
       onDone();
     } catch (error) {
+      if (signal.aborted) return;
       setRefusal(problemText(error, "That didn’t work. Wait a minute and try again."));
       setAsking(false);
     }
