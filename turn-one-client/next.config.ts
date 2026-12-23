@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const PRODUCTION_SITE = 'https://turnonehub.com';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PRODUCTION_SITE;
 
 const nextConfig: NextConfig = {
   output: 'standalone',
@@ -12,7 +14,7 @@ const nextConfig: NextConfig = {
   // Environment variables
   env: {
     NEXT_PUBLIC_BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.t1f1.com/api',
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || 'https://turnonehub.com',
+    NEXT_PUBLIC_SITE_URL: siteUrl,
   },
   
   // SEO optimizations
@@ -29,6 +31,8 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
+          // The dev site has the same pages: search engines must not list them beside the real ones.
+          ...(siteUrl === PRODUCTION_SITE ? [] : [{ key: 'X-Robots-Tag', value: 'noindex' }]),
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on'
