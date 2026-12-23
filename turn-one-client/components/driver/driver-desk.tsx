@@ -2,8 +2,10 @@
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { WhoSees } from "@/components/settings/privacy-panel";
+import { barCell, barMarkWide, barTitle } from "@/components/shell/bar";
 import { Desk } from "@/components/workbench/desk";
 import { Panel } from "@/components/workbench/panel";
+import { cn } from "@/lib/utils";
 import { DRIVER_LAYOUTS, DRIVER_PANELS, OTHER_DRIVER_LAYOUTS, type DriverPanelId } from "@/lib/workbench/levels";
 
 import { BestsPanel } from "./bests-panel";
@@ -21,7 +23,13 @@ export function DriverDesk({ username }: { username: string }) {
         ids={OTHER_IDS}
         names={DRIVER_PANELS}
         layouts={OTHER_DRIVER_LAYOUTS}
-        head={<h1 className="min-w-0 flex-1 truncate px-1.5 text-[17px] font-semibold text-ink max-stage:px-3 max-stage:pb-2.5">{username}</h1>}
+        head={
+          <div className="flex min-w-0 flex-1 max-stage:px-3 max-stage:pb-2.5">
+            <h1 className={cn("min-w-0 px-1.5", barCell, barMarkWide)}>
+              <span className={cn("truncate py-1", barTitle)}>{username}</span>
+            </h1>
+          </div>
+        }
         panel={() => ({ node: <BestsPanel key={username} username={username} isMe={false} /> })}
       />
     );

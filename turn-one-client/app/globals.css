@@ -74,6 +74,25 @@
   --ink: #f4f4f4;
   --ink-mid: #bdbdbd;
   --ink-dim: #8f8f8f;
+
+  /* The bar at the top of the app: its face, its scale, and the two materials of what sits in it. */
+  --bar-face: linear-gradient(#1d1d1d, #131313);
+  --bar-foot: #141414;
+  --bar-edge: #2c2c2c;
+  --bar-tick: #3a3a3a;
+  --bar-tick-long: #5a5a5a;
+  --bar-rule: #333333;
+  --bar-key: linear-gradient(#2d2d2d, #202020);
+  --bar-key-hover: linear-gradient(#363636, #282828);
+  --bar-key-pressed: linear-gradient(#202020, #2d2d2d);
+  --bar-key-shadow: inset 0 1px 0 #ffffff17, 0 0 0 1px #0c0c0c, 0 1px 2px #0008;
+  --bar-key-shadow-pressed: 0 0 0 1px #0c0c0c, 0 1px 2px #0008;
+  --bar-well: #0a0a0a;
+  --bar-well-hover: #111111;
+  --bar-well-shadow: inset 0 1px 3px #000, 0 0 0 1px #303030;
+  --bar-plate-shadow: 0 1px 2px #000;
+  --bar-cap: #262626;
+  --bar-cap-edge: #3a3a3a;
 }
 
 @theme {
@@ -158,6 +177,32 @@
   letter-spacing: 0.12em;
   font-size: 0.75rem;
   color: var(--muted-foreground);
+}
+
+/*
+ * The app's top strip. From `stage` up its lower edge is a distance scale; `--bar-x` moves the ticks so they run
+ * on from the strip to the left. The element has to be positioned and a stacking context.
+ */
+@utility bar-strip {
+  background-image: var(--bar-face);
+  box-shadow: inset 0 -1px 0 var(--bar-edge);
+
+  @variant stage {
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      bottom: 1px;
+      height: 8px;
+      z-index: -1;
+      pointer-events: none;
+      background-image: linear-gradient(90deg, var(--bar-tick-long) 1px, transparent 1px),
+        linear-gradient(90deg, var(--bar-tick) 1px, transparent 1px);
+      background-size: 60px 8px, 12px 4px;
+      background-position: var(--bar-x, 0px) bottom;
+      background-repeat: repeat-x;
+    }
+  }
 }
 
 /* Page margin: 20px on a phone, then a 1240px column. */

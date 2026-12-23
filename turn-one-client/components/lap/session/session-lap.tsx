@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { barCell, barKey, barMarkWide, barTitle } from "@/components/shell/bar";
 import { InBar, useShell } from "@/components/shell/shell-context";
 import { useIsWide } from "@/hooks/use-is-wide";
 import { usePlan } from "@/hooks/use-plan";
@@ -13,6 +14,7 @@ import { formatLapTime } from "@/lib/lap/format";
 import { pickLaps } from "@/lib/lap/pick";
 import type { TraceAxis } from "@/lib/lap/store";
 import type { SimLap } from "@/lib/simracing/api";
+import { cn } from "@/lib/utils";
 
 import { LapDesk, LapGap } from "../desk";
 import { Select } from "@/components/workbench/select";
@@ -115,10 +117,13 @@ export function SessionLap({ id }: { id: string }) {
   const byNumber = [...laps].sort((a, b) => a.lapNumber - b.lapNumber);
   const track = session.track || "Unknown track";
   const head = (
-    <div className="flex min-w-0 flex-1 items-center gap-2 max-stage:flex-wrap max-stage:px-2 max-stage:pb-2.5">
-      <h1 className="min-w-0 truncate px-1.5 text-[17px] font-semibold text-ink max-stage:flex-1">
-        {track}
-        <span className="hidden font-medium text-ink-dim min-[1400px]:inline">, {format(new Date(session.startedAt), "d MMM")}</span>
+    // In a narrower window the bar gives this page's head the room it needs.
+    <div data-crowded className="flex min-w-0 flex-1 items-center gap-2 stage:max-xl:gap-1.5 max-stage:flex-wrap max-stage:px-2 max-stage:pb-2.5">
+      <h1 className="flex min-w-0 items-center max-stage:flex-1">
+        <span className={cn("min-w-0 px-1.5", barCell, barMarkWide)}>
+          <span className={cn("truncate py-1 group-has-[[data-crowded]]/bar:max-xl:text-[22px] group-has-[[data-crowded]]/bar:min-[1400px]:max-[91rem]:text-[22px]", barTitle)}>{track}</span>
+        </span>
+        <span className="-ml-1.5 hidden flex-none text-[15px] font-medium text-ink-dim min-[95rem]:inline">, {format(new Date(session.startedAt), "d MMM")}</span>
         <span className="sr-only">
           , lap {picked?.lap}
           {picked?.ref ? ` against lap ${picked.ref}` : null}
@@ -127,8 +132,8 @@ export function SessionLap({ id }: { id: string }) {
       {session.isActive ? <span className="flex-none font-semibold text-gained">Live</span> : null}
       {view && !isWide ? <LapGap lap={view} /> : null}
       {picked ? (
-        <div className="flex min-w-0 flex-none items-center gap-2 max-stage:w-full">
-          <Select label="Lap to read" hideLabel value={picked.lap} options={byNumber.map((l) => ({ value: l.lapNumber, label: nameOf(l) }))} onChange={read} className="max-stage:min-w-0 max-stage:flex-1" />
+        <div className="flex min-w-0 flex-none items-center gap-2 max-stage:w-full stage:max-xl:gap-1.5 stage:max-xl:[&>label]:text-[13px]">
+          <Select label="Lap to read" hideLabel value={picked.lap} options={byNumber.map((l) => ({ value: l.lapNumber, label: nameOf(l) }))} onChange={read} className={cn("max-stage:min-w-0 max-stage:flex-1", barKey)} />
           <span className="flex-none text-ink-dim">against</span>
           <Select
             label="Lap to compare with"
@@ -139,11 +144,16 @@ export function SessionLap({ id }: { id: string }) {
               ...byNumber.filter((l) => l.lapNumber !== picked.lap).map((l) => ({ value: l.lapNumber, label: nameOf(l) })),
             ]}
             onChange={(ref) => ref !== NO_LAP && compare(ref)}
-            className="max-stage:min-w-0 max-stage:flex-1"
+            className={cn("max-stage:min-w-0 max-stage:flex-1", barKey)}
           />
         </div>
       ) : null}
-      {view && isWide ? <LapGap lap={view} /> : null}
+      {view && isWide ? (
+        // The lap table and the summary have it too.
+        <span className="hidden xl:contents">
+          <LapGap lap={view} />
+        </span>
+      ) : null}
     </div>
   );
   const menu = (
@@ -237,7 +247,7 @@ const ToSessions = () => (
 /** The page while there is no lap to show. */
 function Page({ head, children }: { head?: ReactNode; children: ReactNode }) {
   return (
-    <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-50px)]">
+    <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
       {head}
       <p role="status" className="min-h-[60dvh] flex-1 bg-background px-3 py-2.5 text-[15px] leading-snug text-ink-mid">
         {children}

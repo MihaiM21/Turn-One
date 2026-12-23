@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
 
+import { barKey, barWell } from "@/components/shell/bar";
 import { useCommands } from "@/components/shell/commands";
 import { PageHead } from "@/components/shell/page-head";
 import { InBar } from "@/components/shell/shell-context";
@@ -102,8 +103,9 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
     <>
       <InBar>
         {isWide ? head : null}
-        <LevelPicker level={level} onChange={setLevel} isCrowded={isCrowded} />
+        <LevelPicker level={level} onChange={setLevel} isCrowded={isCrowded} className={barWell} />
         <PanelsMenu
+          className={barKey}
           names={names}
           ids={ids}
           open={panels.open}
@@ -114,7 +116,7 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
         />
         {menu}
       </InBar>
-      <div data-desk className="flex flex-col bg-panel text-sm font-medium leading-normal text-ink tabular-nums stage:h-[calc(100dvh-50px)]">
+      <div data-desk className="flex flex-col bg-panel text-sm font-medium leading-normal text-ink tabular-nums stage:h-[calc(100dvh-var(--bar))]">
         {isWide ? null : head}
         {notice}
         <div className={cn("flex min-h-0 flex-1 flex-col gap-[5px] leading-snug", TEXT_SIZE[level])} style={style}>

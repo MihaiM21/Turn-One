@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import { ShareCardButton } from "@/components/dashboard/simracing/share-card";
+import { barKey } from "@/components/shell/bar";
 import { useShell } from "@/components/shell/shell-context";
 import { Confirm } from "@/components/workbench/confirm";
 import { deleteSession, reprocessSession, setVisibility, SimApiError, type SimLap, type SimSession, type SimSessionSummary } from "@/lib/simracing/api";
@@ -56,7 +57,7 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
           aria-label="More for this session"
           className={cn(
             "grid flex-none place-items-center rounded-[3px] bg-panel-raised transition-colors hover:bg-panel-active data-[state=open]:bg-panel-active",
-            isSmall ? "size-7 lg:size-6" : "size-[34px] lg:size-[30px]",
+            isSmall ? "size-7 lg:size-6" : cn("size-[34px] lg:size-[30px]", barKey),
           )}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
