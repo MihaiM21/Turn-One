@@ -12,6 +12,8 @@ public sealed class FakeTickRepository : ITelemetryTickRepository
 
     public bool Down { get; set; }
 
+    public void Clear() => _sessions.Clear();
+
     public void Add(Guid sessionId, IEnumerable<TickV2> ticks)
     {
         if (!_sessions.TryGetValue(sessionId, out var list)) _sessions[sessionId] = list = new();
@@ -54,7 +56,13 @@ public sealed class FakeTickRepository : ITelemetryTickRepository
     public Task<(DateTime? start, DateTime? end)> GetLapBoundsForRebuildAsync(PlanType planType, Guid sessionId, int lapNumber) =>
         GetLapBoundsAsync(planType, sessionId, lapNumber);
 
-    public Task<bool> PingAsync(TimeSpan timeout) => Task.FromResult(!Down);
+    public TimeSpan? PingedWith { get; private set; }
+
+    public Task<bool> PingAsync(TimeSpan timeout)
+    {
+        PingedWith = timeout;
+        return Task.FromResult(!Down);
+    }
 
     public Task BatchWriteTicksAsync(IEnumerable<TickRecord> ticks) => Task.CompletedTask;
     public Task<List<ChartPoint>> GetSessionPhysicsChartAsync(PlanType planType, Guid sessionId) => Task.FromResult(new List<ChartPoint>());

@@ -20,7 +20,7 @@ public class AdminLapsController : ControllerBase
 {
     private const int MaxLapIds = 500;
     private const int MaxLapsPerRepair = 5000;
-    private static readonly TimeSpan SummaryPingTimeout = TimeSpan.FromMilliseconds(400);
+    private static readonly TimeSpan SummaryPingTimeout = TimeSpan.FromMilliseconds(1500);
     private static readonly string[] Sorts = { "newest", "oldest", "fastest" };
 
     private readonly AdminLapService _laps;

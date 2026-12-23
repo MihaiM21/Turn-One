@@ -45,6 +45,7 @@ public sealed class LapRow
     public int? BoardLapTimeMs { get; init; }
     public bool BoardEligible { get; init; }
     public string? BoardReasons { get; init; }
+    public DateTime? NoRawDataAt { get; init; }
     public DateTime? EditedAt { get; init; }
     public string? EditedBy { get; init; }
 }
@@ -101,7 +102,9 @@ public static class LapProblems
             new("no_telemetry", r => r.Status == LapProcessingStatus.Legacy
                 || (r.Status == LapProcessingStatus.Processed && !r.HasTelemetry)),
             new("old_version", r => r.Status == LapProcessingStatus.Processed
-                && (r.ProcessorVersion == null || r.ProcessorVersion < LapProcessor.Version)),
+                && (r.ProcessorVersion == null || r.ProcessorVersion < LapProcessor.Version)
+                // A repair already looked and found nothing to process it again from.
+                && r.NoRawDataAt == null),
             // LapPlausibility.IsPlausible as SQL. "+ 1 >" stands for its truncation to whole milliseconds.
             new("bad_time", r => r.IsValid
                 && !(r.LapTimeMs != null && r.LapTimeMs >= LapPlausibility.MinLapMs

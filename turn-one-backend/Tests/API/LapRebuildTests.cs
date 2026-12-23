@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using API.Controllers;
+using Application.Telemetry;
 using Domain.Entities;
 using Domain.Enums;
 using FluentAssertions;
@@ -83,7 +84,7 @@ public class LapRebuildTests
     {
         var world = new LapWorld();
         var bad = LapWorld.Drive(1, 0, 1.1f);
-        foreach (var t in bad) t.V[global::Application.Telemetry.TickLayout.Valid] = 0f;
+        foreach (var t in bad) t.V[TickLayout.Valid] = 0f;
         world.Record(bad);
         world.Record(LapWorld.Drive(2, 200, 0.9f));
         await world.AddLapAsync(1, l => l.LapTimeMs = (int)bad[^1].LapTimeMs);
@@ -240,14 +241,14 @@ public class LapRebuildTests
     }
 
     /// <summary>A lap that stopped short of the line, processed by an older version.</summary>
-    private static async Task<(LapWorld World, List<global::Application.Telemetry.TickV2> Ticks)> OldPartialLapAsync()
+    private static async Task<(LapWorld World, List<TickV2> Ticks)> OldPartialLapAsync()
     {
         var world = new LapWorld();
         var full = LapWorld.Drive(1, 0);
         var ticks = full.Take(full.Count * 7 / 10).ToList();
         await world.ProcessAsync(1, ticks);
         await using var db = world.Db();
-        (await db.TelemetryLaps.SingleAsync()).ProcessorVersion = 0;
+        (await db.TelemetryLaps.SingleAsync()).ProcessorVersion = 1;
         await db.SaveChangesAsync();
         return (world, ticks);
     }
@@ -274,6 +275,76 @@ public class LapRebuildTests
 
         await world.ReprocessAsync();
 
-        (await world.LapAsync(1)).ProcessorVersion.Should().Be(0);
+        (await world.LapAsync(1)).ProcessorVersion.Should().Be(1);
+    }
+
+    /// <summary>A lap as version 1 stored it when Link joined near the end of it: flying, valid, full length.</summary>
+    private static async Task<(LapWorld World, List<TickV2> Ticks)> LapThatStartedLateAsync()
+    {
+        var world = new LapWorld();
+        var full = LapWorld.Drive(1, 0);
+        await world.ProcessAsync(1, full);
+        var ticks = full.Where(t => t.LapDistM >= 3760f).ToList();
+
+        var samples = LapResampler.Resample(new NormalizedLap
+        {
+            Ticks = ticks, DistanceM = ticks.Select(t => t.LapDistM).ToArray(), Kind = LapKind.Flying,
+            DistanceSource = DistanceSource.LapDistance, Coverage = 1, Gaps = 0,
+        });
+        var (data, index, _) = LapChannelCodec.Encode(samples, new LapContainerMeta { Coverage = 1 });
+        await using var db = world.Db();
+        var lap = await db.TelemetryLaps.Include(l => l.Telemetry).SingleAsync();
+        (lap.Telemetry!.Data, lap.Telemetry.ChannelIndex, lap.Telemetry.SampleCount, lap.ProcessorVersion) = (data, index, samples.Count, 1);
+        await db.SaveChangesAsync();
+        return (world, ticks);
+    }
+
+    [Fact]
+    public async Task A_Flying_Lap_Whose_Own_Samples_Started_Late_Becomes_Partial()
+    {
+        var (world, ticks) = await LapThatStartedLateAsync();
+        world.Record(ticks);
+
+        var status = await world.ReprocessAsync();
+
+        status.LapsProcessed.Should().Be(1);
+        var lap = await world.LapAsync(1);
+        lap.Kind.Should().Be(LapKind.Partial);
+        lap.IsValid.Should().BeFalse();
+        lap.ProcessorVersion.Should().Be(LapProcessor.Version);
+    }
+
+    [Fact]
+    public async Task A_Live_Lap_Joined_Near_Its_End_Does_Not_Count()
+    {
+        var world = new LapWorld();
+        var id = await world.ProcessAsync(1, LapWorld.Drive(1, 0).Where(t => t.LapDistM >= 3760f).ToList());
+        var row = await world.Service<SimLeaderboardService>().OnLapProcessedAsync(id);
+
+        var lap = await world.LapAsync(1);
+        lap.Kind.Should().Be(LapKind.Partial);
+        lap.IsValid.Should().BeFalse();
+        row!.Eligible.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_Late_Lap_Is_Demoted_Also_When_Its_Recording_Runs_Past_The_Line()
+    {
+        var (world, ticks) = await LapThatStartedLateAsync();
+        world.Record(ticks);
+        // A few ticks over the line before the counter moves on.
+        world.Record(Enumerable.Range(1, 4).Select(i =>
+        {
+            var over = new TickV2(ticks[^1].T + i * 50L, (float[])ticks[^1].V.Clone());
+            over.V[TickLayout.LapDistM] = i * 3f;
+            over.V[TickLayout.LapTimeMs] += i * 50f;
+            return over;
+        }));
+
+        await world.ReprocessAsync();
+
+        var lap = await world.LapAsync(1);
+        lap.Kind.Should().Be(LapKind.Partial);
+        lap.IsValid.Should().BeFalse();
     }
 }

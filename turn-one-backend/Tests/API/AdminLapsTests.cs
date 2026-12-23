@@ -106,6 +106,7 @@ public class AdminLapsTests
         var summary = Ok(await Controller(world).Summary(world.Ticks, default));
 
         summary.RawData.Should().Be(new RawDataStateDto(false, "InfluxDB didn't answer."));
+        world.Ticks.PingedWith.Should().Be(TimeSpan.FromMilliseconds(1500), "the first ping also sets up the connection");
     }
 
     [Theory]
@@ -327,5 +328,32 @@ public class AdminLapsTests
 
         result.Result.Should().BeOfType<BadRequestObjectResult>();
         Controller(world).LatestRepair(store).Result.Should().BeOfType<NoContentResult>();
+    }
+
+    [Fact]
+    public async Task A_Lap_Without_Raw_Data_Stops_Counting_As_Old_Once_A_Repair_Has_Looked()
+    {
+        var (world, quick, _) = await TwoLapsAsync();
+        await using (var db = world.Db())
+        {
+            (await db.TelemetryLaps.SingleAsync(l => l.Id == quick)).ProcessorVersion = 1;
+            await db.SaveChangesAsync();
+        }
+        world.Ticks.Clear();
+        (await world.Service<AdminLapService>().GetAsync(quick))!.Problems.Should().Equal("old_version");
+
+        var job = await RepairAsync(world, new LapRepairRequestDto { Problem = "old_version" });
+
+        job.Results.Single().Should().BeEquivalentTo(new { Outcome = "unchanged", Note = "There is no raw data left for this lap." });
+        var lap = (await world.Service<AdminLapService>().GetAsync(quick))!;
+        lap.Problems.Should().BeEmpty();
+        lap.ProcessorVersion.Should().Be(1);
+        lap.Error.Should().BeNull("the driver sees this field, and nothing is wrong with the lap");
+        (await world.LapAsync(1)).NoRawDataAt.Should().NotBeNull();
+
+        world.Record(LapWorld.Drive(1, 0));
+        await RepairAsync(world, new LapRepairRequestDto { LapIds = new[] { quick }, Rebuild = true });
+
+        (await world.LapAsync(1)).NoRawDataAt.Should().BeNull();
     }
 }

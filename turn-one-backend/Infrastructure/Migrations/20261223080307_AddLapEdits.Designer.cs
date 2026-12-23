@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Infrastructure.Migrations
 {
     [DbContext(typeof(TurnOneDbContext))]
-    [Migration("20261223074016_AddLapEdits")]
+    [Migration("20261223080307_AddLapEdits")]
     partial class AddLapEdits
     {
         /// <inheritdoc />
@@ -1157,6 +1157,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<float?>("MinSpeedKmh")
                         .HasColumnType("real");
+
+                    b.Property<DateTime?>("NoRawDataAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<float?>("PeakGLat")
                         .HasColumnType("real");

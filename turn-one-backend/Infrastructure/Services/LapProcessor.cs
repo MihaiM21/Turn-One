@@ -20,7 +20,7 @@ namespace Infrastructure.Services;
 public class LapProcessor : ILapProcessor
 {
     /// <summary>Bump when the algorithm changes in a way that should trigger reprocessing.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     private readonly TurnOneDbContext _db;
     private readonly ILogger<LapProcessor> _logger;
@@ -68,6 +68,7 @@ public class LapProcessor : ILapProcessor
         lap ??= new TelemetryLap { Id = Guid.NewGuid(), SessionId = session.Id, LapNumber = job.LapNumber, RecordedAt = DateTime.UtcNow };
         lap.LapStartedAt = job.LapStartedAt == default ? lap.LapStartedAt : job.LapStartedAt;
         lap.ProcessorVersion = Version;
+        lap.NoRawDataAt = null;
 
         // A lap an admin corrected keeps those values; everything else is measured again.
         var edited = lap.EditedAt != null ? LapValues.Of(lap) : null;
