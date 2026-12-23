@@ -26,6 +26,8 @@ services:
     extends:
       file: docker-compose.influxdb.yml
       service: influxdb
+    # Only the API uses it here, so a port of your own stays free.
+    ports: !reset []
 
 volumes:
   postgres-data:
