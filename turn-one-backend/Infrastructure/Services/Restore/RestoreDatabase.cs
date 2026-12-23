@@ -102,7 +102,8 @@ public sealed class NpgsqlRestoreDatabase : IRestoreDatabase
     public async Task DropOldAsync(string id, CancellationToken ct)
     {
         await using var connection = await OpenAsync(ct);
-        await ExecuteAsync(connection, null, $"DROP SCHEMA IF EXISTS {Quote(Schema(id, FinishedPrefix))} CASCADE", ct);
+        // It can be done later: a start doesn't wait for somebody who is still reading it.
+        await ExecuteAsync(connection, null, $"SET lock_timeout = '30s'; DROP SCHEMA IF EXISTS {Quote(Schema(id, FinishedPrefix))} CASCADE", ct);
     }
 
     public async Task<LeftBehind> FindAsideAsync(CancellationToken ct)
