@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { AppFrame } from '@/components/shell/app-frame';
-import { Loading } from '@/components/ui/loading';
+import { Waiting } from '@/components/shell/waiting';
 import { generateSEO } from '@/lib/seo';
 import { Metadata } from 'next';
 
@@ -20,7 +20,7 @@ export const metadata: Metadata = generateSEO({
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<Waiting />}>
       <AppFrame>{children}</AppFrame>
     </Suspense>
   );
