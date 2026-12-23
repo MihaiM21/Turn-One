@@ -189,6 +189,7 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
         text={`Each lap is rebuilt from its raw data where there is some, and checked again for the leaderboards. A full lap is never made worse. A lap that turns out not to be a full one no longer counts.${isNarrowed ? " This includes laps the sim filter and the search are hiding." : ""}`}
         action="Repair"
         cancel="Not now"
+        isSafe
         onConfirm={() => {
           if (!problem) return;
           setRefusal(null);
