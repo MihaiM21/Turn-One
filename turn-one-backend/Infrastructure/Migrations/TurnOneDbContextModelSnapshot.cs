@@ -1096,6 +1096,9 @@ namespace Infrastructure.Migrations
                     b.Property<float>("AverageThrottle")
                         .HasColumnType("real");
 
+                    b.Property<string>("BeforeEdit")
+                        .HasColumnType("jsonb");
+
                     b.Property<float?>("BrakingPct")
                         .HasColumnType("real");
 
@@ -1107,6 +1110,12 @@ namespace Infrastructure.Migrations
 
                     b.Property<float?>("ConsistencyScore")
                         .HasColumnType("real");
+
+                    b.Property<DateTime?>("EditedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EditedByUserId")
+                        .HasColumnType("uuid");
 
                     b.Property<float>("FuelUsed")
                         .HasColumnType("real");

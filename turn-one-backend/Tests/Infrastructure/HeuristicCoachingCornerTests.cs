@@ -19,7 +19,9 @@ file sealed class NotUsedTickRepository : ITelemetryTickRepository
     public Task<MultiChannelChart> GetSessionChannelsAsync(PlanType planType, Guid sessionId, IReadOnlyCollection<string> channels, DateTime? from = null, DateTime? to = null) => throw new NotImplementedException();
     public Task<(DateTime? start, DateTime? end)> GetLapBoundsAsync(PlanType planType, Guid sessionId, int lapNumber) => throw new NotImplementedException();
     public Task<List<RawTick>> GetLapTicksRawAsync(Guid sessionId, DateTime from, DateTime to) => throw new NotImplementedException();
-    public Task<List<(DateTime start, DateTime end)>> GetV2LapBoundsAsync(Guid sessionId) => throw new NotImplementedException();
+    public Task<List<V2LapBounds>> GetV2LapBoundsAsync(Guid sessionId) => throw new NotImplementedException();
+    public Task<(DateTime? start, DateTime? end)> GetLapBoundsForRebuildAsync(PlanType planType, Guid sessionId, int lapNumber) => throw new NotImplementedException();
+    public Task<bool> PingAsync(TimeSpan timeout) => throw new NotImplementedException();
 }
 
 public class HeuristicCoachingCornerTests

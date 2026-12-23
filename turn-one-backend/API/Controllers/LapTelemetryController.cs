@@ -160,7 +160,7 @@ public class LapTelemetryController : ControllerBase
         if (!owns) return NotFound();
         if (IsRateLimited(userId)) return StatusCode(429, new { message = "one reprocess request per minute" });
 
-        var jobId = _reprocess.Enqueue(new ReprocessRequestDto { SessionIds = new[] { sessionId }, OnlyLegacy = false, Force = true }, userId);
+        var jobId = _reprocess.Enqueue(new ReprocessRequestDto { SessionIds = new[] { sessionId }, OnlyLegacy = false, Force = true }, userId, lapNumber);
         return AcceptedAtAction(nameof(GetReprocessStatusAdmin), new { jobId }, new { jobId });
     }
 

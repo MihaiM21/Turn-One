@@ -471,7 +471,9 @@ public class TelemetryIngestionService
         {
             using var scope = _scopeFactory.CreateScope();
             var processor = scope.ServiceProvider.GetRequiredService<ILapProcessor>();
-            await processor.ApplyLapCompleteAsync(sessionId, info);
+            // The board was checked against the old time and verdict.
+            if (await processor.ApplyLapCompleteAsync(sessionId, info) is { } lapId)
+                await scope.ServiceProvider.GetRequiredService<Infrastructure.Services.SimLeaderboardService>().OnLapProcessedAsync(lapId);
         }
         catch (Exception ex)
         {

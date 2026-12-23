@@ -62,6 +62,15 @@ public class TelemetryLap
 
     public DateTime RecordedAt { get; set; } = DateTime.UtcNow;
 
+    // --- changed by hand by an admin ---
+
+    public DateTime? EditedAt { get; set; }
+    /// <summary>No foreign key on purpose: deleting that account must not touch the lap.</summary>
+    public Guid? EditedByUserId { get; set; }
+    /// <summary>JSON of time, sectors, validity and kind as they were before the first edit.</summary>
+    [Column(TypeName = "jsonb")]
+    public string? BeforeEdit { get; set; }
+
     public LapTelemetry? Telemetry { get; set; }
     public ICollection<LapCorner> Corners { get; set; } = new List<LapCorner>();
 

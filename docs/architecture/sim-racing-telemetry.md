@@ -79,6 +79,34 @@ Once a lap is cut (protocol v2), `LapProcessingWorker` delegates to `ILapProcess
 
 A circuit has one `TrackProfile` per sim. Track and car ids are looked up and stored through `SimIds.Normalize` (trimmed, lower case), because the same circuit has arrived as `Paul_Ricard` and `paul_ricard`. `TelemetrySession.TrackId` keeps what the sim sent. At every start `TrackProfileMerger` renames profiles stored under another spelling and merges duplicates: the profile with learned corners stays, sessions and corners move to it, and the moved corners are matched again to its reference corners. If a merge fails it is logged and tried again at the next start.
 
+### Rebuilding a lap from the raw ticks
+
+`LapRebuilder` (`Infrastructure/Services/Laps/`) is used by both the reprocess job and the admin repair, and goes through the same `ILapProcessor` as live laps.
+
+- The lap is found by the value of the tick's `lap` field, and `LapCutRule` is run over the recording so it gets the ticks live ingestion gave it.
+- InfluxDB not answering is an error, not an empty lap: nothing is changed.
+- A lap is never made worse. Worse means compared with what the lap was: a flying, out, in or pit lap with telemetry is not turned into a partial or aborted one, and no lap is rebuilt from clearly less distance. A lap that already was partial is refreshed when as much of it is still there. A failed second attempt leaves a processed lap untouched.
+- The sim's stored time and verdict are kept, unless the time or sectors can't be right. Values an admin changed by hand are never overwritten.
+- Afterwards the leaderboard check runs again and `SessionAggregates` works out the session's best and lap count. A best reported by Link for a lap that never arrived stays while it is believable and quicker than every lap held.
+
+### Checking and repairing laps (admin)
+
+`LapProblems` defines each problem once, as an expression used to count, filter and label laps. A repair job (in memory, one at a time, `LapRepairWorker`) rebuilds the laps whose problems need it, checks the leaderboards and works out each session's best again.
+
+| Problem | Meaning |
+|---|---|
+| `failed` | processing ended with an error |
+| `stuck` | waiting to be processed for more than 10 minutes |
+| `no_telemetry` | no processed telemetry although there should be |
+| `old_version` | processed by an older lap processor |
+| `bad_time` | valid without a believable time |
+| `sectors` | valid, and the sectors don't add up to the lap time |
+| `distance` | flying lap whose distance is off the track length |
+| `speed` | maximum speed above the plausible limit |
+| `no_corners` | valid flying lap without a corner |
+| `board` | leaderboard check missing or out of date |
+| `session_best` | the session's best disagrees with this lap |
+
 ## Analysis workspace
 
 `/simracing/analysis` provides multi-lap overlays and corner comparison using the processed telemetry. The frontend (`lib/simracing/lap-telemetry.ts`, `lib/simracing/plot-catalog.ts`) resamples `LapTelemetry` channels onto a common distance grid, applies delta compensation, and renders with uPlot (`components/dashboard/simracing/charts/uplot/`). Users pick a reference lap and compare others' corners, lap times and tyre/brake traces. Lap list filtering and cursor sync across map/traces/corner table work via shared plot state. See [`api-reference.md`](./api-reference.md) for lap query endpoints and [`frontend-architecture.md`](./frontend-architecture.md) for client-side analysis orchestration.
