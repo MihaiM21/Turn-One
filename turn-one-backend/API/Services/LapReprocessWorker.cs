@@ -3,16 +3,16 @@ using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure;
-using Infrastructure.Data;
 using Infrastructure.Services;
+using Infrastructure.Services.Laps;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
 
 /// <summary>
 /// Drains the reprocess-job channel: resolves which sessions/laps a request covers, then reprocesses
-/// them one session at a time (newest first), pulling raw ticks back out of the archive and handing
-/// them to <see cref="ILapProcessor"/> exactly as live ingestion would. See Task C4 in the lap-telemetry
+/// them one session at a time (newest first) through <see cref="LapRebuilder"/>, then checks the
+/// leaderboards and the session's best again. See Task C4 in the lap-telemetry
 /// API work item and <c>docs/architecture/sim-telemetry-protocol-v2.md</c>.
 /// </summary>
 public class LapReprocessWorker : BackgroundService
@@ -73,28 +73,40 @@ public class LapReprocessWorker : BackgroundService
     {
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TurnOneDbContext>();
-        var tickRepo = scope.ServiceProvider.GetRequiredService<ITelemetryTickRepository>();
-        var processor = scope.ServiceProvider.GetRequiredService<ILapProcessor>();
+        var rebuilder = scope.ServiceProvider.GetRequiredService<LapRebuilder>();
+        var aggregates = scope.ServiceProvider.GetRequiredService<SessionAggregates>();
+        var leaderboards = scope.ServiceProvider.GetRequiredService<SimLeaderboardService>();
 
         var req = job.Request;
-        IQueryable<TelemetrySession> query = db.TelemetrySessions.Include(s => s.TrackProfile);
+        IQueryable<TelemetrySession> query = db.TelemetrySessions;
         if (job.RestrictToUser is { } uid) query = query.Where(s => s.UserId == uid);
         if (req.SessionIds is { Length: > 0 } ids) query = query.Where(s => ids.Contains(s.Id));
         if (req.From is { } from) query = query.Where(s => s.StartedAt >= from);
         if (req.To is { } to) query = query.Where(s => s.StartedAt <= to);
 
-        var sessions = await query.OrderByDescending(s => s.StartedAt).ToListAsync(ct);
+        var sessionIds = await query.OrderByDescending(s => s.StartedAt).Select(s => s.Id).ToListAsync(ct);
 
         _store.Update(job.JobId, s =>
         {
             s.State = "Running";
-            s.SessionsTotal = sessions.Count;
+            s.SessionsTotal = sessionIds.Count;
         });
 
-        foreach (var session in sessions)
+        await rebuilder.CheckArchiveAsync();
+
+        foreach (var sessionId in sessionIds)
         {
             if (ct.IsCancellationRequested) break;
-            await ReprocessSessionAsync(session, req, db, tickRepo, processor, job.JobId, ct);
+
+            var laps = await db.TelemetryLaps.AsNoTracking()
+                .Where(l => l.SessionId == sessionId)
+                .Where(l => req.Force || l.ProcessingStatus == LapProcessingStatus.Legacy || l.ProcessingStatus == LapProcessingStatus.Failed)
+                .Where(l => job.LapNumber == null || l.LapNumber == job.LapNumber)
+                .OrderBy(l => l.LapNumber)
+                .ToListAsync(ct);
+            if (laps.Count > 0 && await rebuilder.OpenAsync(sessionId, ct) is { } raw)
+                await ReprocessSessionAsync(raw, laps, db, rebuilder, leaderboards, aggregates, job.JobId, ct);
+
             _store.Update(job.JobId, s => s.SessionsDone++);
         }
 
@@ -106,154 +118,57 @@ public class LapReprocessWorker : BackgroundService
     }
 
     private async Task ReprocessSessionAsync(
-        TelemetrySession session,
-        Application.DTOs.ReprocessRequestDto req,
+        RawSession raw,
+        List<TelemetryLap> laps,
         TurnOneDbContext db,
-        ITelemetryTickRepository tickRepo,
-        ILapProcessor processor,
+        LapRebuilder rebuilder,
+        SimLeaderboardService leaderboards,
+        SessionAggregates aggregates,
         Guid jobId,
         CancellationToken ct)
     {
-        var laps = await db.TelemetryLaps
-            .Where(l => l.SessionId == session.Id)
-            .Where(l => req.Force || l.ProcessingStatus == LapProcessingStatus.Legacy || l.ProcessingStatus == LapProcessingStatus.Failed)
-            .OrderBy(l => l.LapNumber)
-            .ToListAsync(ct);
-        if (laps.Count == 0) return;
-
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == session.UserId, ct);
-        var plan = user?.Plan ?? PlanType.BASIC;
-        var isLegacy = session.SchemaVersion == 1;
-
-        // v2 lap bounds are derived once per session (index i == lap number i+1: v2 lap numbering starts at 1
-        // and increments contiguously, so the i-th ascending bound belongs to lap i+1).
-        List<(DateTime start, DateTime end)>? v2Bounds = null;
-        if (!isLegacy) v2Bounds = await tickRepo.GetV2LapBoundsAsync(session.Id);
-
-        float? legacyLength = session.TrackLengthM ?? session.TrackProfile?.LengthM;
-        if (legacyLength is <= 0) legacyLength = null;
-        legacyLength ??= AccTrackLengths.Lookup(session.TrackId);
+        var goneTimes = new List<int>();
+        var rebuilt = false;
 
         foreach (var lap in laps)
         {
             if (ct.IsCancellationRequested) break;
             try
             {
-                var lapJob = await BuildJobAsync(session, lap, isLegacy, plan, legacyLength, v2Bounds, tickRepo, ct);
-                if (lapJob == null)
+                db.ChangeTracker.Clear();
+                var result = await rebuilder.RebuildAsync(raw, lap, ct);
+                if (result.Status != RebuildStatus.Rebuilt)
                 {
-                    _store.Update(jobId, s => s.LapsFailed++);
+                    _store.Update(jobId, s =>
+                    {
+                        s.LapsFailed++;
+                        s.LastError = result.Note;
+                    });
                     continue;
                 }
 
-                var result = await processor.ProcessAsync(lapJob, ct);
-                _store.Update(jobId, s =>
-                {
-                    if (result.Status == LapProcessingStatus.Failed) s.LapsFailed++;
-                    else s.LapsProcessed++;
-                });
+                rebuilt = true;
+                if (lap.LapTimeMs is { } old
+                    && await db.TelemetryLaps.Where(l => l.Id == lap.Id).Select(l => l.LapTimeMs).FirstOrDefaultAsync(ct) != old)
+                    goneTimes.Add(old);
+                _store.Update(jobId, s => s.LapsProcessed++);
+                await leaderboards.OnLapProcessedAsync(lap.Id);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Reprocess failed for session {SessionId} lap {Lap}", session.Id, lap.LapNumber);
+                _logger.LogError(ex, "Reprocess failed for session {SessionId} lap {Lap}", raw.Session.Id, lap.LapNumber);
                 _store.Update(jobId, s =>
                 {
                     s.LapsFailed++;
-                    s.LastError = ex.Message;
+                    s.LastError = LapRebuilder.FailedNote;
                 });
             }
 
             try { await Task.Delay(InterLapDelay, ct); } catch (OperationCanceledException) { break; }
         }
-    }
 
-    private static async Task<LapJob?> BuildJobAsync(
-        TelemetrySession session,
-        TelemetryLap lap,
-        bool isLegacy,
-        PlanType plan,
-        float? legacyLength,
-        List<(DateTime start, DateTime end)>? v2Bounds,
-        ITelemetryTickRepository tickRepo,
-        CancellationToken ct)
-    {
-        var track = new LapTrackContext
-        {
-            SessionId = session.Id,
-            UserId = session.UserId,
-            Source = session.Source,
-            TrackId = session.TrackId,
-            TrackName = session.Track,
-            TrackLengthM = session.TrackLengthM,
-            SectorCount = session.SectorCount,
-            CarId = session.CarId,
-        };
-
-        if (isLegacy)
-        {
-            var (start, end) = await tickRepo.GetLapBoundsAsync(plan, session.Id, lap.LapNumber);
-            if (start == null || end == null) return null;
-
-            var raw = await tickRepo.GetLapTicksRawAsync(session.Id, start.Value, end.Value);
-            if (raw.Count == 0) return null;
-
-            var ticks = LegacyTickAdapter.Convert(raw, legacyLength);
-            if (ticks.Count < 2) return null;
-
-            return new LapJob
-            {
-                Track = track,
-                LapNumber = lap.LapNumber,
-                Ticks = ticks,
-                LapStartedAt = start.Value,
-                LapTimeOverrideMs = lap.LapTimeMs,
-                IsLegacy = true,
-            };
-        }
-
-        if (v2Bounds == null || lap.LapNumber < 1 || lap.LapNumber > v2Bounds.Count) return null;
-        var bound = v2Bounds[lap.LapNumber - 1];
-
-        var rawTicks = await tickRepo.GetLapTicksRawAsync(session.Id, bound.start, bound.end);
-        var tickRows = rawTicks.Where(t => t.MsgType == Domain.Telemetry.ChannelRegistry.Tick).OrderBy(t => t.Time).ToList();
-        if (tickRows.Count < 2) return null;
-
-        var v2Ticks = tickRows.Select(ToTickV2).ToList();
-
-        // The raw archive has no lap_complete frame; carry the sim-authoritative timing the row
-        // already holds so a reprocess never degrades lap/sector times to the tick clock.
-        Application.Telemetry.LapCompleteInfo? stored = null;
-        if (lap.LapTimeMs is > 0)
-        {
-            var sectors = lap.SectorsMs;
-            stored = new Application.Telemetry.LapCompleteInfo
-            {
-                Lap = lap.LapNumber,
-                LapTimeMs = lap.LapTimeMs.Value,
-                SectorsMs = sectors.All(v => v is > 0) ? sectors.Select(v => v!.Value).ToArray() : null,
-                Valid = null,
-                Pit = lap.Kind is LapKind.Pit or LapKind.InLap or LapKind.OutLap,
-            };
-        }
-
-        return new LapJob
-        {
-            Track = track,
-            LapNumber = lap.LapNumber,
-            Ticks = v2Ticks,
-            LapStartedAt = bound.start,
-            LapTimeOverrideMs = lap.LapTimeMs,
-            Complete = stored,
-            IsLegacy = false,
-        };
-    }
-
-    private static Application.Telemetry.TickV2 ToTickV2(RawTick raw)
-    {
-        var tick = Application.Telemetry.TickV2.Empty(new DateTimeOffset(raw.Time, TimeSpan.Zero).ToUnixTimeMilliseconds());
-        foreach (var (key, value) in raw.Fields)
-            if (Application.Telemetry.TickLayout.TryOrdinal(key, out var ordinal))
-                tick.V[ordinal] = (float)value;
-        return tick;
+        if (!rebuilt) return;
+        db.ChangeTracker.Clear();
+        await aggregates.RecomputeAsync(raw.Session.Id, goneTimes, ct: ct);
     }
 }

@@ -161,6 +161,24 @@ Distance-indexed lap telemetry: decoded channel arrays, corner analysis, overlay
 
 `GET sessions/{id}/laps` (existing, `TelemetryController`) now also returns `Kind`, `ProcessingStatus`, `HasTelemetry` and `SectorsMs` on each `TelemetryLapDto`.
 
+## AdminLapsController — `api/admin/laps` (base: Admin)
+
+Every driver's laps. Errors are `{ message }`.
+
+| Route | Verb | Returns |
+|---|---|---|
+| `/summary` | GET | Counts per problem, lost uploads, whether InfluxDB answers |
+| `?problem=&sim=&search=&status=&sessionId=&sort=&page=&pageSize=` | GET | `{ items, total, page, pageSize }`; `problem` is a key or `any`, `sort` is `newest`, `oldest` or `fastest` |
+| `/{id}` | GET | One lap with its problems |
+| `/{id}/raw` | GET | `{ state: found, none or unreachable, ticks }` |
+| `/{id}` | PUT | Edit time, sectors, validity and kind by hand |
+| `/{id}/edit` | DELETE | Back to the values from before the first edit; `409` when never edited |
+| `/{id}/excluded` | PUT | Take off or put back on the leaderboards (`{ isExcluded }`) |
+| `/{id}` | DELETE | Delete the lap, its telemetry, corners and leaderboard row |
+| `/repair` | POST | `{ lapIds or problem, rebuild }`; `202` job, `409` while one runs |
+| `/repair`, `/repair/{jobId}` | GET | The newest job (`204` when none) or one job |
+| `/uploads` | GET | The newest 100 uploads that never became a lap |
+
 ## CoachingController — `api/coaching`
 
 LLM/heuristic-based lap coaching feedback (`ICoachingService` — `HeuristicCoachingService` or `StubLlmCoachingService`).

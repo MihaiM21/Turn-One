@@ -5,7 +5,7 @@ using Application.Interfaces;
 namespace Infrastructure.Services;
 
 /// <summary>One queued reprocess request, as handed to <c>LapReprocessWorker</c>.</summary>
-public sealed record ReprocessJob(Guid JobId, ReprocessRequestDto Request, Guid? RestrictToUser);
+public sealed record ReprocessJob(Guid JobId, ReprocessRequestDto Request, Guid? RestrictToUser, int? LapNumber = null);
 
 /// <summary>
 /// Enqueues reprocess jobs onto the shared channel and records their initial status. All the actual
@@ -23,12 +23,12 @@ public class LapReprocessService : ILapReprocessService
         _store = store;
     }
 
-    public Guid Enqueue(ReprocessRequestDto req, Guid? restrictToUser)
+    public Guid Enqueue(ReprocessRequestDto req, Guid? restrictToUser, int? lapNumber = null)
     {
         var jobId = Guid.NewGuid();
         // Total session count isn't known until the worker resolves the filter; 0 is a placeholder it updates.
         _store.Create(jobId, sessionsTotal: 0);
-        if (!_channel.Writer.TryWrite(new ReprocessJob(jobId, req, restrictToUser)))
+        if (!_channel.Writer.TryWrite(new ReprocessJob(jobId, req, restrictToUser, lapNumber)))
         {
             _store.Update(jobId, s =>
             {
