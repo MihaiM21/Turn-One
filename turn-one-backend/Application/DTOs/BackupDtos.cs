@@ -14,10 +14,26 @@ public static class BackupStates
 {
     public const string Waiting = "waiting";
     public const string Running = "running";
+    /// <summary>An uploaded file is being read.</summary>
+    public const string Checking = "checking";
     public const string Ready = "ready";
     public const string Done = "done";
     public const string Failed = "failed";
     public const string Skipped = "skipped";
+}
+
+public static class BackupOrigins
+{
+    public const string Made = "made";
+    public const string Uploaded = "uploaded";
+    public const string Copied = "copied";
+    public const string BeforeRestore = "before_restore";
+}
+
+public class BackupRestoreDto
+{
+    public bool IsPossible { get; set; }
+    public string? Problem { get; set; }
 }
 
 public class BackupOverviewDto
@@ -49,6 +65,12 @@ public class BackupDto
     public string? Sha256 { get; set; }
     public string? Problem { get; set; }
     public List<BackupPartDto> Parts { get; set; } = new();
+    public string Origin { get; set; } = BackupOrigins.Made;
+    public string? OriginDetail { get; set; }
+    public string? TurnOneVersion { get; set; }
+    /// <summary>The moment the data is from, which for an uploaded file is not when it arrived. Null when not known.</summary>
+    public DateTime? DataFrom { get; set; }
+    public BackupRestoreDto Restore { get; set; } = new();
 }
 
 public class BackupPartDto
@@ -72,4 +94,39 @@ public class BackupDownloadRequest
 public class BackupDownloadLinkDto
 {
     public string Url { get; set; } = "";
+}
+
+public class StartUploadRequest
+{
+    public string? FileName { get; set; }
+    public long? SizeBytes { get; set; }
+}
+
+public class StartedUploadDto
+{
+    public string Id { get; set; } = "";
+    public int ChunkBytes { get; set; }
+}
+
+public class CopyBackupRequest
+{
+    public string? Password { get; set; }
+    public CopyPostgresDto? Postgres { get; set; }
+    public CopyInfluxDto? Influx { get; set; }
+}
+
+public class CopyPostgresDto
+{
+    public string? Host { get; set; }
+    public int? Port { get; set; }
+    public string? Database { get; set; }
+    public string? Username { get; set; }
+    public string? Password { get; set; }
+    public string? Ssl { get; set; }
+}
+
+public class CopyInfluxDto
+{
+    public string? Url { get; set; }
+    public string? Token { get; set; }
 }

@@ -5,7 +5,11 @@ using System.Text;
 namespace Infrastructure.Services.Backups;
 
 /// <summary>Secrets go in <see cref="Environment"/>; arguments can be read by anyone who can list processes.</summary>
-public sealed record ToolCall(string FileName, IReadOnlyList<string> Arguments, IReadOnlyDictionary<string, string> Environment);
+public sealed record ToolCall(string FileName, IReadOnlyList<string> Arguments, IReadOnlyDictionary<string, string> Environment)
+{
+    /// <summary>Written to standard input. The tool may stop reading before the end.</summary>
+    public Func<Stream, CancellationToken, Task>? Input { get; init; }
+}
 
 public sealed record ToolResult(int ExitCode, string Output, string Error);
 
@@ -49,12 +53,13 @@ public sealed class ProcessToolRunner : IToolRunner
 
         try
         {
-            process.StandardInput.Close();
             var error = ReadTailAsync(process.StandardError, ct);
+            var input = FeedAsync(call, process.StandardInput, ct);
             var text = "";
             if (output != null) await process.StandardOutput.BaseStream.CopyToAsync(output, ct);
             else text = await ReadTailAsync(process.StandardOutput, ct);
             await process.WaitForExitAsync(ct);
+            await input;
             return new ToolResult(process.ExitCode, text, await error);
         }
         catch
@@ -63,6 +68,16 @@ public sealed class ProcessToolRunner : IToolRunner
             catch (InvalidOperationException) { }
             throw;
         }
+    }
+
+    private static async Task FeedAsync(ToolCall call, StreamWriter standardInput, CancellationToken ct)
+    {
+        try
+        {
+            if (call.Input != null) await call.Input(standardInput.BaseStream, ct);
+            standardInput.Close();
+        }
+        catch (IOException) { } // the tool closed its end: it has read what it needed, or its exit code says why not
     }
 
     private static async Task<string> ReadTailAsync(StreamReader reader, CancellationToken ct)
