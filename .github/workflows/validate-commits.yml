@@ -8,10 +8,13 @@ jobs:
   validate-commits:
     name: Validate Conventional Commits
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
     
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       
@@ -20,7 +23,7 @@ jobs:
           echo "Validating commit messages..."
           
           # Get all commits in the PR
-          commits=$(git log --format=%H origin/${{ github.base_ref }}..HEAD)
+          commits=$(git log --format=%H "origin/$GITHUB_BASE_REF..HEAD")
           
           # Pattern for conventional commits
           pattern='^\[(feat|fix|perf|patch|docs|style|refactor|test|chore|build|ci|major|patch)\]:|^(feat|fix|perf|patch|docs|style|refactor|test|chore|build|ci)(\(.+\))?:'

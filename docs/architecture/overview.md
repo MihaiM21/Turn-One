@@ -12,7 +12,7 @@ Turn One is a Formula 1 companion platform: live race telemetry, a sim-racing te
 turn-one-client/     Next.js 15 frontend (App Router, React 19, TypeScript)
 turn-one-backend/    ASP.NET Core 10 REST API + SignalR hubs (.NET 10), Clean Architecture
 docs/                Documentation (operational docs at top level; concept docs in architecture/)
-docker-compose*.yml  Local/production orchestration (see docs/COOLIFY_DEPLOYMENT.md)
+docker-compose.yml   The stack on a server; docker-compose.local.yml adds a PostgreSQL to run it on your machine
 ```
 
 Backend is split into 4 projects under Clean Architecture:

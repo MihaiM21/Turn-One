@@ -4,7 +4,7 @@
 in commits `3c377e2` (2025-09-11), `0f353cb` (2025-10-25) and `f6c6b1e` (2025-10-24). They are on
 `dev`, `master` and most other branches of a **public** repository (`MihaiM21/Turn-One`), so the
 key must be treated as known to anyone. With it, anyone can mint a token for any user id with
-`Role=ADMIN`. The same key is also used by the frontend (`JWT_SECRET` in `docker-compose.yml`).
+`Role=ADMIN`. The same key is also used by the frontend.
 The SMTP password is in the local stash `103ec0d` (not pushed, but rotate it anyway).
 
 Rotating the key is what fixes this. Purging history is hygiene that comes after — the key was
@@ -14,10 +14,10 @@ public for over a year, so purging without rotating fixes nothing.
 
 1. Generate a new key per environment (never reuse between dev / staging / prod):
    ```bash
-   openssl rand -base64 48
+   openssl rand -hex 48   # letters and digits only: Docker Compose reads a "$" in a value as a variable
    ```
 2. In Coolify, set `JWT__Key` for the **production** stack to the new value. `docker-compose.yml`
-   passes the same variable to the client as `JWT_SECRET`, so both pick it up on redeploy.
+   passes the same variable to the client, so both pick it up on redeploy.
 3. Do the same with a different value for dev/staging and in your local `.env` files.
 4. Redeploy. The API now refuses to start outside Development with a key shorter than 32 characters.
 5. **Effect:** every existing token is invalid — every user, the Link and overlays are signed out

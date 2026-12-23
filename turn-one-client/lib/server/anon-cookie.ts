@@ -1,15 +1,16 @@
 import { SignJWT, jwtVerify } from "jose"
+import { apiJwtKey } from "./jwt-key"
 
 export const ANON_COOKIE_NAME = "t1_anon"
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60
 
 function secret() {
   // Never fall back to a value that is in the public repo outside development. Deriving from
-  // JWT_SECRET (with a prefix, so the two keys never verify each other's tokens) keeps the site
+  // the API's key (with a prefix, so the two keys never verify each other's tokens) keeps the site
   // working until ANON_COOKIE_SECRET is set.
   const raw =
     process.env.ANON_COOKIE_SECRET ||
-    (process.env.JWT_SECRET ? `anon-cookie:${process.env.JWT_SECRET}` : null) ||
+    (apiJwtKey() ? `anon-cookie:${apiJwtKey()}` : null) ||
     (process.env.NODE_ENV !== "production" ? "turnone-anon-cookie-dev-secret-change-me" : null)
   if (!raw) throw new Error("ANON_COOKIE_SECRET is not set")
   return new TextEncoder().encode(raw)
