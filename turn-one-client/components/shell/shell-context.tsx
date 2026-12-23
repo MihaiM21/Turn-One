@@ -3,7 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import type { LinkStatus } from "@/components/dashboard/shell/link-status-pill";
+import type { LinkStatus } from "@/lib/simracing/link-status";
 import type { SimSession } from "@/lib/simracing/api";
 
 /** Every session of yours, the newest first. */

@@ -1,9 +1,5 @@
-import OldPage from "./old-page";
+import { OverlaysDesk } from "@/components/overlays/overlays-desk";
 
-export default async function Page() {
-  if (process.env.UI_V2_OVERLAYS === "1") {
-    const { OverlaysDesk } = await import("@/components/overlays/overlays-desk");
-    return <OverlaysDesk />;
-  }
-  return <OldPage />;
+export default function Page() {
+  return <OverlaysDesk />;
 }

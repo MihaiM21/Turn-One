@@ -15,7 +15,6 @@ import {
   Radio,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { MainNav } from "@/components/navigation/main-nav";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DiamondLoader } from "@/components/ui/diamond-loader";
@@ -402,8 +401,6 @@ export default function ExamplesPage() {
 
   return (
     <div className="min-h-screen bg-black">
-      <MainNav />
-
       <PublicHero
         eyebrow="Live examples · Real F1 data"
         title="See Turn One in action."
@@ -572,7 +569,7 @@ export default function ExamplesPage() {
           </p>
           <p className="mt-3 text-xs text-zinc-500">
             New here?{" "}
-            <Link href="/how-it-works" className="text-primary underline underline-offset-4 hover:text-primary/80">
+            <Link href="/download" className="text-primary underline underline-offset-4 hover:text-primary/80">
               See how the generator, predictions and sim racing work
             </Link>
           </p>

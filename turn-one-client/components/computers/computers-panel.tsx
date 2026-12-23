@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { formatLastSeen, isOnline } from "@/components/dashboard/shell/link-status-pill";
+import { formatLastSeen, isOnline } from "@/lib/simracing/link-status";
 import { buttonClass, mainButtonClass } from "@/components/workbench/button";
 import { Confirm } from "@/components/workbench/confirm";
 import { DataTable, None, type Column } from "@/components/workbench/data-table";

@@ -1,9 +1,5 @@
-import OldPage from "./old-page";
+import { LapsDesk } from "@/components/sessions/laps-desk";
 
-export default async function Page() {
-  if (process.env.UI_V2_LAPS === "1") {
-    const { LapsDesk } = await import("@/components/sessions/laps-desk");
-    return <LapsDesk />;
-  }
-  return <OldPage />;
+export default function Page() {
+  return <LapsDesk />;
 }

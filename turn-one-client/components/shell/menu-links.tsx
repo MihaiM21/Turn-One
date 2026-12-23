@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
-import { formatLastSeen } from "@/components/dashboard/shell/link-status-pill";
+import { formatLastSeen } from "@/lib/simracing/link-status";
 import { findPage, hrefFor, type AppSection } from "@/lib/navigation/app-nav";
 import { cn } from "@/lib/utils";
 

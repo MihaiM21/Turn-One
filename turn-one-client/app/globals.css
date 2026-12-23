@@ -31,7 +31,8 @@
   --destructive-foreground: #ffffff;
   --border: #1b1b1b;
   --input: #1b1b1b;
-  --ring: #d40924;
+  /* The outline around what the keyboard is on: red is for lost time. */
+  --ring: #f4f4f4;
 
   /* Timing colours: only for deltas and lap times. */
   --timing-fastest: #b24bf3;
@@ -58,7 +59,7 @@
   --sidebar-border: #1b1b1b;
   --sidebar-ring: #d40924;
 
-  /* v2 (lib/ui-v2.ts). Same values as lib/palette.ts, which canvas and WebGL read. */
+  /* Same values as lib/palette.ts, which canvas and WebGL read. */
   --bone: #ede8de;
   --crimson: #d40924;
   --lost: #ff5263;
@@ -73,11 +74,6 @@
   --ink: #f4f4f4;
   --ink-mid: #bdbdbd;
   --ink-dim: #8f8f8f;
-}
-
-/* The outline around what the keyboard is on: red is for lost time in v2. */
-[data-ui="v2"] {
-  --ring: var(--ink);
 }
 
 @theme {
@@ -164,7 +160,7 @@
   color: var(--muted-foreground);
 }
 
-/* v2 page margin: 20px on a phone, then a 1240px column. */
+/* Page margin: 20px on a phone, then a 1240px column. */
 @utility gutter {
   padding-inline: max(1.25rem, calc((100% - 77.5rem) / 2));
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boardSimForFilter, matchesSimFilter, simLabel, simMeta } from "@/lib/simracing/sims";
 import { readInitialSimFilter } from "@/lib/simracing/sim-filter";
-import { formatLastSeen, summariseDevices } from "@/components/dashboard/shell/link-status-pill";
+import { formatLastSeen, summariseDevices } from "@/lib/simracing/link-status";
 
 describe("simMeta", () => {
     it.each([

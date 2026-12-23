@@ -1,9 +1,11 @@
-import ContactPage from "./contact-page";
+import type { Metadata } from "next";
 
-export default async function Page() {
-  if (process.env.UI_V2_COMPANY === "1") {
-    const { ContactPage: NewContactPage } = await import("@/components/site-v2/pages/contact");
-    return <NewContactPage />;
-  }
+import { ContactPage } from "@/components/site-v2/pages/contact";
+import { CONTACT } from "@/lib/site/company";
+import { pageMetadata } from "@/lib/site/metadata";
+
+export const metadata: Metadata = pageMetadata("/contact", CONTACT.meta);
+
+export default function Page() {
   return <ContactPage />;
 }

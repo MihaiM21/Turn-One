@@ -41,10 +41,10 @@ Groups: `F1LiveData` (all clients) and `F1_{feedName}` (per-feed subscribers). N
 
 ### Frontend consumption
 
-- `lib/f1SignalRLiveDataService.ts` — singleton connection manager. Connects to `${BACKEND_URL}/hubs/f1livedata`, auto-reconnects (exponential backoff, up to 5 retries × 5s), reconnects on window focus. Subscribes to `ReceiveRawData(rawData)` (mostly passthrough) and `ReceiveStateData(stateData)` (processed structured state: `CarData`, `Position`, `TimingData`, `SessionInfo`, `WeatherData`, `TrackStatus`, `DriverList`, `RaceControlMessages`, `Heartbeat`, etc.). Invokes hub methods `JoinF1DataGroup()`, `LeaveF1DataGroup()`, `GetViewerCount(sessionId)`, `SpectateSession(sessionId)`, `SubscribeToOwnTelemetry()`, `StopSpectating(sessionId)`. Persists last-received data to `localStorage` as an offline fallback.
-- `hooks/use-f1-signalr-live-data.ts` — `useF1SignalRLiveData({ autoConnect? })` returns `{ data, isConnected, hasSession, status, connect(), disconnect(), lastUpdated }`. `status` is one of `'connected' | 'connecting' | 'disconnected' | 'error' | 'no-session'`.
+- `lib/f1LiveDataService.ts` — one connection for the page (`getF1LiveDataService()`). Connects to `${BACKEND_URL}/hubs/f1livedata`, keeps the last data it received in `localStorage`, and hands data and status to callbacks (`onData`, `onStatus`).
+- `lib/f1DataMapper.ts` turns that into what the panels of `/live` show.
 
-Full pipeline: **F1 live-timing servers → Cloudflare Worker → `F1LiveTimingService` (backend) → `F1LiveDataHub` → `f1SignalRLiveDataService` (frontend) → `useF1SignalRLiveData` → React components** (e.g. `/live`, `/live2`, `components/dashboard/latest-session-widget.tsx` for highlights).
+Full pipeline: **F1 live-timing servers → Cloudflare Worker → `F1LiveTimingService` (backend) → `F1LiveDataHub` → `f1LiveDataService` (frontend) → `/live`**.
 
 ## 2. Sim racing telemetry — `SimTelemetryHub`
 
@@ -70,7 +70,8 @@ Groups: `telemetry_{userId}` (own-session broadcasts) and `spectate_{sessionId}`
 ### Frontend consumption
 
 - `lib/simTelemetryService.ts` — connects with the stored access token, wraps subscribe/spectate/stop calls.
-- `hooks/use-overlay-telemetry.ts` — token-based (no user auth — used for streaming overlays), returns `{ graphics, status, error }`. Backs `/overlay/[token]/cockpit` etc.
+- `components/live/use-live.ts` — the live page: ticks into a store, and the best lap to measure against.
+- `components/overlays/use-overlay-feed.ts` — overlays: trades the link for a half-hour key and connects again with a new one when that runs out. Backs `/overlay/[token]/cockpit` and `/lap`.
 - Coach/spectate views (`app/(dashboard)/simracing/coach/`, `.../spectate/`) drive the corresponding subscribe/spectate hub calls.
 
 ## Comparing the two hubs

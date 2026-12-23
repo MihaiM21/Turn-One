@@ -1,15 +1,16 @@
-import OldPage from "./old-page";
+import type { Metadata } from "next";
 
-export default async function Page() {
-  if (process.env.UI_V2_AUTH === "1") {
-    const { AuthScene } = await import("@/components/site-v2/auth/auth-scene");
-    const { SignInForm } = await import("@/components/site-v2/auth/sign-in");
-    const { SIGN_IN } = await import("@/lib/site/auth");
-    return (
-      <AuthScene show="chase" title={SIGN_IN.title}>
-        <SignInForm />
-      </AuthScene>
-    );
-  }
-  return <OldPage />;
+import { AuthScene } from "@/components/site-v2/auth/auth-scene";
+import { SignInForm } from "@/components/site-v2/auth/sign-in";
+import { SIGN_IN } from "@/lib/site/auth";
+import { authMetadata } from "@/lib/site/metadata";
+
+export const metadata: Metadata = authMetadata("/auth/login", SIGN_IN.meta);
+
+export default function Page() {
+  return (
+    <AuthScene show="chase" title={SIGN_IN.title}>
+      <SignInForm />
+    </AuthScene>
+  );
 }

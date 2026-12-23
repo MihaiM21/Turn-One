@@ -1,6 +1,5 @@
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
-import { MainNav } from "@/components/navigation/main-nav"
 import { SectionHeader } from "@/components/site/section-header"
 import { Button } from "@/components/ui/button"
 import { SimpleExplorer } from "@/components/explore/simple-explorer"
@@ -15,8 +14,6 @@ export const revalidate = 3600
 export default function ExplorePage() {
   return (
     <div className="min-h-screen bg-black">
-      <MainNav />
-
       <main className="mx-auto max-w-7xl space-y-10 px-4 py-24 sm:px-6 lg:px-8">
         <SectionHeader
           eyebrow="Explore"

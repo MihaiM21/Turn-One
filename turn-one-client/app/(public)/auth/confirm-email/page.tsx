@@ -1,10 +1,12 @@
-import OldPage from "./old-page";
+import type { Metadata } from "next";
 
-export default async function Page(props: { searchParams: Promise<{ token?: string | string[] }> }) {
-  if (process.env.UI_V2_AUTH === "1") {
-    const { token } = await props.searchParams;
-    const { ConfirmEmail } = await import("@/components/site-v2/auth/confirm-email");
-    return <ConfirmEmail token={typeof token === "string" ? token : ""} />;
-  }
-  return <OldPage {...props} />;
+import { ConfirmEmail } from "@/components/site-v2/auth/confirm-email";
+import { CONFIRM } from "@/lib/site/auth";
+import { authMetadata } from "@/lib/site/metadata";
+
+export const metadata: Metadata = authMetadata("/auth/confirm-email", CONFIRM.meta);
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ token?: string | string[] }> }) {
+  const { token } = await searchParams;
+  return <ConfirmEmail token={typeof token === "string" ? token : ""} />;
 }

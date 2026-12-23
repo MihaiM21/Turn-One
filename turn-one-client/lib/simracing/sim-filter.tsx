@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { pathMatches } from "@/lib/navigation/dashboard-nav"
+import { pathMatches } from "@/lib/navigation/path-matches"
 import { isSimFilter, type SimFilter } from "@/lib/simracing/sims"
 
 /**
@@ -17,7 +17,7 @@ export const SIM_FILTER_STORAGE_KEY = "t1.simFilter"
 
 /** Pages where the sim filter changes what you see (exact match, or a prefix for sections). */
 const SIM_FILTERED_EXACT = ["/dashboard"]
-const SIM_FILTERED_PREFIXES = ["/simracing/sessions", "/simracing/leaderboards"]
+const SIM_FILTERED_PREFIXES = ["/simracing/sessions", "/simracing/leaderboards", "/simracing/drivers"]
 
 export const usesSimFilter = (path: string): boolean =>
   SIM_FILTERED_EXACT.includes(path) || SIM_FILTERED_PREFIXES.some((p) => pathMatches(path, p))

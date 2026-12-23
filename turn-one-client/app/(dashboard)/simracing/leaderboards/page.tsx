@@ -1,9 +1,5 @@
-import OldPage from "./old-page";
+import { BoardsDesk } from "@/components/boards/boards-desk";
 
-export default async function Page() {
-  if (process.env.UI_V2_LEADERBOARDS === "1") {
-    const { BoardsDesk } = await import("@/components/boards/boards-desk");
-    return <BoardsDesk />;
-  }
-  return <OldPage />;
+export default function Page() {
+  return <BoardsDesk />;
 }

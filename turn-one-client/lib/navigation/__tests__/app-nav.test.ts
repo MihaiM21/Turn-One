@@ -27,8 +27,7 @@ const listed = pages.map((p) => p.href.replace("{username}", "[username]"));
 describe("the app menu", () => {
   it("leaves no page out", () => {
     const missing = routes().filter((r) => !listed.includes(r) && !(r in OPENED_FROM));
-    // Until its own part of v2 is on, /settings says "under construction": the menu goes to /account.
-    expect(missing).toEqual(["/settings"]);
+    expect(missing).toEqual([]);
   });
 
   it("lists pages that exist", () => {
