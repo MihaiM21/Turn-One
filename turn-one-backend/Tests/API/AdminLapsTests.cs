@@ -403,7 +403,7 @@ public class AdminLapsTests
             await db.SaveChangesAsync();
         }
 
-        var worker = new LeaderboardRecheckWorker(world.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<LeaderboardRecheckWorker>.Instance);
+        var worker = new LeaderboardRecheckWorker(world.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<LeaderboardRecheckWorker>.Instance, new global::Infrastructure.Services.Restore.MaintenanceGate());
         await worker.StartAsync(default);
         await worker.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(30));
 

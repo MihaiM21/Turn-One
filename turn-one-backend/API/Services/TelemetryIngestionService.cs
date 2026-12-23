@@ -645,6 +645,16 @@ public class TelemetryIngestionService
             context.PendingJobs.TryRemove(lapNumber, out _);
     }
 
+    /// <summary>Drops the live sessions and what is queued for them, after the data was replaced.</summary>
+    public void Forget()
+    {
+        foreach (var sessionId in _activeSessions.Keys) _bufferRegistry.Unregister(sessionId);
+        _activeSessions.Clear();
+        _userToSession.Clear();
+        while (_tickChannel.Reader.TryRead(out _)) { }
+        while (_lapJobChannel.Reader.TryRead(out var job)) job.Completion?.TrySetCanceled();
+    }
+
     // Called by the sweeper to close stale sessions
     public async Task SweepSessionAsync(Guid sessionId)
     {

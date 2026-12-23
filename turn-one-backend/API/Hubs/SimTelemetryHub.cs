@@ -22,6 +22,13 @@ public class SimTelemetryHub : Hub
         _sessionService = sessionService;
     }
 
+    /// <summary>For after a restore: the sessions watched are gone.</summary>
+    public static void Forget()
+    {
+        _spectators.Clear();
+        _connectionSessions.Clear();
+    }
+
     public override Task OnConnectedAsync() => base.OnConnectedAsync();
 
     public override async Task OnDisconnectedAsync(Exception? exception)

@@ -5,6 +5,7 @@ using Domain.Enums;
 using Infrastructure;
 using Infrastructure.Services;
 using Infrastructure.Services.Laps;
+using Infrastructure.Services.Restore;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
@@ -23,17 +24,20 @@ public class LapReprocessWorker : BackgroundService
     private readonly LapReprocessJobStore _store;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<LapReprocessWorker> _logger;
+    private readonly MaintenanceGate _gate;
 
     public LapReprocessWorker(
         Channel<ReprocessJob> channel,
         LapReprocessJobStore store,
         IServiceScopeFactory scopeFactory,
-        ILogger<LapReprocessWorker> logger)
+        ILogger<LapReprocessWorker> logger,
+        MaintenanceGate gate)
     {
         _channel = channel;
         _store = store;
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _gate = gate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -54,6 +58,13 @@ public class LapReprocessWorker : BackgroundService
 
             try
             {
+                var generation = _gate.Generation;
+                using var work = await _gate.EnterWorkAsync(stoppingToken);
+                if (generation != _gate.Generation)
+                {
+                    Stopped(job.JobId);
+                    continue;
+                }
                 await RunJobAsync(job, stoppingToken);
             }
             catch (Exception ex)
@@ -96,7 +107,7 @@ public class LapReprocessWorker : BackgroundService
 
         foreach (var sessionId in sessionIds)
         {
-            if (ct.IsCancellationRequested) break;
+            if (ct.IsCancellationRequested || _gate.IsClosed) break;
 
             var laps = await db.TelemetryLaps.AsNoTracking()
                 .Where(l => l.SessionId == sessionId)
@@ -110,12 +121,25 @@ public class LapReprocessWorker : BackgroundService
             _store.Update(job.JobId, s => s.SessionsDone++);
         }
 
+        if (_gate.IsClosed)
+        {
+            Stopped(job.JobId);
+            return;
+        }
+
         _store.Update(job.JobId, s =>
         {
             s.State = "Completed";
             s.FinishedAt = DateTime.UtcNow;
         });
     }
+
+    private void Stopped(Guid jobId) => _store.Update(jobId, s =>
+    {
+        s.State = "Failed";
+        s.LastError = "Stopped for a restore.";
+        s.FinishedAt = DateTime.UtcNow;
+    });
 
     private async Task ReprocessSessionAsync(
         RawSession raw,
@@ -132,7 +156,7 @@ public class LapReprocessWorker : BackgroundService
 
         foreach (var lap in laps)
         {
-            if (ct.IsCancellationRequested) break;
+            if (ct.IsCancellationRequested || _gate.IsClosed) break;
             try
             {
                 db.ChangeTracker.Clear();

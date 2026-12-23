@@ -1,6 +1,7 @@
 using Application.Telemetry;
 using Infrastructure;
 using Infrastructure.Services;
+using Infrastructure.Services.Restore;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
@@ -16,20 +17,24 @@ public class LeaderboardRecheckWorker : BackgroundService
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<LeaderboardRecheckWorker> _logger;
+    private readonly MaintenanceGate _gate;
 
-    public LeaderboardRecheckWorker(IServiceScopeFactory scopeFactory, ILogger<LeaderboardRecheckWorker> logger)
+    public LeaderboardRecheckWorker(IServiceScopeFactory scopeFactory, ILogger<LeaderboardRecheckWorker> logger, MaintenanceGate gate)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _gate = gate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         // Not part of the start: the host goes on while this runs.
         await Task.Yield();
+        var generation = _gate.Generation;
         try
         {
             List<Guid> lapIds;
+            using (await _gate.EnterWorkAsync(stoppingToken))
             using (var scope = _scopeFactory.CreateScope())
             {
                 lapIds = await scope.ServiceProvider.GetRequiredService<TurnOneDbContext>().LapValidations
@@ -48,6 +53,9 @@ public class LeaderboardRecheckWorker : BackgroundService
                     stoppingToken.ThrowIfCancellationRequested();
                     try
                     {
+                        using var work = await _gate.EnterWorkAsync(stoppingToken);
+                        // The laps in the list are of data that was replaced; the next start checks the new ones.
+                        if (generation != _gate.Generation) return;
                         // A scope per lap: one that fails leaves nothing behind for the next.
                         using var scope = _scopeFactory.CreateScope();
                         await scope.ServiceProvider.GetRequiredService<SimLeaderboardService>().OnLapProcessedAsync(lapId);
