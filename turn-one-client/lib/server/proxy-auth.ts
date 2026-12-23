@@ -1,6 +1,7 @@
 import { jwtVerify } from "jose"
 import type { NextRequest } from "next/server"
 import { ANON_COOKIE_NAME, verifyAnonCookie } from "./anon-cookie"
+import { apiJwtKey } from "./jwt-key"
 
 export type ProxyAuthResult =
   | { mode: "user"; userId: string }
@@ -8,7 +9,7 @@ export type ProxyAuthResult =
   | { mode: "deny" }
 
 function jwtSecret() {
-  const raw = process.env.JWT_SECRET
+  const raw = apiJwtKey()
   if (!raw) return null
   return new TextEncoder().encode(raw)
 }

@@ -12,16 +12,14 @@ services:
     ports:
       - "127.0.0.1:${API_PORT:-5271}:5271"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-      - ASPNETCORE_URLS=http://+:5271
       - APP_BASE_URL=${APP_BASE_URL:?}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:?}
 
       - DATABASE_URL=${DATABASE_URL:?}
-      - InfluxDB__Url=${INFLUXDB_URL:-http://influxdb:8086}
-      - InfluxDB__Token=${INFLUXDB_TOKEN:?}
-      - InfluxDB__Org=${INFLUXDB_ORG:-TurnOne}
-      - InfluxDB__Bucket=${INFLUXDB_BUCKET:-telemetry}
+      - INFLUXDB_URL=${INFLUXDB_URL:-http://influxdb:8086}
+      - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:?}
+      - INFLUXDB_ORG=${INFLUXDB_ORG:-TurnOne}
+      - INFLUXDB_BUCKET=${INFLUXDB_BUCKET:-telemetry}
 
       - JWT__Key=${JWT__Key:?}
       - JWT__Issuer=${JWT__Issuer:-TurnOneAPI}
@@ -38,12 +36,12 @@ services:
       # Sign-up asks for a Turnstile token only when this is set. Goes together with the site key below.
       - Turnstile__SecretKey=${Turnstile__SecretKey:-}
       # The first admin, made at start only while there is no admin (a password of at least 16 characters).
-      - Admin__BootstrapEmail=${ADMIN_BOOTSTRAP_EMAIL:-}
-      - Admin__BootstrapPassword=${ADMIN_BOOTSTRAP_PASSWORD:-}
+      - ADMIN_BOOTSTRAP_EMAIL=${ADMIN_BOOTSTRAP_EMAIL:-}
+      - ADMIN_BOOTSTRAP_PASSWORD=${ADMIN_BOOTSTRAP_PASSWORD:-}
       - F1_LIVETIMING_URL=${F1_LIVETIMING_URL:-}
       # Tells the website when a finished F1 session has data. Off without the secret.
-      - Revalidation__FrontendUrl=${REVALIDATION_FRONTEND_URL:-http://client:3000}
-      - Revalidation__Secret=${REVALIDATE_SECRET:-}
+      - REVALIDATION_FRONTEND_URL=${REVALIDATION_FRONTEND_URL:-http://client:3000}
+      - REVALIDATE_SECRET=${REVALIDATE_SECRET:-}
       # What the download page shows, and the oldest Turn One Link that may still run or upload.
       - TurnOneLink__Version=${TurnOneLink__Version:-}
       - TurnOneLink__ReleasedAt=${TurnOneLink__ReleasedAt:-}
@@ -53,7 +51,7 @@ services:
       - TurnOneLink__MinSupportedVersion=${TurnOneLink__MinSupportedVersion:-}
       - TurnOneLink__MinUploadVersion=${TurnOneLink__MinUploadVersion:-}
       # How many backups stay on the server (docs/BACKUPS.md).
-      - Backup__Keep=${BACKUP_KEEP:-5}
+      - BACKUP_KEEP=${BACKUP_KEEP:-5}
     volumes:
       - api-uploads:/app/wwwroot/uploads
       # Backups made from the admin panel. They hold every account: keep this volume private.
@@ -68,6 +66,8 @@ services:
       retries: 3
       # The first start after an update runs the database migrations before it answers.
       start_period: 180s
+    # Time to write the last telemetry and tell Turn One Link to wait
+    stop_grace_period: 30s
     restart: unless-stopped
 
   # Raw telemetry. Without it laps still show, but charts and lap analysis come out empty.
@@ -108,7 +108,7 @@ services:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
       # The API's own key: the F1 proxy checks a login with it, without asking the API each time.
-      - JWT_SECRET=${JWT__Key:?}
+      - JWT__Key=${JWT__Key:?}
       # Signs the visitor cookie. Without it the key above is used, in a form of its own.
       - ANON_COOKIE_SECRET=${ANON_COOKIE_SECRET:-}
       - F1_API_URL=${F1_API_URL:?}
