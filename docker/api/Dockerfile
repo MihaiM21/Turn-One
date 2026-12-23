@@ -1,12 +1,13 @@
 # Multi-stage build for optimized production image
-FROM mcr.microsoft.com/dotnet/aspnet:9.0-alpine AS base
+# The Alpine version is named on purpose: 3.24 has the PostgreSQL 16, 17 and 18 clients installed below, 3.25 has no 16.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine3.24 AS base
 WORKDIR /app
 EXPOSE 5271
 
 # Create non-root user for security
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-FROM mcr.microsoft.com/dotnet/sdk:9.0-alpine AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine3.24 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
@@ -53,6 +54,9 @@ ENV ASPNETCORE_ENVIRONMENT=Production \
     ASPNETCORE_URLS=http://+:5271 \
     Backup__Directory=/app/backups \
     Backup__PgToolsDirectories="/usr/libexec/postgresql16;/usr/libexec/postgresql17;/usr/libexec/postgresql18"
+
+# Npgsql tries Kerberos encryption first, and logs an error because the image has no Kerberos library.
+ENV PGGSSENCMODE=disable
 
 # Set back to appuser
 USER appuser

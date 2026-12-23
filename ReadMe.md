@@ -2,7 +2,7 @@
 
 [![CI/CD Pipeline](https://github.com/MihaiM21/Turn-One/actions/workflows/pipeline.yml/badge.svg)](https://github.com/MihaiM21/Turn-One/actions/workflows/pipeline.yml)
 
-Turn One is a Formula 1 telemetry and sim-racing platform: live F1 timing, multi-sim telemetry analysis (ACC, Assetto Corsa, iRacing, EA SPORTS F1 25-26) with AI coaching tools, and a gamification layer (predictions, rewards, and a game hub) — built with .NET 9 and Next.js 15.
+Turn One is a Formula 1 telemetry and sim-racing platform: live F1 timing, multi-sim telemetry analysis (ACC, Assetto Corsa, iRacing, EA SPORTS F1 25-26) with AI coaching tools, and a gamification layer (predictions, rewards, and a game hub) — built with .NET 10 and Next.js 15.
 
 > **Unofficial project.** Turn One is a fan-built platform and is not affiliated with, endorsed by, or sponsored by Formula 1, the FIA, or Liberty Media. F1, FORMULA 1, and related marks are trademarks of Formula One Licensing B.V. F1 data shown is sourced from public/community feeds, not an official Formula 1 data license.
 
@@ -14,13 +14,13 @@ Turn One is a Formula 1 telemetry and sim-racing platform: live F1 timing, multi
 - **Predictions & Rewards** — predict race outcomes, earn coins/tokens/XP, track progress on a leaderboard
 - **Game Hub** — gamified in-app store and mini-games
 - **Modern UI** — Next.js 15, React 19, Tailwind CSS
-- **Robust API** — .NET 9 backend with clean architecture, JWT auth, SignalR hubs
+- **Robust API** — .NET 10 backend with clean architecture, JWT auth, SignalR hubs
 
 ## 🏗️ Architecture
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Next.js 15    │    │    .NET 9 API   │    │   SQLite/Postgres│
+│   Next.js 15    │    │   .NET 10 API   │    │   SQLite/Postgres│
 │   Frontend      │◄──►│    Backend      │◄──►│    Storage      │
 │                 │    │  (SignalR hubs) │    │                 │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
@@ -35,7 +35,7 @@ Turn One is a Formula 1 telemetry and sim-racing platform: live F1 timing, multi
 - **Monitoring**: Vercel Analytics
 
 ### Backend
-- **Framework**: .NET 9 with ASP.NET Core
+- **Framework**: .NET 10 with ASP.NET Core
 - **Architecture**: Clean Architecture (Domain, Application, Infrastructure, API)
 - **Database**: SQLite (dev) / PostgreSQL (production) with Entity Framework Core
 - **Real-time**: SignalR hubs for live telemetry
@@ -50,7 +50,7 @@ Turn One is a Formula 1 telemetry and sim-racing platform: live F1 timing, multi
 
 ### Prerequisites
 - Node.js 20+
-- .NET 9 SDK
+- .NET 10 SDK
 - Docker (optional)
 
 ### Local Development

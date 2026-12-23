@@ -10,7 +10,7 @@ Turn One is a Formula 1 companion platform: live race telemetry, a sim-racing te
 
 ```
 turn-one-client/     Next.js 15 frontend (App Router, React 19, TypeScript)
-turn-one-backend/    ASP.NET Core 9 REST API + SignalR hubs (.NET 9), Clean Architecture
+turn-one-backend/    ASP.NET Core 10 REST API + SignalR hubs (.NET 10), Clean Architecture
 docs/                Documentation (operational docs at top level; concept docs in architecture/)
 docker-compose.yml   The stack on a server; docker-compose.local.yml adds a PostgreSQL to run it on your machine
 ```
@@ -34,7 +34,7 @@ See [`backend-architecture.md`](./backend-architecture.md) for the layer breakdo
 | Frontend styling | Tailwind CSS, Radix UI / shadcn primitives |
 | Frontend charts | Recharts |
 | Frontend state | React Context API + hooks (no Redux/Zustand) |
-| Backend framework | ASP.NET Core 9 (.NET 9), C# |
+| Backend framework | ASP.NET Core 10 (.NET 10), C# |
 | Backend auth | JWT Bearer + BCrypt password hashing |
 | Relational DB | PostgreSQL (production, via Npgsql EF Core provider), SQLite (dev fallback) |
 | Time-series DB | InfluxDB (sim telemetry tick data) |
