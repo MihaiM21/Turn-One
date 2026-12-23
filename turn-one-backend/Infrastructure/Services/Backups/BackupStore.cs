@@ -25,6 +25,7 @@ public sealed class BackupStore
     public string ZipPath(string id) => PathOf(id, ".zip");
     public string PartialPath(string id) => PathOf(id, ".zip.partial");
     public string TempPath(string id) => PathOf(id, ".tmp");
+    public string UploadPath(string id) => PathOf(id, ".upload");
     private string SidecarPath(string id) => PathOf(id, ".json");
 
     private string PathOf(string id, string suffix) =>
@@ -60,6 +61,7 @@ public sealed class BackupStore
 
     public void Save(BackupDto backup)
     {
+        Describe(backup);
         lock (_gate)
         {
             var path = SidecarPath(backup.Id);
@@ -81,6 +83,7 @@ public sealed class BackupStore
     public void RemoveLeftovers(string id)
     {
         File.Delete(PartialPath(id));
+        File.Delete(UploadPath(id));
         File.Delete(SidecarPath(id) + ".new");
         if (Directory.Exists(TempPath(id))) Directory.Delete(TempPath(id), recursive: true);
     }
@@ -91,10 +94,31 @@ public sealed class BackupStore
             ? Enumerable.Empty<string>()
             : Directory.EnumerateFileSystemEntries(Root)
                 .Select(path => Path.GetFileName(path))
-                .Where(name => name.EndsWith(".zip.partial", StringComparison.Ordinal) || name.EndsWith(".tmp", StringComparison.Ordinal))
+                .Where(name => name.EndsWith(".zip.partial", StringComparison.Ordinal) || name.EndsWith(".tmp", StringComparison.Ordinal)
+                    || name.EndsWith(".upload", StringComparison.Ordinal))
                 .Select(name => name[..name.IndexOf('.')])
                 .Where(IsId)
                 .ToList();
+
+    /// <summary>
+    /// Says whether it can be restored. One made here can by construction; an uploaded or copied one keeps what
+    /// checking it found.
+    /// </summary>
+    private static void Describe(BackupDto backup)
+    {
+        BackupRestoreDto No(string problem) => new() { IsPossible = false, Problem = problem };
+        if (backup.State != BackupStates.Ready)
+            backup.Restore = No(backup.State switch
+            {
+                BackupStates.Checking => "It is still being checked.",
+                BackupStates.Running => "It is still being made.",
+                _ => "It failed, so there is nothing to restore.",
+            });
+        else if (backup.Origin is BackupOrigins.Made or BackupOrigins.BeforeRestore)
+            backup.Restore = backup.Parts.Any(p => p.State == BackupStates.Done)
+                ? new BackupRestoreDto { IsPossible = true }
+                : No("There is nothing to restore in it.");
+    }
 
     private static BackupDto? Read(string path)
     {
@@ -103,7 +127,9 @@ public sealed class BackupStore
             if (!File.Exists(path)) return null;
             var backup = JsonSerializer.Deserialize<BackupDto>(File.ReadAllText(path), Json);
             // The id is used in paths, so it has to be the file's own.
-            return backup?.Id == Path.GetFileNameWithoutExtension(path) ? backup : null;
+            if (backup?.Id != Path.GetFileNameWithoutExtension(path)) return null;
+            Describe(backup);
+            return backup;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {

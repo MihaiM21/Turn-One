@@ -11,6 +11,8 @@ public class BackupOptions
     /// <summary>Free bytes where a folder is, or null when that can't be told.</summary>
     public Func<string, long?> FreeSpace { get; init; } = DriveFreeSpace;
     public string PgDumpPath { get; init; } = "pg_dump";
+    /// <summary>Folders that each hold one major version's client tools, besides <see cref="PgDumpPath"/>.</summary>
+    public IReadOnlyList<string> PgToolsDirectories { get; init; } = Array.Empty<string>();
     public string InfluxPath { get; init; } = "influx";
     public string ConnectionString { get; init; } = "";
     public string InfluxUrl { get; init; } = "http://localhost:8086";

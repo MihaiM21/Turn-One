@@ -1,3 +1,4 @@
+using Application.Interfaces;
 using Infrastructure.Services.Backups;
 
 namespace API.Services;
@@ -6,11 +7,13 @@ namespace API.Services;
 public class BackupWorker : BackgroundService
 {
     private readonly BackupService _backups;
+    private readonly BackupUploads _uploads;
     private readonly ILogger<BackupWorker> _logger;
 
-    public BackupWorker(BackupService backups, ILogger<BackupWorker> logger)
+    public BackupWorker(BackupService backups, BackupUploads uploads, ILogger<BackupWorker> logger)
     {
         _backups = backups;
+        _uploads = uploads;
         _logger = logger;
     }
 
@@ -28,7 +31,24 @@ public class BackupWorker : BackgroundService
         return base.StartAsync(cancellationToken);
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        Task.WhenAll(MakeQueuedAsync(stoppingToken), ExpireUploadsAsync(stoppingToken));
+
+    private async Task ExpireUploadsAsync(CancellationToken stoppingToken)
+    {
+        using var hourly = new PeriodicTimer(TimeSpan.FromHours(1));
+        try
+        {
+            while (await hourly.WaitForNextTickAsync(stoppingToken))
+            {
+                try { _uploads.Sweep(); }
+                catch (Exception ex) { _logger.LogWarning(ex, "An old upload could not be removed"); }
+            }
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+    }
+
+    private async Task MakeQueuedAsync(CancellationToken stoppingToken)
     {
         try
         {
@@ -57,8 +77,15 @@ public static class BackupRegistration
         services.AddSingleton<IToolRunner, ProcessToolRunner>();
         services.AddSingleton<IPostgresSource, NpgsqlPostgresSource>();
         services.AddSingleton<IInfluxHealth, HttpInfluxHealth>();
+        services.AddSingleton<IPostgresSources, NpgsqlPostgresSources>();
+        services.AddSingleton<IInfluxSources, HttpInfluxSources>();
+        services.AddSingleton(provider => ActivatorUtilities.CreateInstance<PostgresTools>(provider, TimeProvider.System));
+        services.AddSingleton<IPostgresTools>(provider => provider.GetRequiredService<PostgresTools>());
+        services.AddSingleton<DumpCheck>();
+        services.AddSingleton(provider => ActivatorUtilities.CreateInstance<BackupUploads>(provider, TimeProvider.System));
         services.AddSingleton(_ => new BackupTickets(TimeProvider.System));
         services.AddSingleton(provider => ActivatorUtilities.CreateInstance<BackupService>(provider, TimeProvider.System));
+        services.AddSingleton<IBackupsForRestore>(provider => provider.GetRequiredService<BackupService>());
         services.AddHostedService<BackupWorker>();
         return services;
     }
@@ -91,6 +118,8 @@ public static class BackupRegistration
             PartTimeout = TimeSpan.FromMinutes(
                 int.TryParse(config["Backup:PartTimeoutMinutes"], out var minutes) && minutes > 0 ? Math.Min(minutes, 7 * 24 * 60) : 120),
             PgDumpPath = config["Backup:PgDumpPath"] is { Length: > 0 } pgDump ? pgDump : "pg_dump",
+            PgToolsDirectories = (config["Backup:PgToolsDirectories"] ?? "")
+                .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
             InfluxPath = config["Backup:InfluxPath"] is { Length: > 0 } influx ? influx : "influx",
             ConnectionString = config.GetConnectionString("DefaultConnection") ?? "",
             InfluxUrl = config["InfluxDB:Url"] ?? "http://localhost:8086",

@@ -64,8 +64,8 @@ public static class RateLimits
                 permits: 10, TimeSpan.FromHours(1)));
 
             // The telemetry socket is plain middleware (no endpoint), so it is limited globally by path.
-            // A backup download asks for the password again. Its endpoint is limited per IP (Auth); this also
-            // limits it per account, so changing address doesn't give more guesses.
+            // Downloading, copying and restoring ask for the password again. Those endpoints are limited per IP (Auth);
+            // this also limits them together per account, so changing address doesn't give more guesses.
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
                 ctx.Request.Path.StartsWithSegments(TelemetrySocketPath)
                     ? Window("ws:" + ClientIp(ctx), permits: 30, TimeSpan.FromMinutes(1))
@@ -80,7 +80,8 @@ public static class RateLimits
     private static bool IsBackupPasswordCheck(HttpRequest request) =>
         HttpMethods.IsPost(request.Method)
         && request.Path.StartsWithSegments("/api/admin/backups")
-        && request.Path.Value!.TrimEnd('/').EndsWith("/download", StringComparison.OrdinalIgnoreCase);
+        && new[] { "/download", "/copy", "/restore" }.Any(end =>
+            request.Path.Value!.TrimEnd('/').EndsWith(end, StringComparison.OrdinalIgnoreCase));
 
     private static RateLimitPartition<string> Window(string key, int permits, TimeSpan window) =>
         RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions

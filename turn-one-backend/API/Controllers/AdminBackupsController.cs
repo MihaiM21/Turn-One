@@ -19,19 +19,18 @@ namespace API.Controllers;
 [ApiController]
 [Route("api/admin/backups")]
 [Authorize(Roles = "ADMIN")]
-public class AdminBackupsController : ControllerBase
+public class AdminBackupsController : BackupControllerBase
 {
     private readonly BackupService _backups;
     private readonly BackupTickets _tickets;
-    private readonly TurnOneDbContext _db;
     private readonly ILogger<AdminBackupsController> _logger;
 
     public AdminBackupsController(
         BackupService backups, BackupTickets tickets, TurnOneDbContext db, ILogger<AdminBackupsController> logger)
+        : base(db)
     {
         _backups = backups;
         _tickets = tickets;
-        _db = db;
         _logger = logger;
     }
 
@@ -53,7 +52,7 @@ public class AdminBackupsController : ControllerBase
         if (await _backups.WhyNoRoomAsync(parts, ct) is { } noRoom) return Conflict(new { message = noRoom });
 
         var backup = _backups.TryStart(parts, admin.Username);
-        if (backup == null) return Conflict(new { message = "A backup is already being made." });
+        if (backup == null) return Busy();
 
         _logger.LogInformation("Backup {BackupId} started by user {UserId}", backup.Id, admin.Id);
         return Accepted(backup);
@@ -69,7 +68,7 @@ public class AdminBackupsController : ControllerBase
         if (!PasswordMatches(request.Password, admin.Password))
         {
             _logger.LogWarning("Wrong password on a download of backup {BackupId} by user {UserId}", id, admin.Id);
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = "That password isn't right." });
+            return WrongPassword();
         }
 
         var backup = _backups.Find(id);
@@ -106,33 +105,12 @@ public class AdminBackupsController : ControllerBase
             case BackupDeleteResult.NotFound:
                 return NoSuchBackup();
             case BackupDeleteResult.Running:
-                return Conflict(new { message = "This backup is still being made." });
+                return Conflict(new { message = "This backup is in use right now." });
             default:
                 _logger.LogInformation("Backup {BackupId} deleted by user {UserId}", id, admin.Id);
                 return NoContent();
         }
     }
-
-    private sealed record CurrentAdmin(Guid Id, string Username, string Password);
-
-    private async Task<CurrentAdmin?> CurrentAdminAsync(CancellationToken ct)
-    {
-        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return null;
-        return await _db.Users.AsNoTracking()
-            .Where(u => u.Id == userId && u.Role == Role.ADMIN)
-            .Select(u => new CurrentAdmin(u.Id, u.Username, u.Password))
-            .FirstOrDefaultAsync(ct);
-    }
-
-    private static bool PasswordMatches(string? given, string hash)
-    {
-        if (string.IsNullOrEmpty(given)) return false;
-        try { return BCrypt.Net.BCrypt.Verify(given, hash); }
-        catch (BCrypt.Net.SaltParseException) { return false; }
-    }
-
-    private ObjectResult NotAdmin() =>
-        StatusCode(StatusCodes.Status403Forbidden, new { message = "Only an admin can do this." });
 
     private NotFoundObjectResult NoSuchBackup() => NotFound(new { message = "There is no such backup." });
 }

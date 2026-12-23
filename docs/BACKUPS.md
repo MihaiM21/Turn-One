@@ -30,8 +30,13 @@ service), logs, and caches.
 
 A backup on the same server is no help if the server is lost. Download it and keep a copy somewhere else.
 
-The newest 5 successful backups are kept and older ones are deleted. Backups that are not complete count too, but the
-newest complete one is never pushed out by them (one with all three parts is preferred).
+Each kind is counted apart, so bringing one in never pushes out one made here:
+
+| Kind | Kept |
+|---|---|
+| made here | the newest 5 (`Backup__Keep`). Incomplete ones count too, but the newest complete one is never pushed out (one with all three parts is preferred) |
+| uploaded and copied, together | the newest 3 |
+| made just before a restore | the newest 2 |
 
 A backup isn't started when there clearly isn't room for it (a rough estimate plus 1 GB). A part that takes longer than
 the time limit is stopped and marked as failed.
@@ -45,6 +50,33 @@ This assumes one API instance: a second one starting on the same folder marks a 
    An account can try the password 10 times in 10 minutes. An admin's email address can't be changed from the profile
    page, because a password can be reset through it.
 
+## Uploading a backup file
+
+A backup that was downloaded, from this server or another one, can be sent back into the list. Nothing changes in Turn
+One until it is restored. The file goes in pieces of 16 MB, so a proxy that limits the size of a request doesn't get in
+the way, and a piece that fails is sent again. An unfinished upload is removed after 24 hours, when another one starts,
+and when the server restarts.
+
+After the last piece the file is checked, and deleted if any of this is not so:
+
+- it is a zip holding only what a backup holds, and every file matches `manifest.json` in size and SHA-256;
+- the files under `uploads/` are pictures (.jpg, .jpeg, .png, .gif, .webp), by name and by content;
+- the dump can be read and is a Turn One database.
+
+A dump made by a newer Turn One is kept but can't be restored until this server is updated. A backup is SQL that runs
+when it is restored: upload only files you know the origin of.
+
+## Copying another database
+
+The admin panel can copy another Turn One PostgreSQL database, and its InfluxDB, into the list: give the address and the
+credentials, and your own password. The other server is only read, and nothing changes here until the copy is restored.
+The credentials are used for that one request and are not stored or logged. A read-only account is enough for
+PostgreSQL if it may read every table and sequence; InfluxDB needs the operator token. Uploaded files are not part of a copy, since
+they are on the other server's disk and not in its database.
+
+Use SSL `require` when the database is reached over a network that isn't private. It encrypts the connection but does
+not check who is at the other end.
+
 ## Settings
 
 | Setting | Default | |
@@ -52,7 +84,8 @@ This assumes one API instance: a second one starting on the same folder marks a 
 | `Backup__Directory` | `<content root>/backups` (`/app/backups` in the image) | never under `wwwroot` |
 | `Backup__Keep` | `5` | `BACKUP_KEEP` with Docker Compose |
 | `Backup__PartTimeoutMinutes` | `120` | per part |
-| `Backup__PgDumpPath` | `pg_dump` | major version at least the server's |
+| `Backup__PgToolsDirectories` | the image's 16, 17 and 18 | folders separated by `;`, each with one major version's tools |
+| `Backup__PgDumpPath` | `pg_dump` | used when no folders are given; `pg_restore` is taken from beside it |
 | `Backup__InfluxPath` | `influx` | the InfluxDB 2 CLI |
 
 PostgreSQL and InfluxDB are reached with the API's own `ConnectionStrings:DefaultConnection`, `InfluxDB:Url` and
@@ -65,7 +98,9 @@ Unzip the file into an empty folder and run the commands from it. Stop the API f
 ### PostgreSQL
 
 `pg_restore` has to be **the same major version as the `pg_dump` that made the file, or newer**. An older one can't read
-the file at all. `RESTORE.txt` and `manifest.json` in the backup say which version made it; the Docker image uses 18.
+the file at all. `RESTORE.txt` and `manifest.json` in the backup say which version made it. The API dumps a database with
+the tools of its own major version (the Docker image has 16, 17 and 18, in `/usr/libexec/postgresqlNN/`), and plain
+`pg_restore` in the image is the newest.
 
 The way that always works is the `pg_restore` inside the API container, which has the right tools. It reads the dump
 from standard input, and it works with the API stopped. With the database password in `PGPASSWORD`:
