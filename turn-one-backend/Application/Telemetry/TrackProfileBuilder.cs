@@ -131,6 +131,22 @@ public static class TrackProfileBuilder
         }
     }
 
+    /// <summary>
+    /// Whether the reference was learned with distances that began <paramref name="shiftM"/> later than this lap's:
+    /// moved by that much, most of the lap's corners fall on it, and as it is they don't.
+    /// </summary>
+    public static bool IsShifted(IReadOnlyList<DetectedCorner> corners, IReadOnlyList<ReferenceCorner> reference, float shiftM, float trackLengthM)
+    {
+        if (shiftM == 0 || corners.Count == 0 || reference.Count == 0 || trackLengthM <= 0) return false;
+        int Hits(float shift) => corners.Count(c => reference.Any(r =>
+        {
+            var apart = MathF.Abs((r.ApexM + shift + trackLengthM) % trackLengthM - c.ApexM);
+            return MathF.Min(apart, trackLengthM - apart) <= ClusterLinkageM / 2;
+        }));
+        var moved = Hits(shiftM);
+        return moved >= MinPresence * corners.Count && moved > Hits(0);
+    }
+
     /// <summary>Median of observed sector boundaries across laps (each lap contributes one array).</summary>
     public static float[] MedianBoundaries(IEnumerable<float[]> perLap, int sectorCount)
     {

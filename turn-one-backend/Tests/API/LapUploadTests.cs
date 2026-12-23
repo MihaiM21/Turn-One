@@ -164,6 +164,22 @@ public class LapUploadTests
     }
 
     [Fact]
+    public async Task A_Lap_The_Live_Stream_Only_Got_A_Piece_Of_Is_Asked_For_And_Replaced()
+    {
+        var (svc, db, jobs, user) = Setup(nameof(A_Lap_The_Live_Stream_Only_Got_A_Piece_Of_Is_Asked_For_And_Replaced));
+        var sid = Guid.NewGuid();
+        db.TelemetrySessions.Add(new TelemetrySession { Id = sid, UserId = user.Id, CarModel = "c", Track = "t", DriverName = "d", SessionType = "race" });
+        db.TelemetryLaps.Add(new TelemetryLap { Id = Guid.NewGuid(), SessionId = sid, LapNumber = 3, ProcessingStatus = LapProcessingStatus.Processed, Kind = LapKind.Partial });
+        await db.SaveChangesAsync();
+
+        (await svc.EndSessionAsync(user.Id, sid, DateTime.UtcNow, 3, 0, new List<int> { 3 })).Missing.Should().Equal(3);
+        var result = await svc.UploadLapAsync(user.Id, PlanType.BASIC, null, "k3", Body(sid));
+
+        result.Outcome.Should().Be(LapUploadOutcome.Queued);
+        jobs.Reader.Count.Should().Be(1);
+    }
+
+    [Fact]
     public async Task Ending_A_Session_Reports_The_Laps_The_Server_Is_Missing()
     {
         var (svc, db, _, user) = Setup(nameof(Ending_A_Session_Reports_The_Laps_The_Server_Is_Missing));

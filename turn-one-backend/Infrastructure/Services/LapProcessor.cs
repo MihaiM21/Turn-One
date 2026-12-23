@@ -20,7 +20,7 @@ namespace Infrastructure.Services;
 public class LapProcessor : ILapProcessor
 {
     /// <summary>Bump when the algorithm changes in a way that should trigger reprocessing.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     private readonly TurnOneDbContext _db;
     private readonly ILogger<LapProcessor> _logger;
@@ -86,7 +86,8 @@ public class LapProcessor : ILapProcessor
         }
 
         var trackLength = ResolveTrackLength(track, session.TrackLengthM, profile?.LengthM);
-        var normalized = LapDistanceNormalizer.Normalize(job.Ticks, trackLength);
+        var normalized = LapDistanceNormalizer.CheckAgainstTiming(
+            LapDistanceNormalizer.Normalize(job.Ticks, trackLength), job.Complete, job.IsUnfinished);
 
         if (normalized.Kind == LapKind.Aborted || normalized.Ticks.Count < 2)
         {
@@ -115,8 +116,16 @@ public class LapProcessor : ILapProcessor
         if (profile != null)
         {
             var reference = TrackProfileBuilder.ParseReference(profile.ReferenceCorners);
+            // Learned before distances were measured from the line: start over with this lap.
+            var startsOver = profile.Status != TrackProfileStatus.Curated && summary.IsValid
+                && TrackProfileBuilder.IsShifted(corners, reference, -job.LineOffsetM, trackLength ?? 0);
+            if (startsOver)
+            {
+                ForgetGeometry(profile);
+                reference = new();
+            }
             // A lap teaches the profile once, when it is first processed — reprocessing must not double-count it.
-            var feedsProfile = isNewLap && summary.IsValid && summary.Kind == LapKind.Flying && corners.Count > 0 && !job.IsLegacy;
+            var feedsProfile = (isNewLap || startsOver) && summary.IsValid && summary.Kind == LapKind.Flying && corners.Count > 0 && !job.IsLegacy;
 
             if (feedsProfile && profile.Status != TrackProfileStatus.Curated)
             {
@@ -354,6 +363,17 @@ public class LapProcessor : ILapProcessor
         BrakeToThrottleMs = c.BrakeToThrottleMs,
         TrailBrakeM = c.TrailBrakeM,
     };
+
+    private static void ForgetGeometry(TrackProfile profile)
+    {
+        profile.ReferenceCorners = "[]";
+        profile.CornerSamples = null;
+        profile.SectorBoundariesM = Array.Empty<float>();
+        profile.Centerline = null;
+        profile.LapSampleCount = 0;
+        profile.Status = TrackProfileStatus.Provisional;
+        profile.Version++;
+    }
 
     private async Task BumpSimUserAsync(Guid userId, LapSummary summary, CancellationToken ct)
     {

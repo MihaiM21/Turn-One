@@ -1,5 +1,8 @@
 import type { SimLap } from "@/lib/simracing/api";
 
+/** Less than a lap was recorded: the game was closed, or the connection dropped. There is nothing to compare it with. */
+export const isPiece = (lap: { kind?: string | null }) => lap.kind === "Partial" || lap.kind === "Aborted";
+
 /** The quickest lap that counts. */
 export function bestLap<L extends Pick<SimLap, "isValid" | "lapTimeMs">>(laps: L[]): L | null {
   let best: L | null = null;

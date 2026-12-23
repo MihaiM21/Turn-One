@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using Application.Telemetry;
+using Domain.Enums;
+using Infrastructure.Services.Laps;
 
 namespace API.Services;
 
@@ -13,6 +15,8 @@ public sealed class ParsedLapUpload
     public required LapCompleteInfo Complete { get; init; }
     /// <summary>Ticks of the completed lap only, in time order.</summary>
     public required IReadOnlyList<TickV2> Ticks { get; init; }
+    /// <summary>See <see cref="LapLine.OffsetM"/>.</summary>
+    public required float LineOffsetM { get; init; }
     public string? SetupHash { get; init; }
 }
 
@@ -94,9 +98,11 @@ public static class LapUploadParser
         if (sessionStart is not { } start) throw new UploadFormatException("The first frame must be session_start.");
         if (complete is not { } lap || lap.Lap <= 0) throw new UploadFormatException("No lap_complete with a lap number.");
 
-        // Only the completed lap's own ticks; the extra seconds before/after belong to other laps.
-        var lapTicks = ticks.Where(x => x.Lap == lap.Lap).OrderBy(x => x.T).ToList();
-        if (lapTicks.Count < 2) throw new UploadFormatException($"Lap {lap.Lap} has no ticks.");
+        // Cut out the way a live lap is: the seconds before and after belong to other laps, and so can a tick
+        // or two that still carry this one's number.
+        var session = TelemetryIngestionService.BuildSessionStartV2(id, Guid.Empty, PlanType.BASIC, TelemetryMode.Normal, start, sessionStartTs);
+        var cut = LapRebuilder.SelectLap(ticks.OrderBy(x => x.T).ToList(), lap.Lap, session.TrackLengthM, session.Source);
+        if (cut is not { Ticks.Count: >= 2 }) throw new UploadFormatException($"Lap {lap.Lap} has no ticks.");
 
         return new ParsedLapUpload
         {
@@ -104,7 +110,8 @@ public static class LapUploadParser
             SessionStart = start,
             SessionStartTimestamp = sessionStartTs,
             Complete = lap,
-            Ticks = lapTicks,
+            Ticks = cut.Ticks,
+            LineOffsetM = cut.LineOffsetM,
             SetupHash = setupHash,
         };
     }

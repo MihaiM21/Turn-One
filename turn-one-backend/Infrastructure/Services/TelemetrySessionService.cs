@@ -204,6 +204,15 @@ public class TelemetrySessionService : ITelemetrySessionService
         var session = await _context.TelemetrySessions.FindAsync(sessionId);
         if (session != null)
         {
+            // ACC opens a session for a moment while it is still loading, before it knows the track or the car.
+            if (completedLaps <= 0 && string.IsNullOrWhiteSpace(session.Track) && string.IsNullOrWhiteSpace(session.TrackId)
+                && !await _context.TelemetryLaps.AnyAsync(l => l.SessionId == sessionId))
+            {
+                _context.TelemetrySessions.Remove(session);
+                await _context.SaveChangesAsync();
+                return;
+            }
+
             session.Status = TelemetrySessionStatus.Ended;
             session.IsActive = false;
             session.EndedAt = endedAt;

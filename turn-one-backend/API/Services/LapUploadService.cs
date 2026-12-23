@@ -76,10 +76,11 @@ public class LapUploadService
             ReceivedAt = DateTime.UtcNow,
         };
 
-        // The live stream may already have produced this lap; keep that one (HCR-007 §Behaviour 3).
+        // The live stream may already have produced this lap; keep that one (HCR-007 §Behaviour 3), unless it only
+        // got a piece of it. Link recorded the lap on the PC, so the upload has what the connection lost.
         var alreadyProcessed = await _db.TelemetryLaps.AnyAsync(l =>
             l.SessionId == parsed.SessionId && l.LapNumber == parsed.Complete.Lap &&
-            l.ProcessingStatus == LapProcessingStatus.Processed);
+            l.ProcessingStatus == LapProcessingStatus.Processed && l.Kind != LapKind.Partial);
 
         if (alreadyProcessed)
         {
@@ -104,6 +105,7 @@ public class LapUploadService
                 Ticks = parsed.Ticks,
                 Complete = parsed.Complete,
                 LapStartedAt = DateTimeOffset.FromUnixTimeMilliseconds(parsed.Ticks[0].T).UtcDateTime,
+                LineOffsetM = parsed.LineOffsetM,
             };
 
             if (!_ingestion.EnqueueUploadedLap(job))
@@ -136,7 +138,8 @@ public class LapUploadService
 
         await _sessions.EndSessionAsync(sessionId, endedAt, lapsCompleted, bestLapMs);
 
-        var known = await _db.TelemetryLaps.Where(l => l.SessionId == sessionId).Select(l => l.LapNumber)
+        // A lap the server only has a piece of is worth sending as well.
+        var known = await _db.TelemetryLaps.Where(l => l.SessionId == sessionId && l.Kind != LapKind.Partial).Select(l => l.LapNumber)
             .Union(_db.LapUploads.Where(u => u.SessionId == sessionId && u.UserId == userId).Select(u => u.LapNumber))
             .ToListAsync();
         var missing = clientLaps.Except(known).OrderBy(x => x).ToList();

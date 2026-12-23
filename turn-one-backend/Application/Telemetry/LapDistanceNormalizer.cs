@@ -19,6 +19,15 @@ public sealed class NormalizedLap
     public required int Gaps { get; init; }
     /// <summary>Set when <see cref="Kind"/> is Aborted / Partial for a data reason.</summary>
     public string? Reason { get; init; }
+    /// <summary>The car never got to the line, so there is no lap time to measure.</summary>
+    public bool IsUnfinished { get; init; }
+
+    /// <summary>The same samples as less than a lap. Pit laps and broken ones keep their own kind.</summary>
+    public NormalizedLap AsPartial(string reason, bool isUnfinished) => new()
+    {
+        Ticks = Ticks, DistanceM = DistanceM, DistanceSource = DistanceSource, Coverage = Coverage, Gaps = Gaps,
+        Kind = Kind == LapKind.Flying ? LapKind.Partial : Kind, Reason = Reason ?? reason, IsUnfinished = isUnfinished
+    };
 }
 
 public static class LapDistanceNormalizer
@@ -32,6 +41,24 @@ public static class LapDistanceNormalizer
     public const float MinCoverage = 0.97f;
     /// <summary>Speed-integrated length within this fraction of the known length is rescaled onto it.</summary>
     public const float RescaleTolerance = 0.04f;
+    /// <summary>Samples spanning less than this fraction of the sim's own lap time aren't the whole lap.</summary>
+    public const float MinTimeCoverage = 0.95f;
+
+    /// <summary>
+    /// What distance alone can't tell: a lap the car never finished, and one whose samples are only a piece of the
+    /// time the sim gave it. The second also holds when the track length, and so the coverage, is unknown.
+    /// </summary>
+    public static NormalizedLap CheckAgainstTiming(NormalizedLap lap, LapCompleteInfo? complete, bool isUnfinished)
+    {
+        if (lap.Ticks.Count < 2) return lap;
+        if (complete is not { LapTimeMs: > 0 })
+            return isUnfinished ? lap.AsPartial("the recording stopped before the line", isUnfinished: true) : lap;
+
+        var recordedMs = lap.Ticks[^1].T - lap.Ticks[0].T;
+        return recordedMs < MinTimeCoverage * complete.LapTimeMs
+            ? lap.AsPartial($"{recordedMs / 1000f:F0} s recorded of a {complete.LapTimeMs / 1000f:F0} s lap", isUnfinished: false)
+            : lap;
+    }
 
     /// <summary>
     /// Builds the distance axis for one lap's ticks.
