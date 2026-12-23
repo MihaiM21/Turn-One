@@ -32,4 +32,12 @@
         <ProjectReference Include="..\Application\Application.csproj" />
     </ItemGroup>
 
+    <!-- Backups made by a local run; their .json records would otherwise be published with the app. -->
+    <ItemGroup>
+        <Compile Remove="backups\**" />
+        <Content Remove="backups\**" />
+        <EmbeddedResource Remove="backups\**" />
+        <None Remove="backups\**" />
+    </ItemGroup>
+
 </Project>

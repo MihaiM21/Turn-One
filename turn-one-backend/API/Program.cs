@@ -369,6 +369,9 @@ builder.Services.AddHostedService<API.Services.LapReprocessWorker>();
 builder.Services.AddScoped<ITelemetryUsageService, TelemetryUsageService>();
 builder.Services.AddHostedService<TelemetryLogRetentionBackgroundService>();
 
+// Backups of every database, made from the admin panel (docs/BACKUPS.md).
+builder.Services.AddBackups(builder.Configuration, builder.Environment);
+
 var app = builder.Build();
 
 // Start F1 live timing service

@@ -25,10 +25,14 @@ services:
       - InfluxDB__Token=${INFLUXDB_TOKEN}
       - InfluxDB__Org=${INFLUXDB_ORG:-TurnOne}
       - InfluxDB__Bucket=${INFLUXDB_BUCKET:-telemetry}
+      # How many backups stay on the server (docs/BACKUPS.md).
+      - Backup__Keep=${BACKUP_KEEP:-5}
     volumes:
       # Pre-existing gap: admin media uploads (ImageController) had no volume and
       # were destroyed on every redeploy.
       - api-uploads:/app/wwwroot/uploads
+      # Backups made from the admin panel. They hold every account: keep this volume private.
+      - api-backups:/app/backups
     depends_on:
       influxdb:
         condition: service_healthy
@@ -113,6 +117,7 @@ volumes:
   influxdb-data:
   influxdb-config:
   api-uploads:
+  api-backups:
   client-cache:
 
 networks:
