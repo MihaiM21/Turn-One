@@ -29,7 +29,6 @@ public interface ITelemetrySessionService
     Task<List<TelemetrySessionDto>> GetPublicSessionsAsync();
     Task<TelemetrySessionDto?> GetSessionDetailAsync(Guid sessionId, Guid requestingUserId);
     Task UpdateVisibilityAsync(Guid sessionId, Guid userId, TelemetryVisibility visibility);
-    Task DeleteSessionAsync(Guid sessionId, Guid userId);
 
     /// <summary>Drivers by distance, named the way each of them chose; the ones who chose "hidden" are left out.</summary>
     Task<List<DriverTotalsDto>> GetDriverTotalsAsync(int limit = 50);

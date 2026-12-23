@@ -28,6 +28,9 @@ public interface ITelemetryTickRepository
     /// <summary>False when the archive doesn't answer within <paramref name="timeout"/>.</summary>
     Task<bool> PingAsync(TimeSpan timeout);
 
+    /// <summary>Deletes every tick of a session. Throws when the archive doesn't answer.</summary>
+    Task DeleteSessionAsync(Guid sessionId);
+
     /// <summary>
     /// Un-aggregated raw rows for backfill: every field pivoted onto its own timestamp, no
     /// <c>aggregateWindow</c>. Used to rebuild processed lap telemetry from the archive, so it throws

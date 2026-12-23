@@ -1,3 +1,4 @@
+using Infrastructure.Services;
 using Domain.Telemetry;
 using Application.DTOs;
 using Application.Interfaces;
@@ -380,12 +381,20 @@ public class TelemetryController : ControllerBase
     }
 
     [HttpDelete("sessions/{id}")]
-    public async Task<IActionResult> DeleteSession(Guid id)
+    public async Task<IActionResult> DeleteSession(Guid id, [FromServices] TelemetryEraser eraser, [FromServices] ILogger<TelemetryController> logger)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId)) return Unauthorized();
 
-        await _sessionService.DeleteSessionAsync(id, userId);
+        try
+        {
+            await eraser.EraseSessionAsync(id, userId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not delete session {SessionId}", id);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "The recording can't be reached right now, so nothing was deleted. Try again in a minute." });
+        }
         return NoContent();
     }
 }

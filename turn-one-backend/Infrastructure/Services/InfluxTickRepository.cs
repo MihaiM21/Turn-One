@@ -1,6 +1,7 @@
 using Application.Interfaces;
 using Domain.Enums;
 using Domain.Telemetry;
+using InfluxDB.Client.Core.Exceptions;
 using InfluxDB.Client.Core.Flux.Domain;
 using System.Text.Json;
 using InfluxDB.Client;
@@ -264,6 +265,22 @@ public class InfluxTickRepository : ITelemetryTickRepository, IDisposable
         {
             _logger.LogError(ex, "Failed to query InfluxDB for lap bounds");
             return (null, null);
+        }
+    }
+
+    public async Task DeleteSessionAsync(Guid sessionId)
+    {
+        var api = _client.GetDeleteApi();
+        foreach (var bucket in new[] { _bucket }.Concat(_legacyBuckets))
+        {
+            try
+            {
+                await api.Delete(DateTime.UnixEpoch, DateTime.UtcNow.AddDays(1), $"sessionId=\"{sessionId}\"", bucket, _org);
+            }
+            catch (NotFoundException) when (bucket != _bucket)
+            {
+                // The buckets from before 2.0 aren't on every server.
+            }
         }
     }
 
