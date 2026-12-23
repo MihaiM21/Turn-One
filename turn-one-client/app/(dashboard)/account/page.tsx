@@ -37,11 +37,14 @@ import { PageHeader } from '@/components/dashboard/page-header';
 import { ExploreMoreLinks } from '@/components/dashboard/explore-more-links';
 import {
   fetchUserProfile,
+  isNewEmail,
+  serverSentence,
   updateUserProfile,
   fetchTokenStatus,
   changeUserPassword,
 } from '@/lib/userService';
 import { UserProfile, TokenStatus, PasswordChangeRequest } from '@/types/user-types';
+import { useIsAdmin } from '@/hooks/use-is-admin';
 import { toast } from 'sonner';
 import { planCopy, tokensLine } from '@/lib/plans';
 import { notifyBalanceChanged, useBalanceRefresh } from '@/lib/balance-events';
@@ -99,6 +102,10 @@ export default function AccountPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [profileData, setProfileData] = useState<UserProfile>(emptyProfile);
+  const [savedEmail, setSavedEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const isAdmin = useIsAdmin();
+  const hasNewEmail = isNewEmail(savedEmail, profileData.email);
   const [tokenStatus, setTokenStatus] = useState<TokenStatus | null>(null);
 
   const [passwordData, setPasswordData] = useState<PasswordChangeRequest>({
@@ -118,6 +125,7 @@ export default function AccountPage() {
       const token = localStorage.getItem('token') || '';
       const profileResponse = await fetchUserProfile(token);
       setProfileData(profileResponse);
+      setSavedEmail(profileResponse.email);
       try {
         const tokenResponse = await fetchTokenStatus(token);
         setTokenStatus(tokenResponse);
@@ -142,17 +150,14 @@ export default function AccountPage() {
     try {
       setIsSaving(true);
       const token = localStorage.getItem('token') || '';
-      const response = await updateUserProfile(token, profileData);
-      if (response.success) {
-        toast.success('Profile updated successfully');
-        setProfileData(response.data);
-      } else {
-        toast.error(response.message || 'Failed to update profile');
-      }
+      const { username, email, avatarUrl } = profileData;
+      await updateUserProfile(token, { username, email, avatarUrl, ...(hasNewEmail ? { currentPassword: emailPassword } : {}) });
+      toast.success('Profile updated successfully');
+      setSavedEmail(email.trim() || savedEmail);
     } catch (error) {
-      console.error('Error updating profile:', error);
-      toast.error('Failed to update profile');
+      toast.error(serverSentence(error, 'Failed to update profile'));
     } finally {
+      setEmailPassword('');
       setIsSaving(false);
     }
   };
@@ -367,9 +372,24 @@ export default function AccountPage() {
                       type="email"
                       value={profileData.email}
                       onChange={(e) => setProfileData((prev) => ({ ...prev, email: e.target.value }))}
+                      disabled={isAdmin}
                       className="rounded-sm border-border bg-secondary/60"
                     />
+                    {isAdmin ? <p className="text-xs text-muted-foreground">An admin&apos;s email address can&apos;t be changed here.</p> : null}
                   </Field>
+                  {hasNewEmail ? (
+                    <Field label="Your password">
+                      <Input
+                        type="password"
+                        autoComplete="current-password"
+                        aria-label="Your password"
+                        value={emailPassword}
+                        onChange={(e) => setEmailPassword(e.target.value)}
+                        className="rounded-sm border-border bg-secondary/60"
+                      />
+                      <p className="text-xs text-muted-foreground">Needed to change your email address.</p>
+                    </Field>
+                  ) : null}
                   <Field label="Current plan">
                     <div className="relative">
                       <Input
@@ -395,7 +415,7 @@ export default function AccountPage() {
                 <div className="flex justify-end border-t border-border/60 pt-4">
                   <Button
                     onClick={handleSaveProfile}
-                    disabled={isSaving}
+                    disabled={isSaving || (hasNewEmail && !emailPassword)}
                     size="sm"
                     className="rounded-sm bg-primary text-xs font-semibold uppercase tracking-wider text-white hover:bg-primary/90"
                   >
