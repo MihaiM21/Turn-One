@@ -109,8 +109,23 @@ export const setUnauthorizedHandler = (handler: UnauthorizedHandler | null) => {
 };
 
 let notifying = false;
+let holders = 0;
+
+/**
+ * Leaves a 401 without consequences until the returned function is called: after a restore every token is
+ * old, and the admin should still get to read how it ended.
+ */
+export const holdUnauthorized = () => {
+  holders++;
+  let isHeld = true;
+  return () => {
+    if (isHeld) holders--;
+    isHeld = false;
+  };
+};
 
 export const notifyUnauthorized = () => {
+  if (holders > 0) return;
   removeAuthToken();
   // Guard against re-entry: the handler may itself trigger requests that 401.
   if (notifying) return;

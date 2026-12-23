@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { contentsOf, formatBytes, leftOutLine, type Backup, type BackupPart } from "@/lib/admin/backups";
 
 const part = (id: BackupPart["id"], state: BackupPart["state"], problem: string | null = null): BackupPart => ({ id, state, sizeBytes: null, problem });
-const backup = (parts: BackupPart[], isComplete = true): Backup => ({ id: "b", state: "ready", isComplete, createdAt: "", finishedAt: null, createdBy: "admin", sizeBytes: 1, sha256: null, problem: null, parts });
+const backup = (parts: BackupPart[], isComplete = true): Backup => ({ id: "b", origin: "made", originDetail: null, turnOneVersion: null, dataFrom: null, restore: { isPossible: true, problem: null }, state: "ready", isComplete, createdAt: "", finishedAt: null, createdBy: "admin", sizeBytes: 1, sha256: null, problem: null, parts });
 
 describe("what a backup holds", () => {
   it("is everything when all three are in it", () => {

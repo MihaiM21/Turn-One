@@ -1,5 +1,6 @@
 using API.Hubs;
 using Application.Interfaces;
+using Infrastructure.Services.Restore;
 using Microsoft.AspNetCore.SignalR;
 using System.Threading.Channels;
 
@@ -22,19 +23,22 @@ public class LapProcessingWorker : BackgroundService
     private readonly TelemetryIngestionService _ingestionService;
     private readonly IHubContext<SimTelemetryHub> _hubContext;
     private readonly ILogger<LapProcessingWorker> _logger;
+    private readonly MaintenanceGate _gate;
 
     public LapProcessingWorker(
         Channel<LapJob> channel,
         IServiceScopeFactory scopeFactory,
         TelemetryIngestionService ingestionService,
         IHubContext<SimTelemetryHub> hubContext,
-        ILogger<LapProcessingWorker> logger)
+        ILogger<LapProcessingWorker> logger,
+        MaintenanceGate gate)
     {
         _channel = channel;
         _scopeFactory = scopeFactory;
         _ingestionService = ingestionService;
         _hubContext = hubContext;
         _logger = logger;
+        _gate = gate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -55,6 +59,14 @@ public class LapProcessingWorker : BackgroundService
 
             try
             {
+                var generation = _gate.Generation;
+                using var work = await _gate.EnterWorkAsync(stoppingToken);
+                if (generation != _gate.Generation)
+                {
+                    // A restore replaced the data: the lap's session is gone.
+                    job.Completion?.TrySetCanceled();
+                    continue;
+                }
                 await ProcessJobAsync(job, stoppingToken);
             }
             catch (Exception ex)

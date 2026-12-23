@@ -111,7 +111,7 @@ public sealed class LapWorld
         else
             enqueue(new Capture(service, id => jobId = id));
 
-        var worker = new LapReprocessWorker(channel, store, Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<LapReprocessWorker>.Instance);
+        var worker = new LapReprocessWorker(channel, store, Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<LapReprocessWorker>.Instance, new global::Infrastructure.Services.Restore.MaintenanceGate());
         await worker.StartAsync(CancellationToken.None);
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (store.Get(jobId)!.State is not ("Completed" or "Failed") && DateTime.UtcNow < deadline) await Task.Delay(20);

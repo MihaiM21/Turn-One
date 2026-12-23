@@ -48,7 +48,7 @@ public class TelemetryWebSocketMiddleware
                     return;
                 }
 
-                var principal = ValidateToken(token);
+                var principal = ValidateToken(token, context.RequestServices.GetRequiredService<Infrastructure.Services.Restore.RestoreStore>());
                 if (principal == null)
                 {
                     await CloseUnauthorizedAsync(webSocket);
@@ -107,13 +107,13 @@ public class TelemetryWebSocketMiddleware
         }
     }
 
-    private ClaimsPrincipal? ValidateToken(string token)
+    private ClaimsPrincipal? ValidateToken(string token, Infrastructure.Services.Restore.RestoreStore restores)
     {
         try
         {
             var tokenHandler = new JwtSecurityTokenHandler();
             var key = Encoding.ASCII.GetBytes(_configuration["JWT:Key"]!);
-            return tokenHandler.ValidateToken(token, new TokenValidationParameters
+            var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(key),
@@ -123,6 +123,7 @@ public class TelemetryWebSocketMiddleware
                 ValidAudience = _configuration["JWT:Audience"],
                 ClockSkew = TimeSpan.Zero
             }, out SecurityToken validatedToken);
+            return restores.IsTokenTooOld(validatedToken.ValidFrom) ? null : principal;
         }
         catch
         {

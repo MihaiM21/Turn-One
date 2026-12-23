@@ -7,6 +7,7 @@
  */
 
 import { notifyUnauthorized } from "@/lib/auth-utils";
+import { noticeAnswer } from "@/lib/maintenance";
 import type {
     CornerCompareDto,
     LapCornerDto,
@@ -68,6 +69,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         let message = `${res.status} ${res.statusText}`;
         try {
             const body = await res.json();
+            noticeAnswer(res.status, body);
             if (body?.message) message = body.message;
             else if (typeof body === "string") message = body;
         } catch {
@@ -76,6 +78,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         throw new SimApiError(res.status, message);
     }
 
+    noticeAnswer(res.status);
     if (res.status === 204) return undefined as T;
 
     try {

@@ -1,4 +1,5 @@
 using Application.Interfaces;
+using Infrastructure.Services.Restore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -14,6 +15,7 @@ public class TokenRefillBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<TokenRefillBackgroundService> _logger;
+    private readonly MaintenanceGate _gate;
     private readonly TimeSpan _checkInterval = TimeSpan.FromHours(1);
 
     /// <summary>
@@ -23,10 +25,12 @@ public class TokenRefillBackgroundService : BackgroundService
 
     public TokenRefillBackgroundService(
         IServiceProvider serviceProvider,
-        ILogger<TokenRefillBackgroundService> logger)
+        ILogger<TokenRefillBackgroundService> logger,
+        MaintenanceGate gate)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
+        _gate = gate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -40,6 +44,7 @@ public class TokenRefillBackgroundService : BackgroundService
         {
             try
             {
+                using var work = await _gate.EnterWorkAsync(stoppingToken);
                 await ProcessTokenRefillsAsync(stoppingToken);
             }
             catch (Exception ex)
@@ -49,6 +54,7 @@ public class TokenRefillBackgroundService : BackgroundService
 
             try
             {
+                using var work = await _gate.EnterWorkAsync(stoppingToken);
                 await ProcessPlanRenewalsAsync(stoppingToken);
             }
             catch (Exception ex)

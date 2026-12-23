@@ -21,6 +21,7 @@ import {
   removeAuthToken,
   setUnauthorizedHandler,
 } from '@/lib/auth-utils';
+import { ClosedError } from '@/lib/maintenance';
 import type { AuthResponse } from '@/types/auth-types';
 
 interface AuthContextType {
@@ -49,6 +50,8 @@ const AuthContext = createContext<AuthContextType | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
+  /** Times the server said it is closed; each one is asked again a little later. */
+  const [asks, setAsks] = useState(0);
   const router = useRouter();
 
   const logout = useCallback(() => {
@@ -74,18 +77,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     try {
       setUser(await getCurrentUser());
-    } catch {
+    } catch (error) {
+      // Closed for a moment isn't signed out: keep the session and ask again.
+      if (error instanceof ClosedError) return setAsks((n) => n + 1);
       // Token is stale or the request failed; drop it and stay logged out.
       removeAuthToken();
       setUser(null);
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     loadUser();
   }, [loadUser]);
+
+  useEffect(() => {
+    if (!asks) return;
+    const timer = setTimeout(loadUser, 15_000);
+    return () => clearTimeout(timer);
+  }, [asks, loadUser]);
 
   const login = useCallback(async (email: string, password: string) => {
     const response = await loginRequest({ email, password });

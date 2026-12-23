@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Application.DTOs;
 using Application.Interfaces;
+using Infrastructure.Services.Restore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -13,7 +14,7 @@ namespace Infrastructure.Services.Backups;
 public enum BackupDeleteResult { Deleted, NotFound, Running }
 
 /// <summary>Makes, lists and removes backups, one at a time.</summary>
-public sealed class BackupService
+public sealed partial class BackupService : IBackupsForRestore
 {
     private const string Interrupted = "The server restarted while this was being made.";
     private static readonly TimeSpan ToolCacheTime = TimeSpan.FromMinutes(1);
@@ -29,6 +30,11 @@ public sealed class BackupService
     private readonly IToolRunner _tools;
     private readonly IPostgresSource _postgres;
     private readonly IInfluxHealth _influx;
+    private readonly IPostgresSources _postgresSources;
+    private readonly IInfluxSources _influxSources;
+    private readonly PostgresTools _pgTools;
+    private readonly DumpCheck _dumpCheck;
+    private readonly BackupUploads _uploads;
     private readonly IVersionService _version;
     private readonly TimeProvider _time;
     private readonly ILogger<BackupService> _logger;
@@ -36,7 +42,9 @@ public sealed class BackupService
     private readonly Channel<string> _queue = Channel.CreateUnbounded<string>();
     private readonly Dictionary<string, (DateTimeOffset At, string? Output)> _toolAnswers = new();
     private readonly object _gate = new();
+    /// <summary>The backup being made or checked, or the reservation. Only one of them at a time.</summary>
     private string? _running;
+    private const string Reserved = "reserved";
 
     public BackupService(
         BackupOptions options,
@@ -44,6 +52,11 @@ public sealed class BackupService
         IToolRunner tools,
         IPostgresSource postgres,
         IInfluxHealth influx,
+        IPostgresSources postgresSources,
+        IInfluxSources influxSources,
+        PostgresTools pgTools,
+        DumpCheck dumpCheck,
+        BackupUploads uploads,
         IVersionService version,
         TimeProvider time,
         ILogger<BackupService> logger)
@@ -53,6 +66,11 @@ public sealed class BackupService
         _tools = tools;
         _postgres = postgres;
         _influx = influx;
+        _postgresSources = postgresSources;
+        _influxSources = influxSources;
+        _pgTools = pgTools;
+        _dumpCheck = dumpCheck;
+        _uploads = uploads;
         _version = version;
         _time = time;
         _logger = logger;
@@ -64,9 +82,18 @@ public sealed class BackupService
     private int Keep => Math.Max(1, _options.Keep);
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
+    public bool IsBusy
+    {
+        get { lock (_gate) return _running != null; }
+    }
+
+    private Origin Local => new(_options.ConnectionString, _options.InfluxUrl, _options.InfluxToken,
+        _postgres, _influx, BackupText.Secrets(_options).ToList(), Detail: null);
+
     public async Task<BackupOverviewDto> GetOverviewAsync(CancellationToken ct)
     {
-        var probes = await Task.WhenAll(BackupPartIds.All.Select(id => ProbeAsync(id, OverviewTimeout, useCache: true, ct)));
+        _uploads.Sweep();
+        var probes = await Task.WhenAll(BackupPartIds.All.Select(id => ProbeAsync(Local, id, OverviewTimeout, useCache: true, ct)));
         return new BackupOverviewDto
         {
             Sources = probes.Select(p => p.Source).ToList(),
@@ -82,25 +109,34 @@ public sealed class BackupService
     /// A sentence when there clearly isn't room for a backup of these parts, else null. A rough estimate:
     /// InfluxDB is written to a folder and then into the zip, and its size is only known from the last backup.
     /// </summary>
-    public async Task<string?> WhyNoRoomAsync(IReadOnlyCollection<string> parts, CancellationToken ct)
-    {
-        lock (_gate)
-            if (_running != null) return null; // the one being made is using the space; TryStart says so
-        if (_options.FreeSpace(_store.Root) is not { } free) return null;
+    public async Task<string?> WhyNoRoomAsync(IReadOnlyCollection<string> parts, CancellationToken ct) =>
+        IsBusy ? null /* the one being made is using the space; TryStart says so */ : await EstimateRoomAsync(parts, ct);
 
-        var needed = SpareBytes;
+    private async Task<string?> EstimateRoomAsync(IReadOnlyCollection<string> parts, CancellationToken ct)
+    {
+        if (_options.FreeSpace(_store.Root) is null) return null;
+
+        long needed = 0;
         if (parts.Contains(BackupPartIds.Influx))
             needed += 2 * (_store.List()
+                .Where(b => b.Origin is BackupOrigins.Made or BackupOrigins.BeforeRestore)
                 .Select(b => b.Parts.FirstOrDefault(p => p.Id == BackupPartIds.Influx && p.State == BackupStates.Done)?.SizeBytes)
                 .FirstOrDefault(size => size != null) ?? 0);
         if (parts.Contains(BackupPartIds.Postgres))
-            needed += (await ProbeAsync(BackupPartIds.Postgres, OverviewTimeout, useCache: true, ct)).Source.SizeBytes ?? 0;
+            needed += (await ProbeAsync(Local, BackupPartIds.Postgres, OverviewTimeout, useCache: true, ct)).Source.SizeBytes ?? 0;
         if (parts.Contains(BackupPartIds.Uploads))
-            needed += (await ProbeAsync(BackupPartIds.Uploads, OverviewTimeout, useCache: true, ct)).Source.SizeBytes ?? 0;
+            needed += (await ProbeAsync(Local, BackupPartIds.Uploads, OverviewTimeout, useCache: true, ct)).Source.SizeBytes ?? 0;
 
+        return NoRoomFor(needed, "A backup");
+    }
+
+    private string? NoRoomFor(long bytes, string what)
+    {
+        if (_options.FreeSpace(_store.Root) is not { } free) return null;
+        var needed = bytes + SpareBytes;
         return free >= needed
             ? null
-            : $"A backup needs about {Size(needed, Math.Ceiling)} and the server has {Size(free, Math.Floor)} free.";
+            : $"{what} needs about {Size(needed, Math.Ceiling)} and the server has {Size(free, Math.Floor)} free.";
     }
 
     private static string Size(long bytes, Func<double, double> round)
@@ -109,38 +145,60 @@ public sealed class BackupService
         return FormattableString.Invariant($"{round(bytes * 10.0 / unit) / 10:0.#} {name}");
     }
 
-    /// <summary>Queues a backup of the given parts. Null when one is already being made.</summary>
+    /// <summary>Queues a backup of the given parts. Null when something else is running.</summary>
     public BackupDto? TryStart(IReadOnlyCollection<string> parts, string createdBy)
     {
         lock (_gate)
         {
             if (_running != null) return null;
-
-            _store.EnsureRoot();
-            var now = Now;
-            var backup = new BackupDto
-            {
-                Id = BackupStore.NewId(now),
-                State = BackupStates.Running,
-                CreatedAt = now,
-                CreatedBy = createdBy,
-                Parts = BackupPartIds.All
-                    .Select(id => new BackupPartDto { Id = id, State = parts.Contains(id) ? BackupStates.Waiting : BackupStates.Skipped })
-                    .ToList(),
-            };
-            _store.Save(backup);
+            var backup = NewRecord(parts, createdBy, BackupOrigins.Made);
             _running = backup.Id;
             _queue.Writer.TryWrite(backup.Id);
             return backup;
         }
     }
 
+    private BackupDto NewRecord(IReadOnlyCollection<string> parts, string createdBy, string origin, string? originDetail = null)
+    {
+        _store.EnsureRoot();
+        var now = Now;
+        var backup = new BackupDto
+        {
+            Id = BackupStore.NewId(now),
+            State = BackupStates.Running,
+            CreatedAt = now,
+            CreatedBy = createdBy,
+            Origin = origin,
+            OriginDetail = originDetail,
+            Parts = BackupPartIds.All
+                .Select(id => new BackupPartDto { Id = id, State = parts.Contains(id) ? BackupStates.Waiting : BackupStates.Skipped })
+                .ToList(),
+        };
+        _store.Save(backup);
+        return backup;
+    }
+
+    /// <summary>Does the queued work for one backup: makes it, copies it, or checks the file sent for it.</summary>
     public async Task RunAsync(string id, CancellationToken ct)
     {
         var backup = _store.Find(id);
+        Origin? origin;
+        lock (_gate)
+            if (!_copies.Remove(id, out origin)) origin = null;
+
         try
         {
-            if (backup is { State: BackupStates.Running }) await MakeAsync(backup, ct);
+            if (backup is { State: BackupStates.Checking }) await CheckUploadAsync(backup, ct);
+            else if (backup is { State: BackupStates.Running })
+            {
+                // Without its connection details a copy must not fall back to this server's own.
+                if (backup.Origin == BackupOrigins.Copied && origin == null)
+                {
+                    Fail(backup, Interrupted);
+                    _store.Save(backup);
+                }
+                else await MakeAsync(backup, origin ?? Local, ct);
+            }
         }
         finally
         {
@@ -148,10 +206,57 @@ public sealed class BackupService
                 if (_running == id) _running = null;
         }
 
-        try { Prune(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        PruneQuietly();
+    }
+
+    // ---- for restoring ----
+
+    public IDisposable? TryReserve()
+    {
+        lock (_gate)
         {
-            _logger.LogWarning(ex, "Old backups could not be removed");
+            if (_running != null) return null;
+            _running = Reserved;
+            return new Reservation(this);
+        }
+    }
+
+    public async Task<BackupDto> MakeSafetyBackupAsync(IReadOnlyCollection<string> parts, string createdBy, CancellationToken ct)
+    {
+        lock (_gate)
+            if (_running != Reserved) throw new InvalidOperationException("The backups have to be reserved first.");
+
+        if (await EstimateRoomAsync(parts, ct) is { } noRoom) throw new InvalidOperationException(noRoom);
+
+        // Not pruned here: that could remove the backup about to be restored. Letting go of the reservation does it.
+        var backup = NewRecord(parts, createdBy, BackupOrigins.BeforeRestore);
+        await MakeAsync(backup, Local, ct);
+        ct.ThrowIfCancellationRequested();
+
+        var made = _store.Find(backup.Id) ?? backup;
+        var failed = made.Parts.Where(p => parts.Contains(p.Id) && p.State != BackupStates.Done).ToList();
+        if (made.State != BackupStates.Ready || failed.Count > 0)
+            throw new InvalidOperationException("What is here now could not be backed up. "
+                + (failed.FirstOrDefault(p => p.Problem != null)?.Problem ?? made.Problem));
+        return made;
+    }
+
+    public void DiscardSafetyBackup(string id)
+    {
+        if (_store.Find(id) is { Origin: BackupOrigins.BeforeRestore }) _store.Delete(id);
+    }
+
+    private sealed class Reservation : IDisposable
+    {
+        private BackupService? _service;
+
+        public Reservation(BackupService service) => _service = service;
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _service, null) is not { } service) return;
+            lock (service._gate) service._running = null;
+            service.PruneQuietly();
         }
     }
 
@@ -161,7 +266,8 @@ public sealed class BackupService
         {
             var backup = _store.Find(id);
             if (backup == null) return BackupDeleteResult.NotFound;
-            if (_running == id || backup.State == BackupStates.Running) return BackupDeleteResult.Running;
+            if (_running == id || _running == Reserved || backup.State is BackupStates.Running or BackupStates.Checking)
+                return BackupDeleteResult.Running;
             _store.Delete(id);
             return BackupDeleteResult.Deleted;
         }
@@ -188,7 +294,7 @@ public sealed class BackupService
     public void RecoverInterrupted()
     {
         _store.EnsureRoot();
-        foreach (var backup in _store.List().Where(b => b.State == BackupStates.Running))
+        foreach (var backup in _store.List().Where(b => b.State is BackupStates.Running or BackupStates.Checking))
         {
             _store.RemoveLeftovers(backup.Id);
             File.Delete(_store.ZipPath(backup.Id));
@@ -202,12 +308,14 @@ public sealed class BackupService
 
     // ---- making one ----
 
-    private async Task MakeAsync(BackupDto backup, CancellationToken ct)
+    private async Task MakeAsync(BackupDto backup, Origin origin, CancellationToken ct)
     {
         var partial = _store.PartialPath(backup.Id);
         try
         {
-            var manifest = new Manifest { Id = backup.Id, CreatedAt = backup.CreatedAt, TurnOneVersion = await TurnOneVersionAsync() };
+            // A copy doesn't know which Turn One its database belongs to.
+            if (backup.Origin != BackupOrigins.Copied) backup.TurnOneVersion = await TurnOneVersionAsync();
+            var manifest = new Manifest { Id = backup.Id, CreatedAt = backup.CreatedAt, TurnOneVersion = backup.TurnOneVersion };
 
             await using (var file = new FileStream(partial, FileMode.Create, FileAccess.Write))
             {
@@ -222,17 +330,17 @@ public sealed class BackupService
                         limit.CancelAfter(_options.PartTimeout);
                         try
                         {
-                            await WritePartAsync(backup.Id, part, archive, manifest, limit.Token);
+                            await WritePartAsync(origin, backup.Id, part, archive, manifest, limit.Token);
                             part.State = BackupStates.Done;
                         }
                         catch (Exception ex) when (ex is not BackupWriteException && !ct.IsCancellationRequested)
                         {
                             part.State = BackupStates.Failed;
                             part.SizeBytes = null;
-                            part.Problem = limit.IsCancellationRequested ? TookTooLong(part.Id) : Explain(part.Id, ex);
+                            part.Problem = limit.IsCancellationRequested ? TookTooLong(part.Id) : Explain(origin, part.Id, ex);
                             manifest.Missing.Add(new MissingItem(part.Id, part.Problem));
                             _logger.LogError("Backup {BackupId}: {Part} failed. {Error}",
-                                backup.Id, part.Id, BackupText.Redact(ex is PartFailedException p ? p.Detail : ex.ToString(), _options));
+                                backup.Id, part.Id, BackupText.Redact(ex is PartFailedException p ? p.Detail : ex.ToString(), origin.Secrets));
 
                             // A zip entry can't be taken back. PostgreSQL goes first, so start the file over.
                             if (part.Id == BackupPartIds.Postgres)
@@ -270,6 +378,8 @@ public sealed class BackupService
                 }
                 File.Move(partial, _store.ZipPath(backup.Id));
 
+                if (backup.Origin == BackupOrigins.Copied) backup.Restore = await CheckCopyAsync(backup, ct);
+
                 var missing = backup.Parts.Where(p => p.State == BackupStates.Failed).Select(p => p.Id).ToList();
                 backup.State = BackupStates.Ready;
                 backup.IsComplete = missing.Count == 0;
@@ -285,7 +395,7 @@ public sealed class BackupService
             var reason = ct.IsCancellationRequested ? "The server stopped while this was being made."
                 : ex is BackupWriteException ? "The backup file could not be written. The disk may be full."
                 : "The backup could not be made. The server log says why.";
-            _logger.LogError("Backup {BackupId} failed. {Error}", backup.Id, BackupText.Redact(ex.ToString(), _options));
+            _logger.LogError("Backup {BackupId} failed. {Error}", backup.Id, BackupText.Redact(ex.ToString(), origin.Secrets));
             try
             {
                 _store.RemoveLeftovers(backup.Id);
@@ -316,18 +426,18 @@ public sealed class BackupService
         }
     }
 
-    private async Task WritePartAsync(string id, BackupPartDto part, BackupArchive archive, Manifest manifest, CancellationToken ct)
+    private async Task WritePartAsync(Origin origin, string id, BackupPartDto part, BackupArchive archive, Manifest manifest, CancellationToken ct)
     {
-        var probe = await ProbeAsync(part.Id, RunProbeTimeout, useCache: false, ct);
+        var probe = await ProbeAsync(origin, part.Id, RunProbeTimeout, useCache: false, ct);
         if (!probe.Source.IsAvailable) throw new PartFailedException(probe.Source.Problem!, probe.Detail ?? probe.Source.Problem!);
 
         switch (part.Id)
         {
             case BackupPartIds.Postgres:
-                await WritePostgresAsync(part, probe, archive, manifest, ct);
+                await WritePostgresAsync(origin, part, probe, archive, manifest, ct);
                 break;
             case BackupPartIds.Influx:
-                await WriteInfluxAsync(id, part, probe, archive, manifest, ct);
+                await WriteInfluxAsync(origin, id, part, probe, archive, manifest, ct);
                 break;
             default:
                 await WriteUploadsAsync(part, archive, manifest, ct);
@@ -335,14 +445,16 @@ public sealed class BackupService
         }
     }
 
-    private async Task WritePostgresAsync(BackupPartDto part, Probe probe, BackupArchive archive, Manifest manifest, CancellationToken ct)
+    private async Task WritePostgresAsync(Origin origin, BackupPartDto part, Probe probe, BackupArchive archive, Manifest manifest, CancellationToken ct)
     {
-        await using var snapshot = await _postgres.OpenSnapshotAsync(ct);
-        var connection = new NpgsqlConnectionStringBuilder(_options.ConnectionString);
+        await using var snapshot = await origin.Postgres.OpenSnapshotAsync(ct);
+        var connection = new NpgsqlConnectionStringBuilder(origin.ConnectionString);
 
         var arguments = new List<string>
         {
             "--format=custom", "--no-owner", "--no-privileges", "--no-password",
+            // Old data a restore hasn't removed yet is no part of Turn One.
+            $"--exclude-schema={NpgsqlRestoreDatabase.SchemaPrefix}*", $"--exclude-schema={NpgsqlRestoreDatabase.FinishedPrefix}*",
             $"--snapshot={snapshot.SnapshotId}",
             $"--host={connection.Host}",
             $"--port={connection.Port}",
@@ -368,24 +480,24 @@ public sealed class BackupService
 
         part.SizeBytes = await archive.AddAsync("postgres.dump", async target =>
         {
-            var result = await _tools.RunAsync(new ToolCall(_options.PgDumpPath, arguments, environment), target, ct);
-            if (result.ExitCode != 0) throw ToolFailed("pg_dump", result);
+            var result = await _tools.RunAsync(new ToolCall(probe.ToolPath!, arguments, environment), target, ct);
+            if (result.ExitCode != 0) throw ToolFailed("pg_dump", result, origin);
         });
 
         manifest.Postgres = new PostgresManifest(probe.ServerVersion, probe.ToolVersion, snapshot.Rows);
     }
 
-    private async Task WriteInfluxAsync(string id, BackupPartDto part, Probe probe, BackupArchive archive, Manifest manifest, CancellationToken ct)
+    private async Task WriteInfluxAsync(Origin origin, string id, BackupPartDto part, Probe probe, BackupArchive archive, Manifest manifest, CancellationToken ct)
     {
         var temp = _store.TempPath(id);
         try
         {
             Directory.CreateDirectory(temp);
             var call = new ToolCall(_options.InfluxPath,
-                new[] { "backup", temp, "--host", _options.InfluxUrl },
-                new Dictionary<string, string> { ["INFLUX_TOKEN"] = _options.InfluxToken });
+                new[] { "backup", temp, "--host", origin.InfluxUrl },
+                new Dictionary<string, string> { ["INFLUX_TOKEN"] = origin.InfluxToken });
             var result = await _tools.RunAsync(call, null, ct);
-            if (result.ExitCode != 0) throw ToolFailed(InfluxBackup, result);
+            if (result.ExitCode != 0) throw ToolFailed(InfluxBackup, result, origin);
 
             var (files, _, unreadable) = BackupFiles.Walk(temp);
             if (files.Count == 0 || unreadable.Count > 0)
@@ -459,42 +571,74 @@ public sealed class BackupService
         await archive.AddAsync("manifest.json", target => target.WriteAsync(json).AsTask(), Now);
     }
 
+    private void PruneQuietly()
+    {
+        try { Prune(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Old backups could not be removed");
+        }
+    }
+
+    private const int KeptFromElsewhere = 3;
+    private const int KeptBeforeRestore = 2;
+
+    /// <summary>Each kind has its own number, so what is brought in never pushes out what was made here.</summary>
     private void Prune()
     {
-        var finished = _store.List().Where(b => b.State != BackupStates.Running).ToList();
-        var ready = finished.Where(b => b.State == BackupStates.Ready).ToList();
-        var kept = ready.Take(Keep).ToList();
-        // The newest complete one stays, preferably one that holds every part, however many
-        // incomplete ones came after it. The one just made is never the one to make room.
-        var complete = ready.FirstOrDefault(b => b.IsComplete && b.Parts.All(p => p.State == BackupStates.Done))
-            ?? ready.FirstOrDefault(b => b.IsComplete);
-        if (complete != null && !kept.Contains(complete))
+        lock (_gate)
         {
-            if (kept.Count > 1) kept.RemoveAt(kept.Count - 1);
-            kept.Add(complete);
+            // Whoever holds the reservation may be about to read any of them.
+            if (_running == Reserved) return;
+            var finished = _store.List().Where(b => b.State is BackupStates.Ready or BackupStates.Failed).ToList();
+            var made = finished.Where(b => b.Origin == BackupOrigins.Made).ToList();
+            var broughtIn = finished.Where(b => b.Origin is BackupOrigins.Uploaded or BackupOrigins.Copied).ToList();
+            var safety = finished.Where(b => b.Origin == BackupOrigins.BeforeRestore).ToList();
+
+            var ready = made.Where(b => b.State == BackupStates.Ready).ToList();
+            var kept = ready.Take(Keep).ToList();
+            // The newest complete one stays, preferably one that holds every part, however many
+            // incomplete ones came after it. The one just made is never the one to make room.
+            var complete = ready.FirstOrDefault(b => b.IsComplete && b.Parts.All(p => p.State == BackupStates.Done))
+                ?? ready.FirstOrDefault(b => b.IsComplete);
+            if (complete != null && !kept.Contains(complete))
+            {
+                if (kept.Count > 1) kept.RemoveAt(kept.Count - 1);
+                kept.Add(complete);
+            }
+
+            // Failures are counted apart, so a run of them never pushes a good backup out.
+            var old = ready.Except(kept)
+                .Concat(made.Where(b => b.State == BackupStates.Failed).Skip(Keep))
+                .Concat(Beyond(broughtIn, KeptFromElsewhere))
+                .Concat(Beyond(safety, KeptBeforeRestore));
+            foreach (var backup in old.ToList())
+            {
+                _store.Delete(backup.Id);
+                _logger.LogInformation("Backup {BackupId} removed to make room for newer ones", backup.Id);
+            }
         }
-        // Failures are counted apart, so a run of them never pushes a good backup out.
-        var old = ready.Except(kept)
-            .Concat(finished.Where(b => b.State == BackupStates.Failed).Skip(Keep));
-        foreach (var backup in old)
-        {
-            _store.Delete(backup.Id);
-            _logger.LogInformation("Backup {BackupId} removed, only the newest {Keep} are kept", backup.Id, Keep);
-        }
+
+        static IEnumerable<BackupDto> Beyond(List<BackupDto> group, int keep) =>
+            group.Where(b => b.State == BackupStates.Ready).Skip(keep)
+                .Concat(group.Where(b => b.State == BackupStates.Failed).Skip(keep));
     }
 
     // ---- what can be backed up ----
 
-    private sealed record Probe(BackupSourceDto Source, string? ServerVersion = null, string? ToolVersion = null, string? Detail = null);
+    private sealed record Probe(BackupSourceDto Source, string? ServerVersion = null, string? ToolVersion = null, string? Detail = null)
+    {
+        public string? ToolPath { get; init; }
+    }
 
-    private async Task<Probe> ProbeAsync(string id, TimeSpan timeout, bool useCache, CancellationToken ct)
+    private async Task<Probe> ProbeAsync(Origin origin, string id, TimeSpan timeout, bool useCache, CancellationToken ct)
     {
         try
         {
             return id switch
             {
-                BackupPartIds.Postgres => await ProbePostgresAsync(timeout, useCache, ct),
-                BackupPartIds.Influx => await ProbeInfluxAsync(timeout, useCache, ct),
+                BackupPartIds.Postgres => await ProbePostgresAsync(origin, timeout, useCache, ct),
+                BackupPartIds.Influx => await ProbeInfluxAsync(origin, timeout, useCache, ct),
                 _ => ProbeUploads(),
             };
         }
@@ -521,36 +665,37 @@ public sealed class BackupService
     private static Probe Unavailable(string id, string problem, string? serverDetail = null, long? size = null, string? detail = null) =>
         new(new BackupSourceDto { Id = id, IsAvailable = false, Problem = problem, SizeBytes = size, Detail = serverDetail }, Detail: detail);
 
-    private async Task<Probe> ProbePostgresAsync(TimeSpan timeout, bool useCache, CancellationToken ct)
+    private async Task<Probe> ProbePostgresAsync(Origin origin, TimeSpan timeout, bool useCache, CancellationToken ct)
     {
         const string id = BackupPartIds.Postgres;
-        var answer = await AskToolAsync(_options.PgDumpPath, "--version", useCache, ct);
+        var tools = await _pgTools.DumpsAsync(useCache, ct);
         using var limit = Limit(timeout, ct);
-        var facts = await _postgres.GetFactsAsync(limit.Token);
+        var facts = await origin.Postgres.GetFactsAsync(limit.Token);
         var detail = $"{facts.Tables} tables, PostgreSQL {facts.ServerVersion}";
 
-        if (answer == null) return Unavailable(id, "pg_dump isn't installed on the server.", detail, facts.SizeBytes);
-        var tool = Regex.Match(answer, @"[0-9]+\.[0-9]+(\.[0-9]+)?").Value;
-        if (tool.Length == 0)
-            return Unavailable(id, "The version of pg_dump on the server can't be read.", detail, facts.SizeBytes);
-        var major = int.Parse(tool.Split('.')[0]);
-        if (major < facts.ServerMajor)
-            return Unavailable(id, $"pg_dump {major} on the server is older than PostgreSQL {facts.ServerMajor}, so it can't dump it.",
-                detail, facts.SizeBytes);
+        if (tools.For(facts.ServerMajor) is not { } tool)
+            return Unavailable(id, WhyNoDumpTool(tools, facts.ServerMajor), detail, facts.SizeBytes);
 
         return new Probe(new BackupSourceDto { Id = id, IsAvailable = true, SizeBytes = facts.SizeBytes, Detail = detail },
-            facts.ServerVersion, tool);
+            facts.ServerVersion, tool.Version) { ToolPath = tool.Path };
     }
 
-    private async Task<Probe> ProbeInfluxAsync(TimeSpan timeout, bool useCache, CancellationToken ct)
+    private static string WhyNoDumpTool(DumpTools tools, int serverMajor) =>
+        tools.Found.Count > 0
+            ? $"pg_dump {tools.Found.Max(t => t.Major)} on the server is older than PostgreSQL {serverMajor}, so it can't dump it."
+            : tools.Unreadable
+                ? "The version of pg_dump on the server can't be read."
+                : "pg_dump isn't installed on the server.";
+
+    private async Task<Probe> ProbeInfluxAsync(Origin origin, TimeSpan timeout, bool useCache, CancellationToken ct)
     {
         const string id = BackupPartIds.Influx;
         var answer = await AskToolAsync(_options.InfluxPath, "version", useCache, ct);
         if (answer == null) return Unavailable(id, "The influx tool isn't installed on the server.");
-        if (string.IsNullOrWhiteSpace(_options.InfluxToken)) return Unavailable(id, "No InfluxDB token is configured on the server.");
+        if (string.IsNullOrWhiteSpace(origin.InfluxToken)) return Unavailable(id, "No InfluxDB token is configured on the server.");
 
         using var limit = Limit(timeout, ct);
-        var version = await _influx.GetVersionAsync(limit.Token);
+        var version = await origin.Influx.GetVersionAsync(limit.Token);
         // "Influx CLI 2.7.5 (git: ...)", or "Influx CLI dev (...)" from the official image.
         var cli = Regex.Match(answer, @"CLI\s+v?(\S+)");
         return new Probe(new BackupSourceDto { Id = id, IsAvailable = true, Detail = $"InfluxDB {version}".TrimEnd() },
@@ -603,9 +748,9 @@ public sealed class BackupService
         public string Detail { get; }
     }
 
-    private PartFailedException ToolFailed(string name, ToolResult result)
+    private PartFailedException ToolFailed(string name, ToolResult result, Origin origin)
     {
-        var reason = BackupText.Short(result.Error, _options);
+        var reason = BackupText.Short(result.Error, origin.Secrets);
         var problem = reason.Length == 0 ? $"{name} failed with code {result.ExitCode}." : $"{name} failed: {reason}";
         if (name == InfluxBackup && RefusedToken.IsMatch(result.Error))
             problem = "The InfluxDB token may not read everything: a backup needs the operator token.";
@@ -617,10 +762,10 @@ public sealed class BackupService
     private string TookTooLong(string part) => FormattableString.Invariant(
         $"Backing up {part} took longer than {_options.PartTimeout.TotalMinutes:0.##} minutes and was stopped.");
 
-    private string Explain(string part, Exception ex) => ex switch
+    private static string Explain(Origin origin, string part, Exception ex) => ex switch
     {
-        PartFailedException => BackupText.Redact(ex.Message, _options),
-        NpgsqlException => "The database can't be reached: " + BackupText.Short(ex.Message, _options),
+        PartFailedException => BackupText.Redact(ex.Message, origin.Secrets),
+        NpgsqlException => "The database can't be reached: " + BackupText.Short(ex.Message, origin.Secrets),
         _ => $"Backing up {part} failed. The server log says why.",
     };
 

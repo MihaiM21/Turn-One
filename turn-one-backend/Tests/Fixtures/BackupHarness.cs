@@ -28,7 +28,10 @@ public sealed class BackupHarness : IDisposable
             InfluxToken = InfluxToken,
         };
         Store = new BackupStore(Options);
-        Service = new BackupService(Options, Store, Tools, Postgres, Influx, new FakeVersion(), Time, NullLogger<BackupService>.Instance);
+        PgTools = new PostgresTools(Options, Tools, Time);
+        Uploading = new BackupUploads(Store, Time);
+        Service = new BackupService(Options, Store, Tools, Postgres, Influx, Others, OtherInflux, PgTools,
+            new DumpCheck(PgTools, Tools), Uploading, new FakeVersion(), Time, NullLogger<BackupService>.Instance);
     }
 
     /// <summary>Null when it can't be told, which is how most tests leave it.</summary>
@@ -42,6 +45,10 @@ public sealed class BackupHarness : IDisposable
     public FakePostgres Postgres { get; } = new();
     public FakeInflux Influx { get; } = new();
     public FakeTime Time { get; } = new();
+    public FakeOthers Others { get; } = new();
+    public FakeOtherInflux OtherInflux { get; } = new();
+    public PostgresTools PgTools { get; }
+    public BackupUploads Uploading { get; }
 
     public async Task<BackupDto> MakeAsync(params string[] parts)
     {
@@ -76,9 +83,29 @@ public sealed class BackupHarness : IDisposable
         public string InfluxError { get; set; } = "";
         public Func<CancellationToken, Task>? DuringDump { get; set; }
 
+        /// <summary>What pg_restore lists and prints for the dump it is given.</summary>
+        public string DumpList { get; set; } =
+            "210; 1259 1 TABLE public Users postgres\n211; 1259 2 TABLE public __EFMigrationsHistory postgres\n";
+        public List<string> DumpMigrations { get; set; } = new() { DumpCheck.KnownMigrations.First() };
+        public int RestoreExit { get; set; }
+        public List<string> DumpsRead { get; } = new();
+
         public async Task<ToolResult> RunAsync(ToolCall call, Stream? output, CancellationToken ct)
         {
             lock (Calls) Calls.Add(call);
+            if (call.FileName.EndsWith("pg_restore", StringComparison.Ordinal))
+            {
+                if (call.Arguments[0] == "--version") return new ToolResult(0, $"pg_restore (PostgreSQL) {PgDumpVersion}", "");
+                using var read = new MemoryStream();
+                await call.Input!(read, ct);
+                DumpsRead.Add(System.Text.Encoding.UTF8.GetString(read.ToArray()));
+                var answer = call.Arguments[0] == "--list"
+                    ? DumpList
+                    : "COPY public.\"__EFMigrationsHistory\" (\"MigrationId\", \"ProductVersion\") FROM stdin;\n"
+                      + string.Concat(DumpMigrations.Select(m => m + "\t9.0.9\n")) + "\\.\n";
+                await output!.WriteAsync(System.Text.Encoding.UTF8.GetBytes(answer), ct);
+                return new ToolResult(RestoreExit, "", "");
+            }
             if (call.Arguments[0] == "--version") return new ToolResult(0, $"pg_dump (PostgreSQL) {PgDumpVersion}", "");
             if (call.Arguments[0] == "version") return new ToolResult(0, InfluxVersionOutput, "");
             if (call.FileName == "pg_dump")
@@ -108,6 +135,30 @@ public sealed class BackupHarness : IDisposable
             public IReadOnlyDictionary<string, long> Rows { get; } = new Dictionary<string, long> { ["public.Users"] = 3 };
             public ValueTask DisposeAsync() => ValueTask.CompletedTask;
         }
+    }
+
+    public sealed class FakeOthers : IPostgresSources
+    {
+        public bool IsTurnOne { get; set; } = true;
+        public bool IsOwn { get; set; }
+        public Exception? Fails { get; set; }
+        public FakePostgres Database { get; } = new();
+        public string? ConnectedWith { get; private set; }
+
+        public async Task<ForeignDatabase> InspectAsync(string connectionString, string ownConnectionString, CancellationToken ct)
+        {
+            ConnectedWith = connectionString;
+            if (Fails != null) throw Fails;
+            return new ForeignDatabase(IsTurnOne, IsOwn, await Database.GetFactsAsync(ct));
+        }
+
+        public IPostgresSource For(string connectionString) => Database;
+    }
+
+    public sealed class FakeOtherInflux : IInfluxSources
+    {
+        public FakeInflux Server { get; } = new();
+        public IInfluxHealth For(string url) => Server;
     }
 
     public sealed class FakeInflux : IInfluxHealth

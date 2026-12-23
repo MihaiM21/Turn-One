@@ -12,6 +12,7 @@ import { useLinkStatus } from "@/hooks/use-link-status";
 import { useNotificationStats } from "@/hooks/use-notification-stats";
 import { SimFilterProvider } from "@/lib/simracing/sim-filter";
 
+import { ClosedLine } from "./closed-line";
 import { PhoneTabs } from "./phone-tabs";
 import { Search } from "./search";
 import { ShellContext } from "./shell-context";
@@ -64,6 +65,7 @@ function Frame({ children }: { children: ReactNode }) {
         <div className="flex min-h-dvh min-w-0 flex-col max-stage:pb-[calc(54px+env(safe-area-inset-bottom))]">
           <TopBar barRef={setBar} />
           <div id="content" tabIndex={-1} className="flex-1 bg-background text-base font-normal text-foreground outline-none">
+            <ClosedLine />
             {children}
           </div>
           <AppFooter />

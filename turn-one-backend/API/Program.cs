@@ -5,6 +5,7 @@ using Application.Telemetry;
 using Infrastructure;
 using Infrastructure.Services;
 using Infrastructure.Services.Laps;
+using Infrastructure.Services.Restore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -301,6 +302,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             },
             OnTokenValidated = context =>
             {
+                // After a restore everybody signs in again.
+                if (context.HttpContext.RequestServices.GetRequiredService<RestoreStore>().IsTokenTooOld(context.SecurityToken.ValidFrom))
+                {
+                    context.Fail("This token is from before the data was restored.");
+                    return Task.CompletedTask;
+                }
+
                 // Scoped tokens (overlay) are only valid on the paths their scope allows.
                 if (context.Principal != null)
                 {
@@ -381,6 +389,9 @@ builder.Services.AddHostedService<TelemetryLogRetentionBackgroundService>();
 // Backups of every database, made from the admin panel (docs/BACKUPS.md).
 builder.Services.AddBackups(builder.Configuration, builder.Environment);
 
+// Restoring one into this server, and closing Turn One while it happens.
+builder.Services.AddRestore(builder.Configuration);
+
 var app = builder.Build();
 
 // Start F1 live timing service
@@ -397,16 +408,15 @@ catch (Exception ex)
 // Apply migrations and seed data before the app starts
 try
 {
+    // A restore the server died in is put back before the migrations see the database.
+    await app.Services.GetRequiredService<RestoreService>().RecoverAsync(CancellationToken.None);
+
     using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<TurnOneDbContext>();
-        
-        Log.Information("Applying database migrations...");
-        
-        // Apply migrations
-        db.Database.Migrate();
-        
-        Log.Information("Database migrations applied successfully");
+        var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+        DataUpgrade.Migrate(db, startupLogger);
 
         // Bootstrap the first admin only from configuration (Admin__BootstrapEmail /
         // Admin__BootstrapPassword), and only while no admin exists. No credentials in code.
@@ -454,28 +464,8 @@ try
                 Log.Fatal("Admin account {Email} still has the old default password — change it now", admin.Email);
         }
 
-        // Curated track / car catalog for leaderboards (idempotent)
-        await CatalogService.SeedAsync(db);
-
-        // One profile per circuit, however its id was spelled (idempotent). Laps still work without it,
-        // so a failure is logged and tried again at the next start instead of keeping the site down.
-        try
-        {
-            using var mergeScope = app.Services.CreateScope();
-            var merges = await TrackProfileMerger.RunAsync(mergeScope.ServiceProvider.GetRequiredService<TurnOneDbContext>());
-            foreach (var m in merges)
-                Log.Information("Track profile {Source}/{TrackId} (was {KeptTrackId}): {Profiles} merged into {KeptId}, {Sessions} sessions and {Corners} corners moved",
-                    m.Source, m.TrackId, m.KeptTrackId, m.ProfilesMerged, m.KeptId, m.SessionsMoved, m.CornersMoved);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Merging duplicate track profiles failed; trying again at the next start");
-        }
-
-        // Seed trivia questions
-        Log.Information("Seeding trivia questions...");
-        await TriviaSeeder.SeedTriviaQuestions(db);
-        Log.Information("Trivia questions seeded successfully");
+        // Catalog, track profiles and trivia: the same steps a restore runs.
+        await DataUpgrade.SeedAsync(app.Services, startupLogger);
 
         // Optional one-shot backfill of legacy (protocol v1) laps into processed telemetry on startup.
         if (builder.Configuration.GetValue<bool>("LapProcessing:BackfillOnStartup"))
@@ -516,6 +506,9 @@ app.UseResponseCompression();
 
 // Use CORS
 app.UseCors("AllowSpecificOrigin");
+
+// While a restore replaces the data, nothing gets further than this.
+app.UseMiddleware<MaintenanceMiddleware>();
 
 // Serve static files from wwwroot
 app.UseStaticFiles();

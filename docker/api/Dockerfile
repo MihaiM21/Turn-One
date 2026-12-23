@@ -50,12 +50,13 @@ RUN mkdir -p /app/wwwroot/uploads /app/data /app/backups && \
 USER appuser
 
 # Install curl for health check, and the tools the admin panel makes backups with (docs/BACKUPS.md).
-# pg_dump must be at least the PostgreSQL server's major version.
+# One PostgreSQL client per server major version: a database is dumped with its own, so that restoring it
+# doesn't need a newer server's settings.
 USER root
-RUN apk --no-cache add curl postgresql18-client
+RUN apk --no-cache add curl postgresql16-client postgresql17-client postgresql18-client
 COPY --from=influxdb:2.7-alpine /usr/local/bin/influx /usr/local/bin/influx
 ENV Backup__Directory=/app/backups \
-    Backup__PgDumpPath=/usr/libexec/postgresql18/pg_dump
+    Backup__PgToolsDirectories="/usr/libexec/postgresql16;/usr/libexec/postgresql17;/usr/libexec/postgresql18"
 
 # Set back to appuser
 USER appuser

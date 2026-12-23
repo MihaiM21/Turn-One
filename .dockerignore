@@ -2,3 +2,6 @@
 # Kept to that one folder: the client has source folders called "backups".
 turn-one-backend/API/backups/
 **/*.zip.partial
+
+# Local settings with real secrets; Production never reads them.
+turn-one-backend/API/appsettings.Development.json
