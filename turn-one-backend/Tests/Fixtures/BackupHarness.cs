@@ -65,6 +65,7 @@ public sealed class BackupHarness : IDisposable
     {
         public List<ToolCall> Calls { get; } = new();
         public string PgDumpVersion { get; set; } = "17.4";
+        public string InfluxVersionOutput { get; set; } = "Influx CLI 2.7.5 (git: abc)";
         public int PgDumpExit { get; set; }
         public int InfluxExit { get; set; }
         public string PgDumpError { get; set; } = "";
@@ -75,7 +76,7 @@ public sealed class BackupHarness : IDisposable
         {
             lock (Calls) Calls.Add(call);
             if (call.Arguments[0] == "--version") return new ToolResult(0, $"pg_dump (PostgreSQL) {PgDumpVersion}", "");
-            if (call.Arguments[0] == "version") return new ToolResult(0, "Influx CLI 2.7.5 (git: abc)", "");
+            if (call.Arguments[0] == "version") return new ToolResult(0, InfluxVersionOutput, "");
             if (call.FileName == "pg_dump")
             {
                 await output!.WriteAsync("PGDMP-dump"u8.ToArray(), ct);

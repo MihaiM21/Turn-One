@@ -34,7 +34,7 @@ public sealed class BackupService
     private readonly ILogger<BackupService> _logger;
 
     private readonly Channel<string> _queue = Channel.CreateUnbounded<string>();
-    private readonly Dictionary<string, (DateTimeOffset At, string? Version)> _toolVersions = new();
+    private readonly Dictionary<string, (DateTimeOffset At, string? Output)> _toolAnswers = new();
     private readonly object _gate = new();
     private string? _running;
 
@@ -489,12 +489,15 @@ public sealed class BackupService
     private async Task<Probe> ProbePostgresAsync(TimeSpan timeout, bool useCache, CancellationToken ct)
     {
         const string id = BackupPartIds.Postgres;
-        var tool = await ToolVersionAsync(_options.PgDumpPath, "--version", useCache, ct);
+        var answer = await AskToolAsync(_options.PgDumpPath, "--version", useCache, ct);
         using var limit = Limit(timeout, ct);
         var facts = await _postgres.GetFactsAsync(limit.Token);
         var detail = $"{facts.Tables} tables, PostgreSQL {facts.ServerVersion}";
 
-        if (tool == null) return Unavailable(id, "pg_dump isn't installed on the server.", detail, facts.SizeBytes);
+        if (answer == null) return Unavailable(id, "pg_dump isn't installed on the server.", detail, facts.SizeBytes);
+        var tool = Regex.Match(answer, @"[0-9]+\.[0-9]+(\.[0-9]+)?").Value;
+        if (tool.Length == 0)
+            return Unavailable(id, "The version of pg_dump on the server can't be read.", detail, facts.SizeBytes);
         var major = int.Parse(tool.Split('.')[0]);
         if (major < facts.ServerMajor)
             return Unavailable(id, $"pg_dump {major} on the server is older than PostgreSQL {facts.ServerMajor}, so it can't dump it.",
@@ -507,13 +510,16 @@ public sealed class BackupService
     private async Task<Probe> ProbeInfluxAsync(TimeSpan timeout, bool useCache, CancellationToken ct)
     {
         const string id = BackupPartIds.Influx;
-        var tool = await ToolVersionAsync(_options.InfluxPath, "version", useCache, ct);
-        if (tool == null) return Unavailable(id, "The influx tool isn't installed on the server.");
+        var answer = await AskToolAsync(_options.InfluxPath, "version", useCache, ct);
+        if (answer == null) return Unavailable(id, "The influx tool isn't installed on the server.");
         if (string.IsNullOrWhiteSpace(_options.InfluxToken)) return Unavailable(id, "No InfluxDB token is configured on the server.");
 
         using var limit = Limit(timeout, ct);
         var version = await _influx.GetVersionAsync(limit.Token);
-        return new Probe(new BackupSourceDto { Id = id, IsAvailable = true, Detail = $"InfluxDB {version}".TrimEnd() }, version, tool);
+        // "Influx CLI 2.7.5 (git: ...)", or "Influx CLI dev (...)" from the official image.
+        var cli = Regex.Match(answer, @"CLI\s+v?(\S+)");
+        return new Probe(new BackupSourceDto { Id = id, IsAvailable = true, Detail = $"InfluxDB {version}".TrimEnd() },
+            version, cli.Success ? cli.Groups[1].Value : null);
     }
 
     private Probe ProbeUploads()
@@ -526,27 +532,26 @@ public sealed class BackupService
             : new Probe(new BackupSourceDto { Id = BackupPartIds.Uploads, IsAvailable = true, SizeBytes = size, Detail = detail });
     }
 
-    /// <summary>The first version number the tool prints, or null when it isn't there.</summary>
-    private async Task<string?> ToolVersionAsync(string path, string argument, bool useCache, CancellationToken ct)
+    /// <summary>What the tool says about its version, or null when it can't be started or fails.</summary>
+    private async Task<string?> AskToolAsync(string path, string argument, bool useCache, CancellationToken ct)
     {
-        lock (_toolVersions)
-            if (useCache && _toolVersions.TryGetValue(path, out var cached) && _time.GetUtcNow() - cached.At < ToolCacheTime)
-                return cached.Version;
+        lock (_toolAnswers)
+            if (useCache && _toolAnswers.TryGetValue(path, out var cached) && _time.GetUtcNow() - cached.At < ToolCacheTime)
+                return cached.Output;
 
-        string? version = null;
+        string? output = null;
         try
         {
             // Longer than the overview's limit: a slow first start would be cached as "not installed".
             using var limit = new CancellationTokenSource(RunProbeTimeout);
             var result = await _tools.RunAsync(new ToolCall(path, new[] { argument }, new Dictionary<string, string>()), null, limit.Token);
-            var match = Regex.Match(result.Output, @"[0-9]+\.[0-9]+(\.[0-9]+)?");
-            if (result.ExitCode == 0 && match.Success) version = match.Value;
+            if (result.ExitCode == 0) output = result.Output;
         }
         catch (Exception ex) when (ex is ToolMissingException or OperationCanceledException) { }
 
         ct.ThrowIfCancellationRequested();
-        lock (_toolVersions) _toolVersions[path] = (_time.GetUtcNow(), version);
-        return version;
+        lock (_toolAnswers) _toolAnswers[path] = (_time.GetUtcNow(), output);
+        return output;
     }
 
     private long? FreeBytes()

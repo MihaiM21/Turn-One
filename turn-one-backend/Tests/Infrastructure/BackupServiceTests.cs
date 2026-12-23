@@ -288,6 +288,33 @@ public class BackupServiceTests
     }
 
     [Fact]
+    public async Task An_Influx_Cli_Without_A_Version_Number_Is_Still_Installed()
+    {
+        using var h = new BackupHarness();
+        h.Tools.InfluxVersionOutput = "Influx CLI dev (git: a79a2a1b7b) build_date: 2024-04-16T14:34:32Z";
+
+        var overview = await h.Service.GetOverviewAsync(CancellationToken.None);
+        var backup = await h.MakeAsync("influx");
+
+        overview.Sources[1].IsAvailable.Should().BeTrue();
+        backup.IsComplete.Should().BeTrue();
+        using var manifest = JsonDocument.Parse(Unzip(h.Store.ZipPath(backup.Id))["manifest.json"]);
+        manifest.RootElement.GetProperty("influx").GetProperty("cliVersion").GetString().Should().Be("dev");
+    }
+
+    [Fact]
+    public async Task A_Pg_Dump_Whose_Version_Cannot_Be_Read_Is_Not_Used()
+    {
+        using var h = new BackupHarness();
+        h.Tools.PgDumpVersion = "dev";
+
+        var backup = await h.MakeAsync("postgres");
+
+        backup.Parts[0].Problem.Should().Be("The version of pg_dump on the server can't be read.");
+        h.Tools.Calls.Should().NotContain(c => c.Arguments.Contains("--format=custom"));
+    }
+
+    [Fact]
     public async Task The_Overview_Fails_Softly()
     {
         using var h = new BackupHarness();
