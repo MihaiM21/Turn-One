@@ -251,7 +251,7 @@ function Generator() {
               Your tokens couldn’t be read or counted. Open the page again in a minute.
             </p>
           ) : null}
-          <button type="button" onClick={make} disabled={isMaking || !isAuthenticated || !hasTokens()} className={`${mainButtonClass} w-full`}>
+          <button type="button" onClick={make} disabled={isMaking || !isAuthenticated || !hasTokens() || !core.apiEventName} className={`${mainButtonClass} w-full`}>
             {isMaking ? "Making the plot …" : "Make the plot · 1 token"}
           </button>
           <p className="pt-1.5 leading-snug text-ink-dim">
