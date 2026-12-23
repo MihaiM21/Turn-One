@@ -80,11 +80,19 @@ Turn One is a Formula 1 telemetry and sim-racing platform: live F1 timing, multi
    - API: http://localhost:5271
    - Swagger: http://localhost:5271/swagger
 
-### Docker Development
+### With Docker
+
+The whole stack, with its own PostgreSQL and InfluxDB and values that are only good on your machine:
 
 ```bash
-docker-compose up --build
+docker compose --env-file docker/local.env -f docker-compose.yml -f docker-compose.local.yml up --build
 ```
+
+Sign in at http://localhost:3000 with the account at the end of `docker/local.env`. No email is sent and there is no F1
+data. Add `down -v` instead of `up --build` to remove it with its data.
+
+On a server only `docker-compose.yml` is used, and PostgreSQL runs outside it. The values come from the server's
+settings: the ones marked `:?` in that file have to be there, or nothing starts.
 
 ## 🧪 Testing
 

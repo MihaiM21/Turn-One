@@ -18,15 +18,9 @@ COPY ["turn-one-backend/Infrastructure/Infrastructure.csproj", "turn-one-backend
 
 RUN dotnet restore "turn-one-backend/API/API.csproj"
 
-# Copy all source files
-COPY . .
+# Copy the backend only: a change to the website doesn't build the API again
+COPY turn-one-backend/ turn-one-backend/
 WORKDIR "/src/turn-one-backend/API"
-
-# Build the application
-RUN dotnet build "API.csproj" -c $BUILD_CONFIGURATION -o /app/build
-
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
 
 # Publish the application
 RUN dotnet publish "API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
@@ -35,7 +29,7 @@ FROM base AS final
 WORKDIR /app
 
 # Copy published application
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
 
 # Create VERSION file for VersionService with content from the source VERSION file
 COPY turn-one-backend/VERSION /tmp/VERSION

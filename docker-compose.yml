@@ -1,38 +1,60 @@
+# Turn One: the API, the website and InfluxDB. PostgreSQL runs outside this stack and is reached through DATABASE_URL.
+# On your own machine, with a PostgreSQL of its own (ReadMe.md):
+#   docker compose --env-file docker/local.env -f docker-compose.yml -f docker-compose.local.yml up --build
+#
+# A name ending in :? has to be set, or nothing starts. Leave it bare: Coolify takes text after the "?" as the value.
+# Ports are open on the server itself only. Visitors come in through the proxy, on the domain of each service.
 services:
   api:
     build:
       context: .
       dockerfile: docker/api/Dockerfile
     ports:
-      - "${API_PORT:-5271}:5271"
+      - "127.0.0.1:${API_PORT:-5271}:5271"
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
       - ASPNETCORE_URLS=http://+:5271
-      - DATABASE_URL=${DATABASE_URL}
-      - JWT__Key=${JWT__Key}
-      - SmtpSettings__Username=${SmtpSettings__Username}
-      - SmtpSettings__Password=${SmtpSettings__Password}
-      # H-17: sign-up requires a Turnstile token only when this is set (keep it in step with the site key below).
-      - Turnstile__SecretKey=${Turnstile__SecretKey:-}
-      # The first admin, made at start only while there is no admin yet (a password of at least 16 characters).
-      - Admin__BootstrapEmail=${ADMIN_BOOTSTRAP_EMAIL:-}
-      - Admin__BootstrapPassword=${ADMIN_BOOTSTRAP_PASSWORD:-}
-      - APP_BASE_URL=${APP_BASE_URL}
-      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS}
-      - F1_LIVETIMING_URL=${F1_LIVETIMING_URL}
-      # SessionPublishSweepService: every few minutes asks the client to publish
-      # finished F1 sessions to its static pages. Off unless REVALIDATE_SECRET is set.
-      - Revalidation__FrontendUrl=${REVALIDATION_FRONTEND_URL:-http://client:3000}
-      - Revalidation__Secret=${REVALIDATE_SECRET}
+      - APP_BASE_URL=${APP_BASE_URL:?}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:?}
+
+      - DATABASE_URL=${DATABASE_URL:?}
       - InfluxDB__Url=${INFLUXDB_URL:-http://influxdb:8086}
-      - InfluxDB__Token=${INFLUXDB_TOKEN}
+      - InfluxDB__Token=${INFLUXDB_TOKEN:?}
       - InfluxDB__Org=${INFLUXDB_ORG:-TurnOne}
       - InfluxDB__Bucket=${INFLUXDB_BUCKET:-telemetry}
+
+      - JWT__Key=${JWT__Key:?}
+      - JWT__Issuer=${JWT__Issuer:-TurnOneAPI}
+      - JWT__Audience=${JWT__Audience:-TurnOneClient}
+      - JWT__ExpiryInDays=${JWT__ExpiryInDays:-7}
+
+      - SmtpSettings__Host=${SmtpSettings__Host:?}
+      - SmtpSettings__Port=${SmtpSettings__Port:-465}
+      - SmtpSettings__Username=${SmtpSettings__Username:?}
+      - SmtpSettings__Password=${SmtpSettings__Password:?}
+      - SmtpSettings__FromEmail=${SmtpSettings__FromEmail:?}
+      - SmtpSettings__FromName=${SmtpSettings__FromName:-Turn One}
+
+      # Sign-up asks for a Turnstile token only when this is set. Goes together with the site key below.
+      - Turnstile__SecretKey=${Turnstile__SecretKey:-}
+      # The first admin, made at start only while there is no admin (a password of at least 16 characters).
+      - Admin__BootstrapEmail=${ADMIN_BOOTSTRAP_EMAIL:-}
+      - Admin__BootstrapPassword=${ADMIN_BOOTSTRAP_PASSWORD:-}
+      - F1_LIVETIMING_URL=${F1_LIVETIMING_URL:-}
+      # Tells the website when a finished F1 session has data. Off without the secret.
+      - Revalidation__FrontendUrl=${REVALIDATION_FRONTEND_URL:-http://client:3000}
+      - Revalidation__Secret=${REVALIDATE_SECRET:-}
+      # What the download page shows, and the oldest Turn One Link that may still run or upload.
+      - TurnOneLink__Version=${TurnOneLink__Version:-}
+      - TurnOneLink__ReleasedAt=${TurnOneLink__ReleasedAt:-}
+      - TurnOneLink__DownloadUrl=${TurnOneLink__DownloadUrl:-}
+      - TurnOneLink__Sha256=${TurnOneLink__Sha256:-}
+      - TurnOneLink__SizeBytes=${TurnOneLink__SizeBytes:-}
+      - TurnOneLink__MinSupportedVersion=${TurnOneLink__MinSupportedVersion:-}
+      - TurnOneLink__MinUploadVersion=${TurnOneLink__MinUploadVersion:-}
       # How many backups stay on the server (docs/BACKUPS.md).
       - Backup__Keep=${BACKUP_KEEP:-5}
     volumes:
-      # Pre-existing gap: admin media uploads (ImageController) had no volume and
-      # were destroyed on every redeploy.
       - api-uploads:/app/wwwroot/uploads
       # Backups made from the admin panel. They hold every account: keep this volume private.
       - api-backups:/app/backups
@@ -44,27 +66,23 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      # The first start after an update runs the database migrations before it answers.
+      start_period: 180s
     restart: unless-stopped
 
-  # Tick-level sim telemetry store. Without this the whole simracing vertical
-  # degrades silently: InfluxTickRepository catches connection errors and returns
-  # empty lists, so charts and lap analytics just render blank.
+  # Raw telemetry. Without it laps still show, but charts and lap analysis come out empty.
   influxdb:
     image: influxdb:2.7
-    ports:
-      - "${INFLUXDB_PORT:-8086}:8086"
     environment:
       - DOCKER_INFLUXDB_INIT_MODE=setup
       - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUXDB_USERNAME:-turnone}
-      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD:?}
       - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG:-TurnOne}
-      - DOCKER_INFLUXDB_INIT_BUCKET=telemetry
-      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_TOKEN}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET:-telemetry}
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_TOKEN:?}
     volumes:
       - influxdb-data:/var/lib/influxdb2
       - influxdb-config:/etc/influxdb2
-      - ./docker/influxdb/init-buckets.sh:/docker-entrypoint-initdb.d/init-buckets.sh:ro
     healthcheck:
       test: ["CMD", "influx", "ping"]
       interval: 30s
@@ -77,34 +95,27 @@ services:
     build:
       context: .
       dockerfile: docker/client/Dockerfile
+      # Written into the pages when the image is built: changing one means building again.
       args:
-        - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL}
-        - NEXT_PUBLIC_F1_PROXY_URL=${NEXT_PUBLIC_F1_PROXY_URL}
+        - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:?}
+        - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:?}
         - NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        - NEXT_PUBLIC_DISCORD_URL=${NEXT_PUBLIC_DISCORD_URL:-}
+        - NEXT_PUBLIC_GOOGLE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_VERIFICATION:-}
     ports:
-      - "${CLIENT_PORT:-3000}:3000"
+      - "127.0.0.1:${CLIENT_PORT:-3000}:3000"
     environment:
       - NODE_ENV=production
       - NEXT_TELEMETRY_DISABLED=1
-      - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL}
-      - NEXT_PUBLIC_F1_PROXY_URL=${NEXT_PUBLIC_F1_PROXY_URL}
-      # Same raw key as the backend's JWT__Key — lets the catch-all proxy
-      # verify a Bearer token locally instead of round-tripping to /Auth/me
-      # on every chart fetch.
-      - JWT_SECRET=${JWT__Key}
-      - ANON_COOKIE_SECRET=${ANON_COOKIE_SECRET}
-      # Used by app/api/[...endpoint]/route.ts to proxy requests to the
-      # external F1 data API. Without these the catch-all route 500s with
-      # "Missing external API configuration in environment variables".
-      - F1_API_URL=${F1_API_URL}
-      - F1_API_KEY=${F1_API_KEY}
-      # Bearer secret for POST /api/revalidate/sessions (called by the api
-      # service's SessionPublishSweepService; must match its Revalidation__Secret).
-      - REVALIDATE_SECRET=${REVALIDATE_SECRET}
-    # Next.js data cache. It holds the F1 API responses behind the /f1 pages, so
-    # keeping it across deploys means a new container starts warm instead of
-    # re-fetching ~100 rate-limited API calls (see docs/f1-sessions-pipeline.md).
+      # The API's own key: the F1 proxy checks a login with it, without asking the API each time.
+      - JWT_SECRET=${JWT__Key:?}
+      # Signs the visitor cookie. Without it the key above is used, in a form of its own.
+      - ANON_COOKIE_SECRET=${ANON_COOKIE_SECRET:-}
+      - F1_API_URL=${F1_API_URL:?}
+      - F1_API_KEY=${F1_API_KEY:?}
+      - REVALIDATE_SECRET=${REVALIDATE_SECRET:-}
     volumes:
+      # The saved F1 API answers behind the /f1 pages: a new container starts with them (docs/f1-sessions-pipeline.md).
       - client-cache:/app/.next/cache
     depends_on:
       - api
@@ -122,7 +133,3 @@ volumes:
   api-uploads:
   api-backups:
   client-cache:
-
-networks:
-  default:
-    driver: bridge
