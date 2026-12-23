@@ -41,16 +41,21 @@ COPY --from=publish /app/publish .
 COPY turn-one-backend/VERSION /tmp/VERSION
 RUN cat /tmp/VERSION > /app/VERSION
 
-# Create directories for uploads and database with proper permissions
-RUN mkdir -p /app/wwwroot/uploads /app/data && \
+# Create directories for uploads, database and backups with proper permissions
+RUN mkdir -p /app/wwwroot/uploads /app/data /app/backups && \
     chown -R appuser:appgroup /app && \
     chmod 644 /app/VERSION && \
-    chmod 777 /app/data /app/wwwroot/uploads
+    chmod 777 /app/data /app/wwwroot/uploads && \
+    chmod 700 /app/backups
 USER appuser
 
-# Install curl for health check
+# Install curl for health check, and the tools the admin panel makes backups with (docs/BACKUPS.md).
+# pg_dump must be at least the PostgreSQL server's major version.
 USER root
-RUN apk --no-cache add curl
+RUN apk --no-cache add curl postgresql18-client
+COPY --from=influxdb:2.7-alpine /usr/local/bin/influx /usr/local/bin/influx
+ENV Backup__Directory=/app/backups \
+    Backup__PgDumpPath=/usr/libexec/postgresql18/pg_dump
 
 # Set back to appuser
 USER appuser
