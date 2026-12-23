@@ -122,6 +122,7 @@ jobs:
       packages: write
     outputs:
       tag: ${{ steps.names.outputs.tag }}
+      pushed: ${{ steps.push.outputs.pushed }}
     steps:
       - uses: actions/checkout@v7
 
@@ -168,22 +169,16 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Push them, private
+        id: push
         env:
+          REPOSITORY_IS_PRIVATE: ${{ github.event.repository.private }}
           OWNER: ${{ steps.names.outputs.owner }}
-          TAGS: ${{ steps.names.outputs.tag }} ${{ steps.names.outputs.moving }}
-        run: |
-          check() { .github/scripts/image-is-private.sh "$OWNER/turn-one-api" "$OWNER/turn-one-client"; }
-          check
-          for name in api client; do
-            for tag in $TAGS; do
-              docker tag "turnone-check-$name" "ghcr.io/$OWNER/turn-one-$name:$tag"
-              docker push --quiet "ghcr.io/$OWNER/turn-one-$name:$tag"
-            done
-          done
-          check
-          echo "Images: \`${TAGS% }\`" >> "$GITHUB_STEP_SUMMARY"
+          TAG: ${{ steps.names.outputs.tag }}
+          MOVING: ${{ steps.names.outputs.moving }}
+        run: .github/scripts/push-images.sh "$OWNER" "$TAG" ${MOVING:+"$MOVING"}
 
       - name: Delete the old ones
+        if: steps.push.outputs.pushed == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -194,7 +189,7 @@ jobs:
   deploy:
     name: Deploy (Aethera)
     needs: [images]
-    if: github.ref == 'refs/heads/master' && vars.AETHERA_URL != ''
+    if: github.ref == 'refs/heads/master' && vars.AETHERA_URL != '' && needs.images.outputs.pushed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
