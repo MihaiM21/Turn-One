@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
+import { Choice, Choices } from "@/components/workbench/choices";
 import { UPlotTraces, type TraceLap } from "@/components/dashboard/simracing/charts/uplot";
 import type { SimPlotContext } from "@/lib/simracing/plot-catalog";
 
@@ -52,32 +52,16 @@ export function TyrePerLapPlot({ ctx }: { ctx: SimPlotContext }) {
 
     if (!availablePanes.length) {
         return (
-            <div className="flex h-32 items-center justify-center font-mono text-sm text-muted-foreground/70">
-                No tyre {metric} data for these laps
-            </div>
+            <p className="text-ink-mid">No tyre {metric === "temp" ? "temperature" : "pressure"} was recorded for these laps.</p>
         );
     }
 
     return (
-        <div className="space-y-2">
-            <div className="flex gap-1">
-                {(["temp", "pressure"] as const).map(m => (
-                    <button
-                        key={m}
-                        type="button"
-                        aria-pressed={metric === m}
-                        onClick={() => setMetric(m)}
-                        className={cn(
-                            "border px-2 py-0.5 text-[11px] font-medium capitalize transition-colors",
-                            metric === m
-                                ? "border-muted-foreground/30 bg-border text-white"
-                                : "border-border bg-card text-muted-foreground hover:text-foreground/85"
-                        )}
-                    >
-                        {m}
-                    </button>
-                ))}
-            </div>
+        <div>
+            <Choices label="What to draw" className="px-0">
+                <Choice name="Temperature" isOn={metric === "temp"} onClick={() => setMetric("temp")} />
+                <Choice name="Pressure" isOn={metric === "pressure"} onClick={() => setMetric("pressure")} />
+            </Choices>
             <UPlotTraces x={x} laps={laps} panes={availablePanes} cornerSource={cornerSource} channelToggles={false} paneHeight={100} ribbon={false} />
         </div>
     );

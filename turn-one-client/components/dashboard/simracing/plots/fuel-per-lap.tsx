@@ -45,9 +45,7 @@ export function FuelPerLapPlot({ ctx }: { ctx: SimPlotContext }) {
 
     if (!hasFuel) {
         return (
-            <div className="flex h-32 items-center justify-center font-mono text-sm text-muted-foreground/70">
-                No fuel data for these laps
-            </div>
+            <p className="text-ink-mid">No fuel data for these laps</p>
         );
     }
 
@@ -88,7 +86,7 @@ export function FuelPerLapPlot({ ctx }: { ctx: SimPlotContext }) {
                     <Line
                         yAxisId="time"
                         dataKey="lapTimeS"
-                        stroke="#3b82f6"
+                        stroke={CHART.axis}
                         strokeWidth={1.5}
                         dot={{ r: 2 }}
                         isAnimationActive={false}

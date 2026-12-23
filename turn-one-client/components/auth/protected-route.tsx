@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-provider';
-import { DiamondLoader } from '@/components/ui/diamond-loader';
+import { Waiting } from '@/components/shell/waiting';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -22,11 +22,7 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   }, [isAuthenticated, loading, router]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <DiamondLoader size={44} label="Checking your session…" />
-      </div>
-    );
+    return <Waiting />;
   }
 
   if (!isAuthenticated) {

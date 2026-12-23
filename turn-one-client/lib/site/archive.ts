@@ -12,3 +12,5 @@ export const seasonTitle = (year: number, races: number) => `${year}, ${races} $
 
 export const seasonText = (races: number) =>
   `${races} race ${races === 1 ? "weekend" : "weekends"} with results. Every session has its lap times, top speeds and throttle use.`;
+
+export const EXPLORE_LINK = { text: "New to the numbers?", link: "F1 data, explained" };

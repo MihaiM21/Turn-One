@@ -1,41 +1,29 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import Link from "next/link"
-import { AlertTriangle, ArrowRight, Clock, RefreshCw, SlidersHorizontal, Users } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { TooltipProvider } from "@/components/ui/tooltip"
-import { DiamondLoader } from "@/components/ui/diamond-loader"
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible"
-import { PublicCard } from "@/components/site/public-card"
 import { ChartViewport } from "@/components/plot-viewport/chart-viewport"
 import { useGeneratorCore } from "@/components/plot-generator/use-generator-core"
-import { RaceSessionPanel } from "@/components/plot-generator/race-session-panel"
-import {
-  ALL_DRIVERS_VALUE,
-  DriverSelectionPanel,
-} from "@/components/plot-generator/driver-selection-panel"
+import { ALL_DRIVERS_VALUE } from "@/components/plot-generator/driver-selection-panel"
+import { GoButton, GoLink, SMALL } from "@/components/site-v2/ui"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { ExplainerPanel } from "./explainer-panel"
+import { DriverPicker, Picker, Toggle } from "./explorer-controls"
 import {
   SIMPLE_MODE_QUESTIONS,
   plotsForQuestion,
   questionsForSession,
   type SimpleModeQuestion,
 } from "@/lib/plots/simple-mode"
-import { isPlotDataEmpty, isSessionRestricted } from "@/lib/plots/catalog"
+import { PLOT_CATALOG, isPlotDataEmpty, isSessionRestricted } from "@/lib/plots/catalog"
 import { defaultOptionsFor, type PlotDefinition, type PlotFetchContext } from "@/lib/plots/types"
-import { getLatestSessionDataClient } from "@/lib/newsService"
 import { drivers_2025, drivers_2026 } from "@/lib/constants/drivers"
 import { ExternalApiError } from "@/lib/data-fetcher"
 import { isTransientUpstreamStatus, messageForStatus } from "@/lib/api-error-message"
+import { EXPLORE, eventOptions, sessionOptions } from "@/lib/site/explore"
+import { cn } from "@/lib/utils"
 
-const CURRENT_YEAR = new Date().getFullYear()
-const SEASON_DRIVERS = CURRENT_YEAR === 2025 ? drivers_2025 : drivers_2026
+// The last season with data for every session: new ones stopped in October 2026.
+const OPENING_YEAR = "2025"
 
 /** Chart settings tuned for reading rather than for exporting. */
 const SIMPLE_CHART_SETTINGS = {
@@ -88,7 +76,7 @@ function pickDefaultDrivers(pool: string[], def: PlotDefinition) {
 
 export function SimpleExplorer() {
   const core = useGeneratorCore({
-    initialYear: String(CURRENT_YEAR),
+    initialYear: OPENING_YEAR,
     initialSession: "R",
     // Simple Mode opens on the most interesting session of the weekend.
     defaultSessionPick: "last",
@@ -96,7 +84,6 @@ export function SimpleExplorer() {
 
   const [questionId, setQuestionId] = useState(SIMPLE_MODE_QUESTIONS[0].id)
   const [plotKey, setPlotKey] = useState<string | null>(null)
-  const [driverPool, setDriverPool] = useState<string[]>(SEASON_DRIVERS)
   const [driver1, setDriver1] = useState("")
   const [driver2, setDriver2] = useState("")
   const [multiDrivers, setMultiDrivers] = useState<string[]>([])
@@ -104,35 +91,10 @@ export function SimpleExplorer() {
   /** Bumped by the retry button to re-run the fetch effect. */
   const [retryCount, setRetryCount] = useState(0)
   const [customiseOpen, setCustomiseOpen] = useState(false)
+  // Read once, so the lists do not change from one render to the next.
+  const [now] = useState(() => Date.now())
 
-  // Build the driver list from whoever actually appears in the latest session,
-  // so the opening selection is drivers the data service has data for. The
-  // hardcoded season list is a last resort: its order is arbitrary, and picking
-  // its first two blindly can land on a driver with no telemetry for the
-  // session, which fails with a confusing "no position data" error.
-  useEffect(() => {
-    let cancelled = false
-    getLatestSessionDataClient()
-      .then((session) => {
-        if (cancelled || !session) return
-        const fromResults = (session.qualifying_results ?? session.race_results ?? [])
-          .map((row) => row.Driver)
-          .filter(Boolean)
-        // The dashboard does not always include a results array, but its
-        // throttle comparison is per-driver and covers everyone who ran.
-        const fromThrottle = (session.throttle_comparison ?? [])
-          .map((row) => row.Driver)
-          .filter(Boolean)
-        const pool = [...new Set([...fromResults, ...fromThrottle])]
-        if (pool.length > 0) setDriverPool(pool)
-      })
-      .catch(() => {
-        /* keep the season driver list */
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const driverPool = core.selectedYear === "2025" ? drivers_2025 : drivers_2026
 
   const availableQuestions = useMemo(
     () => questionsForSession(core.selectedSession),
@@ -255,183 +217,141 @@ export function SimpleExplorer() {
     return top.sub ? `${top.label}: ${top.sub} — ${top.value}` : `${top.label}: ${top.value}`
   }, [result, plot])
 
+  const events = eventOptions(core.availableEvents, now)
+  const linkButton = "min-h-10 text-bone underline underline-offset-4 hover:text-white disabled:opacity-50"
+
   return (
+    // The chart's own buttons have tooltips.
     <TooltipProvider delayDuration={150}>
-      <div className="space-y-8">
-        {/* Question picker */}
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">
-            Pick a question
+      <div role="group" aria-label={EXPLORE.questions} className="mt-10 grid border-t border-[#2e2e2e] sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-5">
+        {availableQuestions.map((item) => {
+          const active = item.id === question?.id
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setQuestionId(item.id)
+                setPlotKey(null)
+              }}
+              aria-pressed={active}
+              className={cn(
+                "group flex flex-col gap-1.5 border-b-2 py-3.5 text-left transition-colors lg:justify-start",
+                active ? "border-bone" : "border-[#2e2e2e] hover:border-[#8f8f8f]",
+              )}
+            >
+              <span className={cn("font-display text-2xl leading-none tracking-normal group-hover:text-white", active ? "text-bone" : "text-[#b4aea3]")}>
+                {item.question}
+              </span>
+              <span className={cn(SMALL, !active && "max-sm:hidden")}>{item.blurb}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="mt-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+          <p className="text-bone">
+            {year} · {core.selectedEventName || "Loading…"} · {sessionName}
           </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {availableQuestions.map((item) => {
-              const Icon = item.icon
-              const active = item.id === question?.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setQuestionId(item.id)
-                    setPlotKey(null)
-                  }}
-                  aria-pressed={active}
-                  className={`border p-4 text-left transition-colors ${
-                    active
-                      ? "border-primary bg-primary/5"
-                      : "border-zinc-800 bg-zinc-950 hover:border-zinc-700 hover:bg-zinc-900"
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Icon className={`h-4 w-4 ${active ? "text-primary" : "text-zinc-500"}`} />
-                    <span className="text-sm font-semibold">{item.question}</span>
-                  </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-500">{item.blurb}</p>
-                </button>
-              )
-            })}
-          </div>
+          <button type="button" aria-expanded={customiseOpen} onClick={() => setCustomiseOpen((open) => !open)} className={linkButton}>
+            {customiseOpen ? EXPLORE.hide : EXPLORE.change}
+          </button>
         </div>
-
-        {/* Session context + customise */}
-        <PublicCard className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Badge variant="outline" className="border-primary/40 text-primary">
-                {year}
-              </Badge>
-              <span className="font-medium">{core.selectedEventName || "Loading…"}</span>
-              <span className="text-zinc-600">·</span>
-              <span className="text-zinc-400">{sessionName}</span>
-            </div>
-            <Collapsible open={customiseOpen} onOpenChange={setCustomiseOpen}>
-              <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="text-zinc-400">
-                  <SlidersHorizontal className="mr-2 h-3.5 w-3.5" />
-                  {customiseOpen ? "Hide options" : "Change race or session"}
-                </Button>
-              </CollapsibleTrigger>
-            </Collapsible>
-          </div>
-          <Collapsible open={customiseOpen} onOpenChange={setCustomiseOpen}>
-            <CollapsibleContent className="pt-4">
-              <RaceSessionPanel
-                years={["2025", "2026"]}
-                selectedYear={year}
-                onYearChange={core.setSelectedYear}
-                events={core.availableEvents}
-                selectedEventName={core.selectedEventName}
-                onEventChange={core.setSelectedEventName}
-                sessions={core.availableSessions}
-                selectedSession={sessionCode}
-                onSessionChange={core.setSelectedSession}
-                scope="session"
-                filterToFinished
-                onRefresh={core.handleRefreshSessions}
-                isRefreshing={core.isRefreshingSessions}
-                onUseLatestRace={core.useLatestRace}
-                isResolvingLatestRace={core.isResolvingLatestRace}
+        {customiseOpen && (
+          <div className="mt-3">
+            <div className="grid gap-4 sm:grid-cols-[8rem_minmax(0,22rem)_minmax(0,14rem)]">
+              <Picker
+                label="Year"
+                value={year}
+                options={["2025", "2026"].map((y) => ({ value: y, label: y }))}
+                empty="Select year"
+                onChange={core.setSelectedYear}
               />
-            </CollapsibleContent>
-          </Collapsible>
-        </PublicCard>
-
-        {/* Drivers. Shown outright rather than tucked behind "options": a
-            question like "how do two drivers compare?" is meaningless until you
-            can say which two. */}
-        {plot && needsDrivers && requirement && (
-          <PublicCard className="p-4">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-primary" />
-              <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">
-                Drivers
-              </p>
+              <Picker label="Round" value={core.selectedEventName} options={events} empty={events.length ? "Select round" : "Loading…"} onChange={core.setSelectedEventName} />
+              <Picker label="Session" value={sessionCode} options={sessionOptions(core.availableSessions, now)} empty="Select session" onChange={core.setSelectedSession} />
             </div>
-            <div className="mt-3">
-              <DriverSelectionPanel
-                requirement={requirement}
-                allDrivers={driverPool}
-                driver1={driver1}
-                driver2={driver2}
-                multiDrivers={multiDrivers}
-                onDriver1Change={setDriver1}
-                onDriver2Change={setDriver2}
-                onMultiDriversChange={setMultiDrivers}
-              />
+            <div className="mt-2 flex flex-wrap gap-x-6 text-base">
+              <button type="button" onClick={core.useLatestRace} disabled={!events.length || core.isResolvingLatestRace} className={linkButton}>
+                {core.isResolvingLatestRace ? EXPLORE.findingLatest : EXPLORE.latest}
+              </button>
+              <button type="button" onClick={core.handleRefreshSessions} disabled={core.isRefreshingSessions} className={linkButton}>
+                {core.isRefreshingSessions ? EXPLORE.refreshing : EXPLORE.refresh}
+              </button>
             </div>
-          </PublicCard>
-        )}
-
-        {/* Answer */}
-        {plot && (
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <div className="space-y-4">
-              {answers.length > 1 && (
-                <div className="flex flex-wrap gap-2">
-                  {answers.map((def) => (
-                    <Button
-                      key={def.key}
-                      variant={def.key === plot.key ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => setPlotKey(def.key)}
-                      className="rounded-none"
-                    >
-                      {def.shortTitle}
-                    </Button>
-                  ))}
-                </div>
-              )}
-
-              {headline && (
-                <PublicCard accent className="px-5 py-3">
-                  <p className="font-mono text-sm font-bold tabular-nums">{headline}</p>
-                </PublicCard>
-              )}
-
-              <PublicCard className="p-4">
-                {hasMatchingResult && result.status === "ready" ? (
-                  <ChartViewport title={plot.title} domainZoomable={plot.domainZoomable}>
-                    {({ isExpanded }) =>
-                      plot.render(
-                        result.data,
-                        {
-                          ...SIMPLE_CHART_SETTINGS,
-                          chartHeight: isExpanded
-                            ? Math.max(400, Math.round(window.innerHeight * 0.92) - 110)
-                            : SIMPLE_CHART_SETTINGS.chartHeight,
-                        },
-                        result.ctx,
-                      )
-                    }
-                  </ChartViewport>
-                ) : (
-                  <StatusPanel
-                    // A ready-but-mismatched result means the next fetch has
-                    // not started yet; show it as loading rather than as data.
-                    result={result.status === "ready" ? { status: "loading" } : result}
-                    onRetry={() => setRetryCount((count) => count + 1)}
-                    driverHint={needsDrivers}
-                  />
-                )}
-              </PublicCard>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <Button asChild variant="outline" className="rounded-none">
-                  <Link href={`/generator?plot=${plot.key}`} onClick={openInGenerator}>
-                    Open in the full generator
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Link>
-                </Button>
-                <p className="text-xs text-zinc-500">
-                  25 more chart types, every session back to 2025.
-                </p>
-              </div>
-            </div>
-
-            {plot.explainer && <ExplainerPanel explainer={plot.explainer} />}
           </div>
         )}
       </div>
+
+      {/* Outright, not behind a button: "how do two drivers compare?" means nothing until you can say which two. */}
+      {plot && needsDrivers && requirement && (
+        <div className="mt-6">
+          <DriverPicker
+            requirement={requirement}
+            allDrivers={driverPool}
+            driver1={driver1}
+            driver2={driver2}
+            multiDrivers={multiDrivers}
+            onDriver1Change={setDriver1}
+            onDriver2Change={setDriver2}
+            onMultiDriversChange={setMultiDrivers}
+          />
+        </div>
+      )}
+
+      {plot && (
+        <div className="mt-10 grid gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+          <div className="min-w-0">
+            {answers.length > 1 && (
+              <div role="group" aria-label="Charts" className="mb-4 flex flex-wrap gap-1.5">
+                {answers.map((def) => (
+                  <Toggle key={def.key} isOn={def.key === plot.key} onClick={() => setPlotKey(def.key)}>
+                    {def.shortTitle}
+                  </Toggle>
+                ))}
+              </div>
+            )}
+
+            {headline && <p className="font-figures mb-3 text-xl font-semibold tabular-nums text-bone">{headline}</p>}
+
+            <div className="border-t border-[#2e2e2e] pt-4">
+              {hasMatchingResult && result.status === "ready" ? (
+                <ChartViewport title={plot.title} domainZoomable={plot.domainZoomable}>
+                  {({ isExpanded }) =>
+                    plot.render(
+                      result.data,
+                      {
+                        ...SIMPLE_CHART_SETTINGS,
+                        chartHeight: isExpanded
+                          ? Math.max(400, Math.round(window.innerHeight * 0.92) - 110)
+                          : SIMPLE_CHART_SETTINGS.chartHeight,
+                      },
+                      result.ctx,
+                    )
+                  }
+                </ChartViewport>
+              ) : (
+                <StatusPanel
+                  // A ready-but-mismatched result means the next fetch has
+                  // not started yet; show it as loading rather than as data.
+                  result={result.status === "ready" ? { status: "loading" } : result}
+                  onRetry={() => setRetryCount((count) => count + 1)}
+                  driverHint={needsDrivers}
+                />
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <GoLink href={`/generator?plot=${plot.key}`} onClick={openInGenerator} compact>
+                {EXPLORE.generator}
+              </GoLink>
+              <p className={SMALL}>{EXPLORE.chartTypes(PLOT_CATALOG.length)}</p>
+            </div>
+          </div>
+
+          {plot.explainer && <ExplainerPanel explainer={plot.explainer} />}
+        </div>
+      )}
     </TooltipProvider>
   )
 }
@@ -447,63 +367,31 @@ function StatusPanel({
   /** Suggest changing drivers — some pairings genuinely have no data. */
   driverHint?: boolean
 }) {
-  const base = "flex h-[520px] flex-col items-center justify-center gap-3 text-center"
+  const base = "flex min-h-[320px] flex-col items-start gap-3 pt-6 lg:min-h-[520px]"
 
   if (result.status === "loading" || result.status === "idle") {
     return (
-      <div className={`${base} text-zinc-500`}>
-        <DiamondLoader size={36} label="Loading the data…" />
+      <div className={base} role="status">
+        <p className="text-[#cfcfcf]">{EXPLORE.loading}</p>
       </div>
     )
   }
 
-  if (result.status === "not_ready") {
-    return (
-      <div className={`${base} text-zinc-400`}>
-        <Clock className="h-5 w-5 text-primary" />
-        <p className="text-sm font-medium">No data for this session</p>
-        <p className="max-w-sm text-xs text-zinc-500">
-          Sessions after mid-October 2026 can&apos;t be analysed: F1&apos;s timing data now requires a
-          paid F1 TV login. Earlier sessions are in the archive.
-        </p>
-        <RetryButton onRetry={onRetry} />
-      </div>
-    )
-  }
-
-  if (result.status === "unavailable") {
-    return (
-      <div className={`${base} text-zinc-400`}>
-        <AlertTriangle className="h-5 w-5 text-yellow-500" />
-        <p className="text-sm font-medium">Service temporarily unavailable</p>
-        <p className="max-w-sm text-xs text-zinc-500">{result.message}</p>
-        <RetryButton onRetry={onRetry} />
-      </div>
-    )
-  }
+  const [title, message] =
+    result.status === "not_ready"
+      ? [EXPLORE.noData, EXPLORE.paywall]
+      : result.status === "unavailable"
+        ? [EXPLORE.unavailable, result.message]
+        : [result.status === "empty" ? EXPLORE.empty : EXPLORE.failed, result.message]
 
   return (
-    <div className={`${base} text-zinc-400`}>
-      <AlertTriangle className="h-5 w-5 text-yellow-500" />
-      <p className="text-sm font-medium">
-        {result.status === "empty" ? "Nothing to show here" : "Could not load this chart"}
-      </p>
-      <p className="max-w-sm text-xs text-zinc-500">{result.message}</p>
-      {driverHint && (
-        <p className="max-w-sm text-xs text-zinc-600">
-          Not every driver has data for every session — try a different driver above.
-        </p>
-      )}
-      <RetryButton onRetry={onRetry} />
+    <div className={base} role="alert">
+      <p className="font-semibold text-bone">{title}</p>
+      <p className="max-w-[60ch] text-[#cfcfcf]">{message}</p>
+      {driverHint && (result.status === "empty" || result.status === "error") && <p className={SMALL}>{EXPLORE.otherDriver}</p>}
+      <GoButton tone="quiet" compact onClick={onRetry}>
+        {EXPLORE.retry}
+      </GoButton>
     </div>
-  )
-}
-
-function RetryButton({ onRetry }: { onRetry: () => void }) {
-  return (
-    <Button variant="outline" size="sm" className="mt-1 rounded-none" onClick={onRetry}>
-      <RefreshCw className="mr-2 h-3.5 w-3.5" />
-      Try again
-    </Button>
   )
 }

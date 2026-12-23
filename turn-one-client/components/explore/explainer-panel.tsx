@@ -1,56 +1,32 @@
-import { BookOpen, Eye, Lightbulb } from "lucide-react"
-import { PublicCard } from "@/components/site/public-card"
+import { EXPLORE } from "@/lib/site/explore"
 import type { PlotExplainer } from "@/lib/plots/types"
 
 /**
- * The "how to read this" panel that sits beside every Simple Mode chart.
- *
- * This is the point of Simple Mode. Rival tools all put their explanatory
- * material on a separate FAQ page, which is no use at the moment someone is
- * staring at a chart wondering what it means — so the explanation lives right
- * next to the thing being explained, and stays open rather than hiding behind a
- * tooltip.
+ * How to read the chart beside it. Rival tools put this on a separate FAQ page,
+ * which is no use at the moment someone is staring at a chart, so it stays open
+ * next to the thing being explained.
  */
 export function ExplainerPanel({ explainer }: { explainer: PlotExplainer }) {
   return (
-    <PublicCard accent className="h-full p-5">
-      <div className="flex items-center gap-2">
-        <BookOpen className="h-4 w-4 text-primary" />
-        <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-primary">
-          How to read this
-        </p>
-      </div>
-
-      <p className="mt-3 text-sm leading-relaxed text-zinc-200">{explainer.whatItShows}</p>
-
-      <ul className="mt-4 space-y-2">
+    <aside className="space-y-4 border-t border-[#2e2e2e] pt-5 text-[#cfcfcf]">
+      <h2 className="font-display text-3xl leading-none tracking-normal text-bone">{EXPLORE.howToRead}</h2>
+      <p className="text-bone">{explainer.whatItShows}</p>
+      <ul className="list-disc space-y-2 pl-5 marker:text-[#8f8f8f]">
         {explainer.howToRead.map((line) => (
-          <li key={line} className="flex gap-2.5 text-sm leading-relaxed text-zinc-400">
-            <Eye className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-600" />
-            <span>{line}</span>
-          </li>
+          <li key={line}>{line}</li>
         ))}
       </ul>
-
-      {explainer.whatToLookFor && (
-        <div className="mt-4 flex gap-2.5 border-t border-zinc-800 pt-4">
-          <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-yellow-500" />
-          <p className="text-sm leading-relaxed text-zinc-400">{explainer.whatToLookFor}</p>
-        </div>
-      )}
-
+      {explainer.whatToLookFor && <p className="border-t border-[#2e2e2e] pt-4">{explainer.whatToLookFor}</p>}
       {explainer.glossary && explainer.glossary.length > 0 && (
-        <dl className="mt-4 space-y-2.5 border-t border-zinc-800 pt-4">
+        <dl className="space-y-3 border-t border-[#2e2e2e] pt-4 text-base">
           {explainer.glossary.map((entry) => (
             <div key={entry.term}>
-              <dt className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-                {entry.term}
-              </dt>
-              <dd className="mt-0.5 text-xs leading-relaxed text-zinc-500">{entry.definition}</dd>
+              <dt className="font-semibold text-bone">{entry.term}</dt>
+              <dd className="text-[#a59f94]">{entry.definition}</dd>
             </div>
           ))}
         </dl>
       )}
-    </PublicCard>
+    </aside>
   )
 }

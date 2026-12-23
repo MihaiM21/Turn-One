@@ -7,7 +7,6 @@ import { AnalyticsConsent } from "@/components/analytics/analytics-consent"
 import { AuthProvider } from "@/components/auth/auth-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/sonner";
-import { PageLoadingProvider } from "@/components/providers/page-loading-provider";
 import { VersionProvider } from "@/components/providers/version-provider";
 import { generateSEO, generateOrganizationSchema, generateWebsiteSchema } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -61,15 +60,13 @@ export default function RootLayout({ children, }: {
                 <ThemeProvider attribute="data-theme" themes={["t1"]} defaultTheme="t1" enableSystem={false} disableTransitionOnChange>
                     <AuthProvider>
                         <VersionProvider>
-                            <PageLoadingProvider>
-                                {/* No loading screen here: the browser would hold back every finished public page behind it.
-                                    The app has its own in app/(dashboard)/layout.tsx. */}
-                                {children}
-                                <Toaster />
-                                <Suspense fallback={null}>
-                                    <AnalyticsConsent />
-                                </Suspense>
-                            </PageLoadingProvider>
+                            {/* No loading screen here: the browser would hold back every finished public page behind it.
+                                The app has its own in app/(dashboard)/layout.tsx. */}
+                            {children}
+                            <Toaster />
+                            <Suspense fallback={null}>
+                                <AnalyticsConsent />
+                            </Suspense>
                         </VersionProvider>
                     </AuthProvider>
                 </ThemeProvider>

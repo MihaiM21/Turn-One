@@ -36,7 +36,7 @@ import { ADMIN_LAPS_PANELS } from "@/lib/workbench/levels";
 
 import { LapForm } from "./lap-form";
 import { day } from "./laps-panel";
-import { useAnswer } from "./use-answer";
+import { useAnswer } from "@/hooks/use-answer";
 import type { Repair } from "./use-repair";
 
 interface LapPanelProps {

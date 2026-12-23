@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { AdminsOnly } from "@/components/admin/laps/admins-only";
-import { useAnswer } from "@/components/admin/laps/use-answer";
+import { AdminsOnly } from "@/components/admin/admins-only";
+import { useAnswer } from "@/hooks/use-answer";
 import { Desk } from "@/components/workbench/desk";
 import { getBackups, type Backup, type SourceId } from "@/lib/admin/backups";
 import { BACKUPS_LAYOUTS, BACKUPS_PANELS, type BackupsPanelId } from "@/lib/workbench/levels";

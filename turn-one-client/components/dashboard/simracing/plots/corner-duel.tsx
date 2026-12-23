@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from "recharts";
 import { useCursorSync } from "@/components/dashboard/simracing/charts/uplot";
 import { CHART, TOOLTIP_STYLE, AXIS_TICK, asNumber, asString } from "@/components/dashboard/simracing/charts/chart-theme";
+import { useUnits } from "@/hooks/use-units";
 import { cornerDeltas } from "@/lib/simracing/lap-telemetry";
 import type { SimPlotContext } from "@/lib/simracing/plot-catalog";
 
@@ -21,6 +22,7 @@ interface CornerDuelRow {
  */
 export function CornerDuelPlot({ ctx }: { ctx: SimPlotContext }) {
     const { corners, refLapId, colors, labels } = ctx;
+    const { speed: speed_ } = useUnits();
 
     const nonRefLapIds = useMemo(
         () => (corners?.lapIds ?? []).filter(id => id !== refLapId),
@@ -50,7 +52,8 @@ export function CornerDuelPlot({ ctx }: { ctx: SimPlotContext }) {
 
             for (const lapId of nonRefLapIds) {
                 const i = lapIndex.get(lapId);
-                speedRow[lapId] = i != null ? delta?.minSpeedDeltaKmh[i] ?? null : null;
+                const kmh = i != null ? delta?.minSpeedDeltaKmh[i] ?? null : null;
+                speedRow[lapId] = kmh == null ? null : speed_.of(kmh);
                 timeRow[lapId] = i != null ? delta?.timeDeltaMs[i] ?? null : null;
                 brakingForRow[lapId] = i != null ? delta?.brakingPointDeltaM[i] ?? null : null;
             }
@@ -60,7 +63,7 @@ export function CornerDuelPlot({ ctx }: { ctx: SimPlotContext }) {
         });
 
         return { speedData: speed, timeData: time, cornerBounds: bounds, brakingDeltaByCorner: braking };
-    }, [corners, deltaRows, nonRefLapIds]);
+    }, [corners, deltaRows, nonRefLapIds, speed_]);
 
     const { setZoom } = useCursorSync();
 
@@ -71,16 +74,14 @@ export function CornerDuelPlot({ ctx }: { ctx: SimPlotContext }) {
 
     if (!corners || !nonRefLapIds.length) {
         return (
-            <div className="flex h-32 items-center justify-center font-mono text-sm text-muted-foreground/70">
-                No matched corners for these laps
-            </div>
+            <p className="text-ink-mid">No matched corners for these laps</p>
         );
     }
 
     return (
         <div className="space-y-4">
             <div>
-                <p className="mb-1 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Apex speed Δ (km/h)</p>
+                <p className="mb-1 text-ink-mid">Slowest speed against the reference, {speed_.name}</p>
                 <div style={{ height: 220 }}>
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart
@@ -103,7 +104,7 @@ export function CornerDuelPlot({ ctx }: { ctx: SimPlotContext }) {
                                     const corner = asString((item?.payload as CornerDuelRow | undefined)?.corner ?? "");
                                     const brakeDelta = brakingDeltaByCorner.get(corner)?.[lapId];
                                     const brakeText = brakeDelta != null ? `, brk ${brakeDelta > 0 ? "+" : ""}${brakeDelta.toFixed(0)}m` : "";
-                                    return [`${value > 0 ? "+" : ""}${value.toFixed(1)} km/h${brakeText}`, labels[lapId] ?? lapId];
+                                    return [`${value > 0 ? "+" : ""}${value.toFixed(1)} ${speed_.name}${brakeText}`, labels[lapId] ?? lapId];
                                 }}
                             />
                             <Legend formatter={(v: string) => labels[v] ?? v} wrapperStyle={{ fontSize: 11 }} />
@@ -116,7 +117,7 @@ export function CornerDuelPlot({ ctx }: { ctx: SimPlotContext }) {
             </div>
 
             <div>
-                <p className="mb-1 text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Time gained / lost (ms)</p>
+                <p className="mb-1 text-ink-mid">Time gained or lost, ms. Below zero is quicker.</p>
                 <div style={{ height: 220 }}>
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart
@@ -148,9 +149,7 @@ export function CornerDuelPlot({ ctx }: { ctx: SimPlotContext }) {
                 </div>
             </div>
 
-            <p className="text-[11px] text-muted-foreground/70">
-                Click a bar to zoom every synced chart into that corner. Positive = faster / gained time vs the reference.
-            </p>
+            <p className="text-ink-dim">Click a bar to zoom the traces into that corner.</p>
         </div>
     );
 }

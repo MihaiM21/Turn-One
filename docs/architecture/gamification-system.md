@@ -6,7 +6,7 @@
 
 Users wager coins on F1 race outcomes. A `Prediction` (see [`domain-model.md`](./domain-model.md)) captures podium picks (`PodiumP1/P2/P3`), `FastestLapDriver`, `PolePositionDriver`, `FirstRetirementLap`, `WillThereBeASafetyCar`, `NumberOfDnfs`, plus `CoinsWagered`/`PotentialPayout`.
 
-**Creation**: `POST /api/prediction` (`PredictionController` → `IPredictionService.CreatePredictionAsync`) — frontend entry point is `components/dashboard/games/prediction-game.tsx` via `predictionService.createPrediction()`.
+**Creation**: `POST /api/prediction` (`PredictionController` → `IPredictionService.CreatePredictionAsync`) — frontend entry point is `components/games/use-prediction-form.ts` via `predictionService.createPrediction()`.
 
 **Settlement**: An admin submits actual results via `POST /api/prediction/race/{raceId}/validate` with a `RaceResultsDto`. `IPredictionService.SettleRaceAsync` loops every pending prediction for that race, compares predicted vs. actual, and sets `Status` to `WON` / `LOST` / `PARTIAL`, then awards `PointsEarned`/`CoinsEarned` and records a `CoinTransaction` (`PREDICTION_WIN` or similar). **The exact point-scoring formula (how partial credit is weighted per correct field) was not confirmed during research — read `PredictionService.SettleRaceAsync` in `Infrastructure/Services/` directly before relying on the specifics.**
 

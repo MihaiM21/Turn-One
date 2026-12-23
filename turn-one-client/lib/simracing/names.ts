@@ -16,5 +16,5 @@ export function carName(model: string | null | undefined): string {
 /** "AC_PRACTICE" and "Practice" as "Practice". */
 export function sessionKind(session: { sessionKind?: string; sessionType?: string }): string {
   const raw = (session.sessionKind || session.sessionType || "").replace(/^AC_/, "").replace(/_/g, " ").trim().toLowerCase();
-  return raw && raw !== "unknown" ? raw[0].toUpperCase() + raw.slice(1) : "";
+  return raw && raw !== "unknown" && raw !== "other" ? raw[0].toUpperCase() + raw.slice(1) : "";
 }

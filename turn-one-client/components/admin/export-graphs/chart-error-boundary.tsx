@@ -1,18 +1,13 @@
 "use client"
 
 import { Component, type ReactNode } from "react"
-import { AlertTriangle } from "lucide-react"
+
+import { PanelNote } from "@/components/workbench/panel"
 
 interface ChartErrorBoundaryProps {
   /** Changing this value resets the boundary (e.g. when switching plots). */
   resetKey?: unknown
   children: ReactNode
-  /** Optional custom fallback height to match the preview area. */
-  minHeight?: number
-}
-
-interface ChartErrorBoundaryState {
-  error: Error | null
 }
 
 /**
@@ -20,13 +15,10 @@ interface ChartErrorBoundaryState {
  * single malformed chart shows an inline message instead of escalating to the
  * app-wide error boundary (the full-page 500).
  */
-export class ChartErrorBoundary extends Component<
-  ChartErrorBoundaryProps,
-  ChartErrorBoundaryState
-> {
-  state: ChartErrorBoundaryState = { error: null }
+export class ChartErrorBoundary extends Component<ChartErrorBoundaryProps, { error: Error | null }> {
+  state: { error: Error | null } = { error: null }
 
-  static getDerivedStateFromError(error: Error): ChartErrorBoundaryState {
+  static getDerivedStateFromError(error: Error) {
     return { error }
   }
 
@@ -35,7 +27,6 @@ export class ChartErrorBoundary extends Component<
   }
 
   componentDidUpdate(prevProps: ChartErrorBoundaryProps) {
-    // Reset when the rendered chart/data changes so a new plot can render.
     if (prevProps.resetKey !== this.props.resetKey && this.state.error) {
       this.setState({ error: null })
     }
@@ -44,16 +35,8 @@ export class ChartErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div
-          className="flex flex-col items-center justify-center gap-2 text-center"
-          style={{ minHeight: this.props.minHeight ?? 700 }}
-        >
-          <AlertTriangle className="h-6 w-6 text-amber-400" />
-          <span className="font-medium text-amber-400">Couldn’t render this chart</span>
-          <span className="max-w-md text-xs text-zinc-500">
-            The data for this session is in an unexpected shape. Try another
-            session or plot.
-          </span>
+        <div role="alert" className="pt-1">
+          <PanelNote>This chart couldn’t be drawn: the data for this session isn’t in the shape we expect. Try another session or plot.</PanelNote>
         </div>
       )
     }

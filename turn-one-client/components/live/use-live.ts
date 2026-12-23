@@ -39,8 +39,8 @@ export function useEveryMoment(onMoment: () => void): void {
 /** Nothing for this long, and the sim is paused or closed, milliseconds. */
 const QUIET_MS = 3000;
 
-/** The live feed of your own car. */
-export function useLiveFeed(onLap: (lap: LapProcessedEvent) => void): { store: LiveStore; feed: Feed; isOldLink: boolean } {
+/** The live feed of your own car, or of somebody else's session when `watched` names one. */
+export function useLiveFeed(onLap: (lap: LapProcessedEvent) => void, watched?: string): { store: LiveStore; feed: Feed; isOldLink: boolean } {
   const [store] = useState(() => createLiveStore());
   const [connection, setConnection] = useState<ConnectionStatus>("connecting");
   const [isMoving, setMoving] = useState(false);
@@ -68,23 +68,23 @@ export function useLiveFeed(onLap: (lap: LapProcessedEvent) => void): { store: L
     simTelemetryService.onTick(onTick);
     simTelemetryService.onPhysics(onPhysics);
     simTelemetryService.onLapProcessed(onProcessed);
-    void simTelemetryService.connect();
+    void simTelemetryService.connect(watched);
     return () => {
       clearTimeout(quiet);
       simTelemetryService.offStatusChange(setConnection);
       simTelemetryService.offTick(onTick);
       simTelemetryService.offPhysics(onPhysics);
       simTelemetryService.offLapProcessed(onProcessed);
-      void simTelemetryService.disconnect();
+      void simTelemetryService.disconnect(watched);
     };
-  }, [store, latest]);
+  }, [store, latest, watched]);
 
   const feed: Feed = isMoving ? "driving" : connection === "connecting" || connection === "reconnecting" ? "connecting" : connection === "disconnected" ? "disconnected" : hasBeen ? "paused" : "waiting";
   return { store, feed, isOldLink };
 }
 
 /** The lap to be measured against in this session, looked for again whenever a lap was worked out. */
-export function useReference(store: LiveStore, session: SimSession | null, version: number): { name: string | null; hasLooked: boolean } {
+export function useReference(store: LiveStore, session: SimSession | null, version: number, isTheirs = false): { name: string | null; hasLooked: boolean } {
   const { sessions } = useShell();
   const [found, setFound] = useState<{ id: string; name: string | null } | null>(null);
   const all = useLatest(sessions.all);
@@ -95,9 +95,9 @@ export function useReference(store: LiveStore, session: SimSession | null, versi
     const look = async () => {
       const own = getLaps(session.id).then(fromSession, () => []);
       const profile = session.trackProfileId;
-      const onTrack = profile ? getMyTrackLaps(profile, { valid: true, limit: 500 }).then((page) => fromTrack(page.items, session.carModel), () => []) : [];
+      const onTrack = profile && !isTheirs ? getMyTrackLaps(profile, { valid: true, limit: 500 }).then((page) => fromTrack(page.items, session.carModel), () => []) : [];
       // By name too: a sim can call a track something else after an update, and then its laps are filed apart.
-      const byName = bestSessionLaps(session, all.current ?? []);
+      const byName = isTheirs ? [] : bestSessionLaps(session, all.current ?? []);
       // Hardly ever more than the first one: the others are for laps that turn out to be half recorded.
       for (const lap of rankReferences([...(await own), ...(await onTrack), ...(await byName)]).slice(0, 4)) {
         const telemetry = await getLapTelemetry(lap.lapId, { step: GRID_M }).catch(() => null);
@@ -111,7 +111,8 @@ export function useReference(store: LiveStore, session: SimSession | null, versi
           refName: "",
           isRefBest: false,
         });
-        if (view) return { name: nameReference(lap, formatLapTime(lap.timeMs)), view, sectorsMs: telemetry.summary.sectorsMs.map((ms) => ms ?? 0), timeMs: lap.timeMs };
+        const time = formatLapTime(lap.timeMs);
+        if (view) return { name: isTheirs ? `their best, ${time}` : nameReference(lap, time), view, sectorsMs: telemetry.summary.sectorsMs.map((ms) => ms ?? 0), timeMs: lap.timeMs };
       }
       return null;
     };
