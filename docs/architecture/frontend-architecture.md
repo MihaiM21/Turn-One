@@ -43,7 +43,7 @@ One lap against another, in panels that share a cursor. `components/lap/workbenc
 
 The words of a page are in one file, `lib/site/<page>.ts`, and what several pages share in `lib/site/shared.ts`. The pages themselves are in `components/site-v2/pages/` (Home in `components/home/`). Figures come from code or from the recorded lap, and tests check the ones that are written out. The leaderboard on Home shows real laps as soon as a featured board has some (`lib/server/featured-board.ts`), and marked samples until then.
 
-Addresses that 2.0 folded into another page redirect for good: `/about` to `/company`, `/how-it-works` to `/download`, `/news` to `/f1`. Examples, Explore, the legal pages and the race pages of the archive still have the look from before, under the new header.
+Addresses that 2.0 folded into another page redirect for good: `/about` to `/company`, `/how-it-works` to `/download`, `/news` to `/f1`, `/examples` to `/explore`. The legal pages share `components/site-v2/pages/legal.tsx`. Pages that lead nowhere (not found, an error) are `components/site-v2/dead-end.tsx`.
 
 The picture for shared links of every page is listed in `lib/site/social.ts` and drawn by `scripts/rig/posters.mjs`.
 
@@ -61,7 +61,7 @@ There is no loading screen around public pages: a finished page would wait behin
 - `live/` is F1 live timing and `generator/` the plot generator, both tabs of F1 Archive.
 - `admin/` is for admins. The pages are only hidden; the backend's `[Authorize(Roles = "ADMIN")]` is what protects them.
 
-Analysis, Coach, Spectate, Docs, Account, the games and Admin have the frame and colours of the rest, and their own contents from before.
+Every one of them is made of panels, except Docs, which is a page to read. `AdminsOnly` (`components/admin/admins-only.tsx`) is around each admin page. A panel that a link asks for, such as `/games?tab=trivia`, opens even when the level has it closed (`asked` on `<Desk>`).
 
 ### The app frame
 
@@ -187,19 +187,18 @@ Core libraries for protocol-v2 telemetry processing and visualization:
 |---|---|---|
 | Hooks | `use-kebab-case.ts` | `use-units.ts`, `use-tokens.ts` |
 | Services | `camelCaseService.ts` | `gameService.ts`, `newsService.ts`, `adminService.ts` |
-| Components | PascalCase folders + files | `dashboard/games/prediction-game.tsx` |
+| Components | PascalCase folders + files | `games/games-desk.tsx` |
 | Types | `kebab-case-types.ts` | `auth-types.ts`, `game-types.ts`, `news-types.ts` |
 
-Folders: `components/ui/` = Radix/shadcn primitives; `components/site-v2/`, `components/home/`, `components/rig/` = the public site; `components/shell/` = the app frame; `components/workbench/` = what panels are made of; `components/{app-home,sessions,lap,live,boards,computers,driver,settings,overlays,rewards}/` = one folder for each app page; `components/dashboard/` = the pages that keep their contents from before (games, analysis, coach, plots, live timing); `components/site/` = pieces of Examples and Explore; `components/providers/` = Context providers; `lib/constants/` = static data (drivers, races, season fixtures, store items, mocks); `lib/export/` = chart export utilities; `lib/simracing/` = telemetry protocol/analysis logic.
+Folders: `components/site-v2/`, `components/home/`, `components/explore/`, `components/rig/` = the public site; `components/shell/` = the app frame; `components/workbench/` = what panels are made of (`Panel`, `DataTable`, `TextField`, `Figures`, `Choices`, `Confirm`…); one folder for each app page or group of pages (`app-home`, `sessions`, `lap`, `live`, `spectate`, `analysis`, `coach`, `boards`, `computers`, `setup`, `beta`, `driver`, `settings`, `overlays`, `rewards`, `games`, `timing`, `admin`…); `components/dashboard/` = the charts of the F1 archive and of Analysis; `components/ui/` = tooltip, toasts and badge; `components/providers/` = Context providers; `lib/constants/` = static data (drivers, races, season fixtures, store items); `lib/export/` = saving a chart or a session as a picture; `lib/simracing/` = telemetry protocol/analysis logic.
 
 ## State management
 
 No Redux/Zustand — **Context API + hooks** only:
 
-- `PageLoadingProvider` — global loading overlay.
 - Local component state (`useState`) for feature-level data.
 - A lightweight custom event bus: `useBalanceRefresh(callback)` listens for a `'turn-one:balance-changed'` `window` event, dispatched after coin transactions, to refetch balances without prop drilling.
-- Notable reusable hooks: `useToast()` (Sonner), `useUser()`, `usePageMaintenance(slug)` (renders a `MaintenanceScreen` if an admin has disabled that page — see `PageStatus` in [`domain-model.md`](./domain-model.md)).
+- Notable reusable hooks: `useAnswer(key, ask)` (one question to the server, with its loading and error state), `useUser()`, `usePageMaintenance(slug)` (renders a `MaintenanceScreen` if an admin has disabled that page — see `PageStatus` in [`domain-model.md`](./domain-model.md)).
 
 ## Key domain types
 

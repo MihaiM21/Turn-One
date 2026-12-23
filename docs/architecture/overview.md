@@ -31,7 +31,7 @@ See [`backend-architecture.md`](./backend-architecture.md) for the layer breakdo
 | Layer | Technology |
 |---|---|
 | Frontend framework | Next.js 15 (App Router), React 19, TypeScript |
-| Frontend styling | Tailwind CSS, Radix UI / shadcn primitives |
+| Frontend styling | Tailwind CSS, Radix UI for menus and dialogs |
 | Frontend charts | Recharts |
 | Frontend state | React Context API + hooks (no Redux/Zustand) |
 | Backend framework | ASP.NET Core 10 (.NET 10), C# |
