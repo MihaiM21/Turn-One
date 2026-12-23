@@ -68,7 +68,7 @@ export function SessionLapsPanel({ data, rows, picked, onRead, onCompare }: Sess
       },
     },
     { title: "Read", cell: radio("read", (r) => r.isShown, () => false, "Read", onRead) },
-    { title: "Against", cell: radio("against", (r) => r.isRef, (r) => !r.timeMs || r.isShown, "Compare with", onCompare) },
+    { title: "Against", cell: radio("against", (r) => r.isRef, (r) => !r.timeMs || r.isShown || !!r.isPiece, "Compare with", onCompare) },
   ];
 
   return (

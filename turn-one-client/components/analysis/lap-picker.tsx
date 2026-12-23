@@ -15,6 +15,7 @@ import { formatLapTime, formatSigned } from "@/lib/lap/format";
 import { PLAN_FEATURES } from "@/lib/plan-features";
 import { firstPair, lastTrack, makeReference, toggleLap, type Selection } from "@/lib/simracing/analysis-selection";
 import { getMyTrackLaps, getMyTracks, getTrackProfile, reprocessLap } from "@/lib/simracing/api";
+import { isPiece } from "@/lib/simracing/lap-choice";
 import { carName, sessionKind } from "@/lib/simracing/names";
 import type { LapOverlayDto, TrackLapListItemDto } from "@/lib/simracing/protocol";
 import { simMeta } from "@/lib/simracing/sims";
@@ -52,7 +53,7 @@ export function LapPicker({ selection, onChange, overlay, series }: LapPickerPro
   const laps = useAnswer(trackId && `${trackId} ${isValidOnly} ${car} ${withPublic}`, () =>
     getMyTrackLaps(trackId!, { valid: isValidOnly || undefined, car: car || undefined, includePublic: withPublic, limit: 200 }),
   );
-  const found = laps.isStale ? undefined : laps.data?.items;
+  const found = laps.isStale ? undefined : laps.data?.items.filter((l) => !isPiece(l));
   const items = found && [...found].sort((a, b) => +new Date(b.sessionStartedAt) - +new Date(a.sessionStartedAt) || a.lapNumber - b.lapNumber);
 
   // Without a link the page opens on something to look at: the last track, and the two quickest laps there. Once.

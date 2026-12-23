@@ -12,6 +12,7 @@ import { useIsWide } from "@/hooks/use-is-wide";
 import { usePlan } from "@/hooks/use-plan";
 import { formatLapTime } from "@/lib/lap/format";
 import { pickLaps } from "@/lib/lap/pick";
+import { isPiece } from "@/lib/simracing/lap-choice";
 import type { TraceAxis } from "@/lib/lap/store";
 import type { SimLap } from "@/lib/simracing/api";
 import { cn } from "@/lib/utils";
@@ -141,7 +142,7 @@ export function SessionLap({ id }: { id: string }) {
             value={picked.ref ?? NO_LAP}
             options={[
               ...(picked.ref === null ? [{ value: NO_LAP, label: "No other lap" }] : []),
-              ...byNumber.filter((l) => l.lapNumber !== picked.lap).map((l) => ({ value: l.lapNumber, label: nameOf(l) })),
+              ...byNumber.filter((l) => l.lapNumber !== picked.lap && !isPiece(l)).map((l) => ({ value: l.lapNumber, label: nameOf(l) })),
             ]}
             onChange={(ref) => ref !== NO_LAP && compare(ref)}
             className={cn("max-stage:min-w-0 max-stage:flex-1", barKey)}

@@ -24,6 +24,18 @@ describe("which laps to open", () => {
   it("doesn't take what a restart left behind for a lap", () => {
     expect(pickLaps([lap(1, 125460, { isValid: false, kind: "OutLap" }), lap(2, 55)], none)).toEqual({ lap: 1, ref: null });
   });
+  it("never compares with a piece of a lap, or a piece with a lap", () => {
+    // The game was closed two seconds into lap 3, which still has the time the sim gave it.
+    const cut = [lap(1, 132962), lap(2, 133102, { isValid: false }), lap(3, 131622, { isValid: false, kind: "Partial" })];
+    expect(pickLaps(cut, none)).toEqual({ lap: 1, ref: 2 });
+    expect(pickLaps(cut, { lap: 1, ref: 3 })).toEqual({ lap: 1, ref: 2 });
+    expect(pickLaps(cut, { lap: 3, ref: 1 })).toEqual({ lap: 3, ref: null });
+    expect(lapRows(cut, { lap: 1, ref: 2 }).map((r) => [r.isPiece, r.note])).toEqual([
+      [false, undefined],
+      [false, "Not valid"],
+      [true, "Part of a lap"],
+    ]);
+  });
   it("is nothing without laps, and the only one when there is one", () => {
     expect(pickLaps([], none)).toBeNull();
     expect(pickLaps([lap(5, null)], none)).toEqual({ lap: 5, ref: null });

@@ -125,7 +125,7 @@ export function LapsPanel({ className }: { className?: string }) {
       title: "Gap",
       cell: (l) => {
         if (l.isRef) return <span className="text-ink-dim">{l.isBest ? "best" : "compared"}</span>;
-        if (!l.timeMs || !ref?.timeMs) return <span className="text-ink-dim">{l.note ?? null}</span>;
+        if (!l.timeMs || !ref?.timeMs || l.isPiece) return <span className="text-ink-dim">{l.note ?? null}</span>;
         const gap = (l.timeMs - ref.timeMs) / 1000;
         return <span className={gap > 0 ? "text-lost" : "text-gained"}>{formatSigned(gap, 3)}</span>;
       },
@@ -140,7 +140,7 @@ export function LapsPanel({ className }: { className?: string }) {
                 name="against"
                 aria-label={`Compare with lap ${l.number}`}
                 checked={l.isRef}
-                disabled={!l.timeMs || l.isShown}
+                disabled={!l.timeMs || l.isShown || l.isPiece}
                 onClick={(e) => e.stopPropagation()}
                 onChange={() => actions.onCompare(l.number)}
                 className="size-4 accent-ink align-middle"

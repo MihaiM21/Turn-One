@@ -15,6 +15,8 @@ export interface LapRow {
   isValid: boolean;
   /** Such as "Out lap", for one that was never meant to be quick. */
   note?: string;
+  /** Not all of it was recorded, so it can be read but not compared. */
+  isPiece?: boolean;
 }
 
 /** What a sim can leave out of a lap. */
