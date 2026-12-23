@@ -32,7 +32,7 @@ If you're searching for something specific, here's roughly which file has it:
 - **News page / standings / lap-time distribution / tyre stints** → `news-external-data.md`
 - **Cloudflare Worker / F1 proxy** → `realtime-signalr.md` (usage) — worker source itself lives at `docs/cloudflare-worker-f1-proxy.js`
 - **Confused about two similar-sounding terms** → `glossary.md`
-- **Deployment** → `docker-compose.yml` (every setting a server needs, with its default) and "With Docker" in the root `ReadMe.md`. The Docker build and deploy jobs in `pipeline.yml` are commented out: CI lints, builds and tests.
+- **Deployment** → `docker-compose.yml` (every setting a server needs, with its default) and "With Docker" in the root `ReadMe.md`. `pipeline.yml` tests every push and pull request, then builds the images on pushes to `dev` and `master`, starts the stack from them (`docker/smoke-test.sh`) and keeps them private on ghcr.io.
 - **Versioning, commits, SEO, monitoring** → the older files under `docs/old/`; check them against the code before relying on them.
 
 ## Known gaps
