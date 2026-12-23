@@ -147,6 +147,18 @@ public class AdminBackupsControllerTests : IDisposable
         Status(await Controller().Delete(backup.Id, default)).Should().Be(409);
     }
 
+    [Fact]
+    public async Task No_Room_Answers_409_With_The_Numbers_And_Starts_Nothing()
+    {
+        _h.FreeBytes = 1L << 20;
+
+        var result = await Controller().Create(null, default);
+
+        Status(result).Should().Be(409);
+        ((ObjectResult)result).Value!.ToString().Should().Contain("the server has 1 MB free");
+        _h.Store.List().Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData()]
     [InlineData("mongo")]

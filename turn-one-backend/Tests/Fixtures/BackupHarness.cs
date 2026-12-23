@@ -13,7 +13,7 @@ public sealed class BackupHarness : IDisposable
 
     private readonly string _base = Path.Combine(Path.GetTempPath(), "backup-tests-" + Guid.NewGuid().ToString("N"));
 
-    public BackupHarness(int keep = 5)
+    public BackupHarness(int keep = 5, TimeSpan? partTimeout = null)
     {
         Directory.CreateDirectory(Uploads);
         File.WriteAllText(Path.Combine(Uploads, "a.png"), "picture");
@@ -22,6 +22,8 @@ public sealed class BackupHarness : IDisposable
             Directory = Path.Combine(_base, "backups"),
             UploadsDirectory = Uploads,
             Keep = keep,
+            PartTimeout = partTimeout ?? TimeSpan.FromMinutes(120),
+            FreeSpace = _ => FreeBytes,
             ConnectionString = $"Host=db.test;Database=turnone;Username=postgres;Password={DbPassword}",
             InfluxToken = InfluxToken,
         };
@@ -29,6 +31,8 @@ public sealed class BackupHarness : IDisposable
         Service = new BackupService(Options, Store, Tools, Postgres, Influx, new FakeVersion(), Time, NullLogger<BackupService>.Instance);
     }
 
+    /// <summary>Null when it can't be told, which is how most tests leave it.</summary>
+    public long? FreeBytes { get; set; }
     public string Uploads => Path.Combine(_base, "uploads");
     public string Base => _base;
     public BackupOptions Options { get; }
@@ -91,9 +95,10 @@ public sealed class BackupHarness : IDisposable
     public sealed class FakePostgres : IPostgresSource
     {
         public Exception? Fails { get; set; }
+        public long Size { get; set; } = 1234;
 
         public Task<PostgresFacts> GetFactsAsync(CancellationToken ct) =>
-            Fails != null ? throw Fails : Task.FromResult(new PostgresFacts("17.2", 17, 1234, 2));
+            Fails != null ? throw Fails : Task.FromResult(new PostgresFacts("17.2", 17, Size, 2));
 
         public Task<IPostgresSnapshot> OpenSnapshotAsync(CancellationToken ct) => Task.FromResult<IPostgresSnapshot>(new Snapshot());
 

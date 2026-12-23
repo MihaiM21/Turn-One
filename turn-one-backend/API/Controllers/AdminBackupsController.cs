@@ -50,6 +50,8 @@ public class AdminBackupsController : ControllerBase
 
         if (await CurrentAdminAsync(ct) is not { } admin) return NotAdmin();
 
+        if (await _backups.WhyNoRoomAsync(parts, ct) is { } noRoom) return Conflict(new { message = noRoom });
+
         var backup = _backups.TryStart(parts, admin.Username);
         if (backup == null) return Conflict(new { message = "A backup is already being made." });
 

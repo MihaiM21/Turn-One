@@ -72,8 +72,41 @@ public sealed class BackupService
             Sources = probes.Select(p => p.Source).ToList(),
             Backups = _store.List(),
             Keep = Keep,
-            FreeBytes = FreeBytes(),
+            FreeBytes = _options.FreeSpace(_store.Root),
         };
+    }
+
+    private const long SpareBytes = 1L << 30;
+
+    /// <summary>
+    /// A sentence when there clearly isn't room for a backup of these parts, else null. A rough estimate:
+    /// InfluxDB is written to a folder and then into the zip, and its size is only known from the last backup.
+    /// </summary>
+    public async Task<string?> WhyNoRoomAsync(IReadOnlyCollection<string> parts, CancellationToken ct)
+    {
+        lock (_gate)
+            if (_running != null) return null; // the one being made is using the space; TryStart says so
+        if (_options.FreeSpace(_store.Root) is not { } free) return null;
+
+        var needed = SpareBytes;
+        if (parts.Contains(BackupPartIds.Influx))
+            needed += 2 * (_store.List()
+                .Select(b => b.Parts.FirstOrDefault(p => p.Id == BackupPartIds.Influx && p.State == BackupStates.Done)?.SizeBytes)
+                .FirstOrDefault(size => size != null) ?? 0);
+        if (parts.Contains(BackupPartIds.Postgres))
+            needed += (await ProbeAsync(BackupPartIds.Postgres, OverviewTimeout, useCache: true, ct)).Source.SizeBytes ?? 0;
+        if (parts.Contains(BackupPartIds.Uploads))
+            needed += (await ProbeAsync(BackupPartIds.Uploads, OverviewTimeout, useCache: true, ct)).Source.SizeBytes ?? 0;
+
+        return free >= needed
+            ? null
+            : $"A backup needs about {Size(needed, Math.Ceiling)} and the server has {Size(free, Math.Floor)} free.";
+    }
+
+    private static string Size(long bytes, Func<double, double> round)
+    {
+        var (unit, name) = bytes >= 1L << 30 ? (1L << 30, "GB") : (1L << 20, "MB");
+        return FormattableString.Invariant($"{round(bytes * 10.0 / unit) / 10:0.#} {name}");
     }
 
     /// <summary>Queues a backup of the given parts. Null when one is already being made.</summary>
@@ -185,16 +218,18 @@ public sealed class BackupService
                     {
                         part.State = BackupStates.Running;
                         _store.Save(backup);
+                        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        limit.CancelAfter(_options.PartTimeout);
                         try
                         {
-                            await WritePartAsync(backup.Id, part, archive, manifest, ct);
+                            await WritePartAsync(backup.Id, part, archive, manifest, limit.Token);
                             part.State = BackupStates.Done;
                         }
                         catch (Exception ex) when (ex is not BackupWriteException && !ct.IsCancellationRequested)
                         {
                             part.State = BackupStates.Failed;
                             part.SizeBytes = null;
-                            part.Problem = Explain(part.Id, ex);
+                            part.Problem = limit.IsCancellationRequested ? TookTooLong(part.Id) : Explain(part.Id, ex);
                             manifest.Missing.Add(new MissingItem(part.Id, part.Problem));
                             _logger.LogError("Backup {BackupId}: {Part} failed. {Error}",
                                 backup.Id, part.Id, BackupText.Redact(ex is PartFailedException p ? p.Detail : ex.ToString(), _options));
@@ -554,20 +589,6 @@ public sealed class BackupService
         return output;
     }
 
-    private long? FreeBytes()
-    {
-        try
-        {
-            var path = _store.Root;
-            while (!Directory.Exists(path) && Path.GetDirectoryName(path) is { } parent) path = parent;
-            return new DriveInfo(path).AvailableFreeSpace;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
-        }
-    }
-
     private async Task<string?> TurnOneVersionAsync()
     {
         try { return (await _version.GetCurrentVersionAsync()).VersionString; }
@@ -592,6 +613,9 @@ public sealed class BackupService
             problem,
             $"{name} exit code {result.ExitCode}: {result.Error}");
     }
+
+    private string TookTooLong(string part) => FormattableString.Invariant(
+        $"Backing up {part} took longer than {_options.PartTimeout.TotalMinutes:0.##} minutes and was stopped.");
 
     private string Explain(string part, Exception ex) => ex switch
     {

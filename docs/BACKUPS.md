@@ -33,10 +33,17 @@ A backup on the same server is no help if the server is lost. Download it and ke
 The newest 5 successful backups are kept and older ones are deleted. Backups that are not complete count too, but the
 newest complete one is never pushed out by them (one with all three parts is preferred).
 
+A backup isn't started when there clearly isn't room for it (a rough estimate plus 1 GB). A part that takes longer than
+the time limit is stopped and marked as failed.
+
+This assumes one API instance: a second one starting on the same folder marks a running backup as interrupted.
+
 ## Making and downloading one
 
 1. In the admin panel, start a backup and wait until it is ready. One is made at a time.
 2. Choose Download and type your password again. The link works once, for 60 seconds.
+   An account can try the password 10 times in 10 minutes. An admin's email address can't be changed from the profile
+   page, because a password can be reset through it.
 
 ## Settings
 
@@ -44,6 +51,7 @@ newest complete one is never pushed out by them (one with all three parts is pre
 |---|---|---|
 | `Backup__Directory` | `<content root>/backups` (`/app/backups` in the image) | never under `wwwroot` |
 | `Backup__Keep` | `5` | `BACKUP_KEEP` with Docker Compose |
+| `Backup__PartTimeoutMinutes` | `120` | per part |
 | `Backup__PgDumpPath` | `pg_dump` | major version at least the server's |
 | `Backup__InfluxPath` | `influx` | the InfluxDB 2 CLI |
 
