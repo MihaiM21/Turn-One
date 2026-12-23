@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useBalance } from "@/components/providers/balance-provider";
 import { mainButtonClass } from "@/components/workbench/button";
 import { DataTable, type Column } from "@/components/workbench/data-table";
+import { Figures } from "@/components/workbench/figures";
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import { notifyBalanceChanged, useBalanceRefresh } from "@/lib/balance-events";
 import { nextGiftAt } from "@/lib/daily-gift";
@@ -80,22 +81,16 @@ export function BalancePanel() {
     );
   }
   const { progress, canClaim, history } = rewards;
-  const figures: [name: string, value: number][] = [
-    ["Coins", coins],
-    ["Tokens", tokens],
-    ["Level", progress.currentLevel],
-    [`XP to level ${progress.currentLevel + 1}`, Math.max(0, progress.experienceRequired - progress.currentExperience)],
-  ];
   return (
     <Panel title={REWARDS_PANELS.balance} className="flex-1">
-      <dl className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-3 pb-3.5 pt-1">
-        {figures.map(([name, value]) => (
-          <div key={name}>
-            <dt className="text-ink-dim">{name}</dt>
-            <dd className="font-figures text-[1.42em] font-semibold leading-tight">{groupThousands(value)}</dd>
-          </div>
-        ))}
-      </dl>
+      <Figures
+        figures={[
+          { name: "Coins", value: coins },
+          { name: "Tokens", value: tokens },
+          { name: "Level", value: progress.currentLevel },
+          { name: `XP to level ${progress.currentLevel + 1}`, value: Math.max(0, progress.experienceRequired - progress.currentExperience) },
+        ]}
+      />
       <div className="px-3 pb-4">
         {canClaim ? (
           <button type="button" disabled={isClaiming} onClick={() => void claim()} className={mainButtonClass}>

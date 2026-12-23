@@ -37,7 +37,7 @@ namespace API.Controllers
             {
                 Console.WriteLine($"Error in GetRandomTrivia: {ex.Message}");
                 Console.WriteLine($"Stack Trace: {ex.StackTrace}");
-                return StatusCode(500, new { success = false, message = ex.Message, details = ex.StackTrace });
+                return StatusCode(500, new { success = false, message = "The question didn't load. Try again." });
             }
         }
 

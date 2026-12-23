@@ -13,13 +13,15 @@ interface ConfirmProps {
   action: string;
   /** What the way back says. */
   cancel?: string;
+  /** Nothing is lost by it, such as buying: the button isn't red. */
+  isSafe?: boolean;
   onConfirm: () => void;
 }
 
 const button = "h-10 rounded-[3px] px-4 font-semibold transition-colors lg:h-[34px]";
 
-/** Asks once more before something that can't be undone. */
-export function Confirm({ isOpen, onOpenChange, title, text, action, cancel = "Keep it", onConfirm }: ConfirmProps) {
+/** Asks once more before something that counts. */
+export function Confirm({ isOpen, onOpenChange, title, text, action, cancel = "Keep it", isSafe = false, onConfirm }: ConfirmProps) {
   const { layers } = useShell();
   return (
     <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
@@ -30,7 +32,7 @@ export function Confirm({ isOpen, onOpenChange, title, text, action, cancel = "K
           <Dialog.Description className="mt-1.5 text-pretty text-[15px] leading-snug text-ink-mid">{text}</Dialog.Description>
           <div className="mt-5 flex justify-end gap-2">
             <Dialog.Cancel className={`${button} bg-panel-active hover:bg-[#3a3a3a]`}>{cancel}</Dialog.Cancel>
-            <Dialog.Action onClick={onConfirm} className={`${button} bg-crimson hover:bg-[#ee1733]`}>
+            <Dialog.Action onClick={onConfirm} className={`${button} ${isSafe ? "bg-ink text-black hover:bg-white" : "bg-crimson hover:bg-[#ee1733]"}`}>
               {action}
             </Dialog.Action>
           </div>

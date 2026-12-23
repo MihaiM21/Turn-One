@@ -1,11 +1,9 @@
 import type { Metadata } from "next"
-import { PendingLink as Link } from "@/components/f1/pending-link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
-import { Breadcrumbs } from "@/components/f1/breadcrumbs"
 import { JsonLd } from "@/components/seo/json-ld"
+import { EventPage } from "@/components/site-v2/pages/event"
 import { assertPublished, finalSessions } from "@/lib/f1/catalog"
-import { driverName } from "@/lib/f1/driver-names"
 import { formatSessionDate, loadSeason, resolveEvent, shortName } from "@/lib/f1/pages"
 import { eventPath, sessionPath, yearPath } from "@/lib/f1/session-manifest"
 import { generateBreadcrumbSchema, generateCollectionPageSchema, generateSEO } from "@/lib/seo"
@@ -52,7 +50,7 @@ export default async function EventHubPage({ params }: Props) {
   const raceDate = formatSessionDate(sessions.find((s) => s.slug === "race")?.start ?? sessions[sessions.length - 1]?.start ?? null)
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <>
       <JsonLd
         data={[
           generateBreadcrumbSchema([{ name: "Turn One", url: "/" }, ...crumbs.map((c) => ({ name: c.name, url: c.href }))]),
@@ -64,47 +62,7 @@ export default async function EventHubPage({ params }: Props) {
           }),
         ]}
       />
-      <Breadcrumbs crumbs={crumbs} />
-      <header className="space-y-2">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">
-          Round {ev.round} · {ev.location}, {ev.country}
-          {raceDate ? ` · ${raceDate}` : ""}
-        </p>
-        <h1 className="text-2xl font-black uppercase tracking-tight sm:text-3xl">
-          {ev.name} {year} — Results &amp; Telemetry
-        </h1>
-        {ev.note && <p className="text-sm text-zinc-400">{ev.note}</p>}
-      </header>
-
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {sessions.map((s) => {
-          const top = s.results?.[0]
-          return (
-            <li key={s.slug} className="border border-zinc-800 bg-zinc-950 p-4">
-              {s.status === "final" ? (
-                <>
-                  <h2 className="text-lg font-black">
-                    <Link href={sessionPath(year, ev.slug, s.slug)} className="underline-offset-4 hover:underline">
-                      {ev.name} {year} {s.name}
-                    </Link>
-                  </h2>
-                  {top && (
-                    <p className="mt-1 text-sm text-zinc-400">
-                      Fastest lap: {driverName(top.Driver)}, {top.LapTime}
-                    </p>
-                  )}
-                  <p className="mt-3 text-xs text-red-400">Results, top speeds &amp; throttle →</p>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-lg font-black text-zinc-500">{s.name}</h2>
-                  <p className="mt-1 text-sm text-zinc-600">Results are published once the session is finished and its data is available.</p>
-                </>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+      <EventPage year={year} event={ev} sessions={sessions} crumbs={crumbs} date={raceDate} />
+    </>
   )
 }

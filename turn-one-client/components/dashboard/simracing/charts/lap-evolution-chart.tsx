@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import type { LapLike } from "@/lib/simracing/analysis";
 import { consistency } from "@/lib/simracing/analysis";
+import { Figures } from "@/components/workbench/figures";
 import { formatLapTime } from "@/lib/simracing/api";
 import { CHART, TOOLTIP_STYLE, AXIS_TICK, asNumber, asString } from "./chart-theme";
 
@@ -51,32 +52,20 @@ export function LapEvolutionChart({ laps, height = 280, selectedLap = null, onSe
 
     if (data.length < 2) {
         return (
-            <div className="flex h-40 items-center justify-center font-mono text-sm text-muted-foreground/70">
-                Complete at least two timed laps to see the trend
-            </div>
+            <p className="text-ink-mid">Complete at least two timed laps to see the trend.</p>
         );
     }
 
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap gap-6">
-                <div>
-                    <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Best</p>
-                    <p className="font-mono text-lg font-black tabular-nums text-primary">{formatLapTime(best)}</p>
-                </div>
-                <div>
-                    <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Consistency</p>
-                    <p className="font-mono text-lg font-black tabular-nums text-white">
-                        {stats.stdDevMs != null ? `±${(stats.stdDevMs / 1000).toFixed(3)}s` : "—"}
-                    </p>
-                </div>
-                <div>
-                    <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground">Valid laps</p>
-                    <p className="font-mono text-lg font-black tabular-nums text-white">
-                        {data.filter(d => d.isValid).length}/{data.length}
-                    </p>
-                </div>
-            </div>
+            <Figures
+                className="px-0"
+                figures={[
+                    { name: "Best", value: best == null ? "–" : formatLapTime(best) },
+                    { name: "Spread", value: stats.stdDevMs != null ? `±${(stats.stdDevMs / 1000).toFixed(3)} s` : "–" },
+                    { name: "Valid laps", value: `${data.filter(d => d.isValid).length} of ${data.length}` },
+                ]}
+            />
 
             <div style={{ height }}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -114,9 +103,9 @@ export function LapEvolutionChart({ laps, height = 280, selectedLap = null, onSe
                         {best ? (
                             <ReferenceLine
                                 y={best / 1000}
-                                stroke={CHART.primary}
+                                stroke={CHART.fastest}
                                 strokeDasharray="4 3"
-                                label={{ value: "Best", fill: CHART.primary, fontSize: 10, position: "insideTopLeft" }}
+                                label={{ value: "Best", fill: CHART.fastest, fontSize: 10, position: "insideTopLeft" }}
                             />
                         ) : null}
 
@@ -134,7 +123,7 @@ export function LapEvolutionChart({ laps, height = 280, selectedLap = null, onSe
                         />
                         <Line
                             dataKey="rolling"
-                            stroke="#3b82f6"
+                            stroke={CHART.axis}
                             strokeWidth={1.5}
                             strokeDasharray="4 3"
                             dot={false}
@@ -147,7 +136,7 @@ export function LapEvolutionChart({ laps, height = 280, selectedLap = null, onSe
                             {data.map(d => (
                                 <Cell
                                     key={d.lapNumber}
-                                    fill={d.isBest ? CHART.primary : d.isValid ? "#e4e4e7" : "transparent"}
+                                    fill={d.isBest ? CHART.fastest : d.isValid ? "#e4e4e7" : "transparent"}
                                     stroke={d.isValid ? "none" : CHART.slower}
                                 />
                             ))}
@@ -156,24 +145,7 @@ export function LapEvolutionChart({ laps, height = 280, selectedLap = null, onSe
                 </ResponsiveContainer>
             </div>
 
-            <div className="flex flex-wrap gap-4 text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full" style={{ background: CHART.primary }} />
-                    Best lap
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-zinc-200" />
-                    Valid
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full border" style={{ borderColor: CHART.slower }} />
-                    Invalid
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <span className="h-px w-4 border-t border-dashed border-blue-500" />
-                    3-lap average
-                </span>
-            </div>
+            <p className="text-ink-dim">Purple is the best lap, a hollow dot is a lap that doesn’t count, the dashed line is the average of three.</p>
         </div>
     );
 }

@@ -11,7 +11,7 @@ type StaticPlotProps = ComponentProps<typeof import("./static-plot").StaticPlot>
 // box of the same height so nothing jumps when they arrive.
 const StaticPlot = dynamic(() => import("./static-plot").then((m) => m.StaticPlot), {
   ssr: false,
-  loading: () => <div className="h-[500px] animate-pulse bg-zinc-900/60" aria-hidden />,
+  loading: () => <p className="h-[500px] text-[#a59f94]">Loading the chart…</p>,
 })
 
 export function LazyStaticPlot(props: StaticPlotProps) {

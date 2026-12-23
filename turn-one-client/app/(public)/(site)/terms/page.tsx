@@ -1,9 +1,8 @@
-import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { ObfuscatedEmail } from "@/components/ui/obfuscated-email"
-import { ScrollAnimation } from "@/components/animation/scroll-animation"
 import { Metadata } from "next"
 import { generateSEO } from "@/lib/seo"
+import { LegalPage, type LegalSection } from "@/components/site-v2/pages/legal"
 import { LegalDisclaimer } from "@/components/footer/legal-disclaimer"
 
 
@@ -24,13 +23,7 @@ const EFFECTIVE_DATE = "June 7, 2026"
 const LAST_UPDATED = "June 7, 2026"
 const VERSION = "v2.0"
 
-type Section = {
-    id: string
-    title: string
-    body: React.ReactNode
-}
-
-const sections: Section[] = [
+const sections: LegalSection[] = [
     {
         id: "agreement",
         title: "Agreement to Terms",
@@ -46,7 +39,7 @@ const sections: Section[] = [
                 <p>
                     By accessing, registering for, or using the Service in any way, you confirm that you have read,
                     understood, and agreed to these Terms and to our{" "}
-                    <Link href="/privacy" className="text-red-400 hover:text-red-300 underline-offset-4 hover:underline">
+                    <Link href="/privacy">
                         Privacy Policy
                     </Link>
                     , which is incorporated by reference. If you do not agree, you must stop using the Service.
@@ -96,14 +89,14 @@ const sections: Section[] = [
         body: (
             <>
                 <p>
-                    Turn One is an <span className="text-white font-semibold">independent fan analytics, live timing
-                    visualisation, prediction, and entertainment platform</span> focused on Formula 1 and related
+                    Turn One is an <strong>independent fan analytics, live timing
+                    visualisation, prediction, and entertainment platform</strong> focused on Formula 1 and related
                     motorsport content. The Service may surface live or near-live timing information, historical
                     statistics, race analytics, prediction games, trivia, leaderboards, and community features.
                 </p>
-                <p className="border-l-2 border-red-500/60 pl-4 text-zinc-200">
-                    Turn One is <span className="text-white font-semibold">NOT affiliated with, endorsed by,
-                    sponsored by, or licensed by</span> Formula One World Championship Limited, Formula One Management,
+                <p data-note>
+                    Turn One is <strong>NOT affiliated with, endorsed by,
+                    sponsored by, or licensed by</strong> Formula One World Championship Limited, Formula One Management,
                     the F&eacute;d&eacute;ration Internationale de l&apos;Automobile (FIA), Formula One Licensing BV,
                     any Formula 1 team, driver, broadcaster, or sponsor. All Formula 1 trademarks, team names, driver
                     names, and event names are the property of their respective owners and are used solely for
@@ -111,7 +104,7 @@ const sections: Section[] = [
                 </p>
                 <p>
                     All data, statistics, predictions, telemetry visualisations, and editorial content are provided
-                    for <span className="text-white font-semibold">informational and entertainment purposes only</span>.
+                    for <strong>informational and entertainment purposes only</strong>.
                     Data may be delayed, incomplete, inaccurate, estimated, derived, or interrupted. You must not rely
                     on any output of the Service for safety-critical decisions, professional advice, commercial
                     decisions, wagering, or any purpose where errors could cause loss.
@@ -135,13 +128,13 @@ const sections: Section[] = [
                     payment method on a recurring basis until you cancel.
                 </p>
                 <p>
-                    <span className="text-white font-semibold">Auto-renewal.</span> Subscriptions automatically renew
+                    <strong>Auto-renewal.</strong> Subscriptions automatically renew
                     at the end of each billing cycle at the then-current price unless cancelled before the renewal
                     date. You can cancel at any time from your account settings; access continues until the end of the
                     paid period.
                 </p>
                 <p>
-                    <span className="text-white font-semibold">EU/UK statutory withdrawal.</span> If you are an EU or
+                    <strong>EU/UK statutory withdrawal.</strong> If you are an EU or
                     UK consumer, you ordinarily have a 14-day right of withdrawal for digital services. By starting to
                     use the Service immediately upon purchase, you expressly request immediate performance and
                     acknowledge that, to the extent permitted by law, this right of withdrawal is lost once digital
@@ -170,16 +163,16 @@ const sections: Section[] = [
                     predictions, and trivia rewards (collectively, &ldquo;Virtual Items&rdquo;).
                 </p>
                 <p>
-                    Virtual Items <span className="text-white font-semibold">have no monetary value</span>, are not
+                    Virtual Items <strong>have no monetary value</strong>, are not
                     legal tender, are not stored value, and are not your property. They are a limited, personal,
                     non-transferable, non-sublicensable licence to access in-Service features. Virtual Items cannot be
                     sold, traded, exchanged for cash, gifted to third parties outside the Service, or redeemed for
                     anything of real-world value. We may modify, expire, devalue, or revoke Virtual Items at any time.
                 </p>
-                <p className="border-l-2 border-red-500/60 pl-4 text-zinc-200">
+                <p data-note>
                     Predictions, trivia, leaderboards, and similar features are{" "}
-                    <span className="text-white font-semibold">games of skill and entertainment, not gambling,
-                    betting, or wagering</span>. You do not pay to enter with the expectation of winning a prize of
+                    <strong>games of skill and entertainment, not gambling,
+                    betting, or wagering</strong>. You do not pay to enter with the expectation of winning a prize of
                     monetary value, and no such prize is awarded. If your jurisdiction nonetheless treats any feature
                     as a regulated activity, you must not use that feature.
                 </p>
@@ -196,7 +189,7 @@ const sections: Section[] = [
         body: (
             <>
                 <p>You agree not to, and not to attempt or assist any third party to:</p>
-                <ul className="list-disc pl-6 text-zinc-300 marker:text-red-500/60 space-y-1.5">
+                <ul>
                     <li>Violate any applicable law, regulation, or third-party right;</li>
                     <li>Access or use the Service for the benefit of any sanctioned person or jurisdiction;</li>
                     <li>Probe, scan, or test the vulnerability of the Service, or breach security or authentication;</li>
@@ -240,8 +233,8 @@ const sections: Section[] = [
                     By submitting User Content, you grant Turn One a limited, worldwide, non-exclusive, royalty-free,
                     sublicensable, and transferable licence to host, store, reproduce, modify, create derivative works
                     of, communicate, publish, publicly perform, publicly display, and distribute such User Content
-                    <span className="text-white font-semibold"> solely for the purposes of operating, providing,
-                    securing, promoting, and improving the Service</span>. This licence ends when you delete the User
+                    <strong> solely for the purposes of operating, providing,
+                    securing, promoting, and improving the Service</strong>. This licence ends when you delete the User
                     Content, except where retention is required by law or for back-ups for a reasonable period.
                 </p>
                 <p>
@@ -273,11 +266,11 @@ const sections: Section[] = [
                     referenced in the Service are trademarks of their respective owners and are used nominatively for
                     identification only. No endorsement or affiliation is claimed.
                 </p>
-                <div className="border-l-2 border-red-500/60 pl-4">
-                    <LegalDisclaimer variant="full" className="text-zinc-200" />
+                <div data-note>
+                    <LegalDisclaimer />
                 </div>
                 <p>
-                    <span className="text-white font-semibold">Copyright complaints.</span> If you believe that
+                    <strong>Copyright complaints.</strong> If you believe that
                     content available through the Service infringes your copyright, please send a notice to{" "}
                     <ObfuscatedEmail user="contact" domain="t1f1.com" /> including: (i) a physical or electronic
                     signature of the rights-holder or authorised agent; (ii) identification of the work claimed to be
@@ -297,7 +290,7 @@ const sections: Section[] = [
         body: (
             <p>
                 Our collection and use of personal information in connection with the Service is described in our{" "}
-                <Link href="/privacy" className="text-red-400 hover:text-red-300 underline-offset-4 hover:underline">
+                <Link href="/privacy">
                     Privacy Policy
                 </Link>
                 . By using the Service, you acknowledge that the Privacy Policy applies to you.
@@ -309,7 +302,7 @@ const sections: Section[] = [
         title: "Disclaimers",
         body: (
             <>
-                <p className="uppercase tracking-wide text-zinc-300 text-sm">
+                <p data-caps>
                     The Service is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis, with all
                     faults and without warranties of any kind, whether express, implied, statutory, or otherwise. To
                     the maximum extent permitted by law, Turn One disclaims all warranties, including implied
@@ -335,7 +328,7 @@ const sections: Section[] = [
         title: "Limitation of Liability",
         body: (
             <>
-                <p className="uppercase tracking-wide text-zinc-300 text-sm">
+                <p data-caps>
                     To the maximum extent permitted by law, in no event shall Turn One, its affiliates, officers,
                     directors, employees, agents, suppliers, or licensors be liable for any indirect, incidental,
                     special, consequential, exemplary, or punitive damages, or for any loss of profits, revenues,
@@ -344,12 +337,12 @@ const sections: Section[] = [
                     negligence), statute, or any other legal theory, and whether or not we have been advised of the
                     possibility of such damages.
                 </p>
-                <p className="border-l-2 border-red-500/60 pl-4 text-zinc-200">
+                <p data-note>
                     To the maximum extent permitted by law, Turn One&apos;s total aggregate liability arising out of or
                     relating to these Terms or the Service shall not exceed the{" "}
-                    <span className="text-white font-semibold">greater of (a) the total fees you actually paid to
+                    <strong>greater of (a) the total fees you actually paid to
                     Turn One for the Service in the twelve (12) months immediately preceding the event giving rise to
-                    the claim, or (b) one hundred US dollars (USD 100)</span>.
+                    the claim, or (b) one hundred US dollars (USD 100)</strong>.
                 </p>
                 <p>
                     Nothing in these Terms limits or excludes any liability that cannot be limited or excluded under
@@ -407,8 +400,8 @@ const sections: Section[] = [
                 <p>
                     These Terms and any dispute or claim arising out of or in connection with them or their subject
                     matter or formation (including non-contractual disputes) are governed by the laws of{" "}
-                    <span className="text-white font-semibold">Romania</span>, without regard to its conflict-of-law
-                    rules. The competent courts of <span className="text-white font-semibold">Bucharest, Romania</span>{" "}
+                    <strong>Romania</strong>, without regard to its conflict-of-law
+                    rules. The competent courts of <strong>Bucharest, Romania</strong>{" "}
                     shall have exclusive jurisdiction, subject to any mandatory consumer-protection rule that grants you
                     the right to bring proceedings in the courts of your country of residence within the EU or UK.
                 </p>
@@ -418,8 +411,8 @@ const sections: Section[] = [
                     <ObfuscatedEmail user="contact" domain="t1f1.com" /> describing the dispute and the relief sought,
                     and by negotiating for at least 30 days.
                 </p>
-                <p className="border-l-2 border-red-500/60 pl-4 text-zinc-200">
-                    <span className="text-white font-semibold">Class action waiver.</span> To the maximum extent
+                <p data-note>
+                    <strong>Class action waiver.</strong> To the maximum extent
                     permitted by law, any dispute shall be resolved on an individual basis only. You and Turn One waive
                     any right to participate in a class action, collective action, representative action, consolidated
                     action, or private attorney general action against the other. Nothing in this section affects any
@@ -499,7 +492,7 @@ const sections: Section[] = [
         body: (
             <>
                 <p>For any questions, notices, or requests relating to these Terms, please contact us at:</p>
-                <p className="text-white font-medium">
+                <p>
                     <ObfuscatedEmail user="contact" domain="t1f1.com" />
                 </p>
             </>
@@ -509,59 +502,18 @@ const sections: Section[] = [
 
 export default function TermsPage() {
     return (
-        <div className="min-h-screen bg-black">
-            <main className="container mx-auto px-4 py-12 md:py-20">
-                <div className="mx-auto max-w-4xl">
-                    <ScrollAnimation direction="up">
-                        <Link
-                            href="/"
-                            className="inline-flex items-center gap-2 text-xs text-zinc-500 hover:text-white transition-colors"
-                        >
-                            <ArrowLeft className="h-3.5 w-3.5" />
-                            Back to Home
-                        </Link>
-
-                        <div className="mt-8 mb-10">
-                            <p className="text-[10px] uppercase tracking-[0.3em] text-red-500/80">Legal &middot; Turn One</p>
-                            <h1 className="mt-3 text-4xl md:text-5xl font-black tracking-tight text-white">
-                                Terms of <span className="text-red-500">Service</span>
-                            </h1>
-                            <p className="mt-3 text-zinc-400 max-w-2xl">
-                                The rules of the road for using Turn One&apos;s F1 telemetry, live timing, and
-                                prediction platform. Read carefully &mdash; using the Service means you accept them.
-                            </p>
-                            <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-zinc-500">
-                                <span>Effective: {EFFECTIVE_DATE}</span>
-                                <span className="text-zinc-700">/</span>
-                                <span>Last Updated: {LAST_UPDATED}</span>
-                                <span className="text-zinc-700">/</span>
-                                <span className="border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-red-400">{VERSION}</span>
-                            </div>
-                        </div>
-
-                        <div className="space-y-6">
-                            {sections.map((section, idx) => (
-                                <section
-                                    key={section.id}
-                                    id={section.id}
-                                    className="border border-zinc-800 border-l-4 border-l-red-500 bg-zinc-950 p-6 md:p-8"
-                                >
-                                    <p className="text-[10px] uppercase tracking-[0.3em] text-red-500/70">
-                                        Section {String(idx + 1).padStart(2, "0")}
-                                    </p>
-                                    <h2 className="mt-2 mb-4 text-2xl font-bold text-white">{section.title}</h2>
-                                    <div className="space-y-4 text-zinc-300 leading-relaxed">{section.body}</div>
-                                </section>
-                            ))}
-                        </div>
-
-                        <div className="mt-10 flex flex-col gap-2 border-t border-zinc-800 pt-5 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-                            <span>Last Updated: {LAST_UPDATED}</span>
-                            <span className="uppercase tracking-[0.2em]">Turn One &middot; {VERSION}</span>
-                        </div>
-                    </ScrollAnimation>
-                </div>
-            </main>
-        </div>
+        <LegalPage
+            title="Terms of Service"
+            intro={
+                <>
+                The rules of the road for using Turn One&apos;s F1 telemetry, live timing, and
+                prediction platform. Read carefully &mdash; using the Service means you accept them.
+                </>
+            }
+            effective={EFFECTIVE_DATE}
+            updated={LAST_UPDATED}
+            version={VERSION}
+            sections={sections}
+        />
     )
 }

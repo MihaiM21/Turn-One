@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { deltaToColor } from "@/lib/color-scale";
-import { formatLapTime } from "@/lib/simracing/api";
 import type { SimPlotContext } from "@/lib/simracing/plot-catalog";
 
 /**
@@ -40,23 +39,21 @@ export function SectorHeatmapPlot({ ctx }: { ctx: SimPlotContext }) {
 
     if (!rows.length || !sectorCount) {
         return (
-            <div className="flex h-32 items-center justify-center font-mono text-sm text-muted-foreground/70">
-                No sector data for these laps
-            </div>
+            <p className="text-ink-mid">No sector data for these laps</p>
         );
     }
 
     return (
         <div className="space-y-3">
-            <div className="overflow-x-auto border border-border">
-                <table className="w-full border-collapse text-xs">
+            <div className="overflow-x-auto">
+                <table className="w-full border-collapse font-figures">
                     <thead>
-                        <tr className="border-b border-border text-left">
-                            <th className="bg-card px-3 py-2 text-[10px] uppercase tracking-[0.2em] font-normal text-muted-foreground">
+                        <tr className="text-ink-dim">
+                            <th scope="col" className="pb-1.5 pr-3 text-left font-medium">
                                 Lap
                             </th>
                             {Array.from({ length: sectorCount }, (_, i) => (
-                                <th key={i} className="bg-card px-3 py-2 text-right text-[10px] uppercase tracking-[0.2em] font-normal text-muted-foreground">
+                                <th key={i} scope="col" className="pb-1.5 pl-3 text-right font-medium">
                                     S{i + 1}
                                 </th>
                             ))}
@@ -64,8 +61,9 @@ export function SectorHeatmapPlot({ ctx }: { ctx: SimPlotContext }) {
                     </thead>
                     <tbody>
                         {rows.map(row => (
-                            <tr key={row.lapId} className="border-b border-border/60">
-                                <td className="px-3 py-1.5 font-mono font-bold" style={{ color: colors[row.lapId] }}>
+                            <tr key={row.lapId} className="border-t border-panel-line">
+                                <td className="whitespace-nowrap py-1.5 pr-3 font-semibold">
+                                    <span aria-hidden="true" className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: colors[row.lapId] }} />
                                     {labels[row.lapId] ?? `Lap ${row.lapNumber}`}
                                 </td>
                                 {Array.from({ length: sectorCount }, (_, i) => {
@@ -75,15 +73,15 @@ export function SectorHeatmapPlot({ ctx }: { ctx: SimPlotContext }) {
                                     const bg =
                                         typeof value === "number" && best != null
                                             ? deltaToColor(value - best, maxAbs)
-                                            : "#27272a";
+                                            : "transparent";
                                     return (
                                         <td
                                             key={i}
-                                            className="px-3 py-1.5 text-right font-mono tabular-nums text-white"
+                                            className="py-1.5 pl-3 pr-1.5 text-right"
                                             style={{ backgroundColor: bg }}
                                         >
                                             {typeof value === "number" ? (value / 1000).toFixed(3) : "—"}
-                                            {isBest ? <span className="ml-1 text-[9px] text-white/80">•</span> : null}
+                                            {isBest ? <span className="ml-1">best</span> : null}
                                         </td>
                                     );
                                 })}
@@ -93,17 +91,7 @@ export function SectorHeatmapPlot({ ctx }: { ctx: SimPlotContext }) {
                 </table>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                    <span className="inline-block h-2.5 w-2.5" style={{ backgroundColor: deltaToColor(-maxAbs, maxAbs) }} />
-                    Fastest
-                </span>
-                <span className="flex items-center gap-1.5">
-                    <span className="inline-block h-2.5 w-2.5" style={{ backgroundColor: deltaToColor(maxAbs, maxAbs) }} />
-                    Slowest
-                </span>
-                <span>Best lap time: {formatLapTime(Math.min(...overlay.laps.map(l => l.lapTimeMs ?? Infinity)))}</span>
-            </div>
+            <p className="text-ink-dim">Green is closest to the best sector among these laps, red is furthest from it.</p>
         </div>
     );
 }

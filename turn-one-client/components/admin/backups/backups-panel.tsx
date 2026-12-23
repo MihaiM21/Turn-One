@@ -3,7 +3,7 @@
 import { format } from "date-fns";
 import { useState } from "react";
 
-import type { useAnswer } from "@/components/admin/laps/use-answer";
+import type { useAnswer } from "@/hooks/use-answer";
 import { buttonClass, mainButtonClass } from "@/components/workbench/button";
 import { Confirm } from "@/components/workbench/confirm";
 import { DataTable, None, type Column } from "@/components/workbench/data-table";

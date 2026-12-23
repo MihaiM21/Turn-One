@@ -41,13 +41,15 @@ interface DeskProps<Id extends string> {
   notice?: ReactNode;
   /** Stays below the panels. */
   foot?: ReactNode;
+  /** The panel a link asks for: opened when the driver had closed it. */
+  asked?: Id | null;
   /** The page's own keys. True when it was one of them. */
   onKey?: (e: KeyboardEvent) => boolean;
   style?: CSSProperties;
 }
 
 /** An app page made of panels: every one can be opened, closed and resized at any level, and stays that way. */
-export function Desk<Id extends string>({ page, ids, names, layouts, panel, head = <PageHead isTitle />, menu, isCrowded = menu !== undefined, notice, foot, onKey, style }: DeskProps<Id>) {
+export function Desk<Id extends string>({ page, ids, names, layouts, panel, head = <PageHead isTitle />, menu, isCrowded = menu !== undefined, notice, foot, asked, onKey, style }: DeskProps<Id>) {
   const level = useLevel();
   const isWide = useIsWide();
   const panels = usePanels(page, level, layouts[level], ids);
@@ -55,7 +57,10 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
   const toggle = (id: Id) => rearrange(() => panels.toggle(id));
 
   // One listener for the page: it always sees the newest of these.
-  const latest = useLatest({ setLevel, toggle, onKey });
+  const latest = useLatest({ setLevel, toggle, onKey, open: panels.open });
+  useEffect(() => {
+    if (asked && !latest.current.open.includes(asked)) latest.current.toggle(asked);
+  }, [asked, latest]);
   useEffect(() => {
     const listen = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;

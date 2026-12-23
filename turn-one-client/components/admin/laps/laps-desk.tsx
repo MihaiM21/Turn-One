@@ -7,11 +7,11 @@ import { Desk } from "@/components/workbench/desk";
 import { filterQuery, getLaps, getLostUploads, getSummary, readFilters, type LapFilters } from "@/lib/admin/laps";
 import { ADMIN_LAPS_LAYOUTS, ADMIN_LAPS_PANELS, type AdminLapsPanelId } from "@/lib/workbench/levels";
 
-import { AdminsOnly } from "./admins-only";
+import { AdminsOnly } from "@/components/admin/admins-only";
 import { LapPanel } from "./lap-panel";
 import { LapsPanel } from "./laps-panel";
 import { UploadsPanel } from "./uploads-panel";
-import { useAnswer } from "./use-answer";
+import { useAnswer } from "@/hooks/use-answer";
 import { useRepair } from "./use-repair";
 
 const IDS = Object.keys(ADMIN_LAPS_PANELS) as AdminLapsPanelId[];
