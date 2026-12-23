@@ -237,4 +237,14 @@ public class SimLeaderboardTests
         alone.AheadDriver.Should().BeNull();
         alone.AheadByMs.Should().BeNull();
     }
+
+    [Theory]
+    [InlineData(55, null, true)]
+    [InlineData(19_999, null, true)]
+    [InlineData(20_000, null, false)]
+    [InlineData(60_000, 7_000f, true)]
+    [InlineData(70_000, 7_000f, false)]
+    public void An_Impossible_Lap_Time_Never_Ranks(int time, float? length, bool impossible) =>
+        LapValidator.Check(Clean() with { LapTimeMs = time, TrackLengthM = length, LapDistanceM = length, SectorsMs = new int?[3] })
+            .Contains("time_implausible").Should().Be(impossible);
 }

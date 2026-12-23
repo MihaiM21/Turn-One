@@ -92,6 +92,8 @@ A lap whose first sample is more than 3 % of the track after the line, and that 
 - The sim's stored time and verdict are kept, unless the time or sectors can't be right. Values an admin changed by hand are never overwritten.
 - Afterwards the leaderboard check runs again and `SessionAggregates` works out the session's best and lap count. A best reported by Link for a lap that never arrived stays while it is believable and quicker than every lap held.
 
+A lap with a time no car could have set (`LapPlausibility`) doesn't rank (`time_implausible`). When `LapValidator.Version` goes up, `LeaderboardRecheckWorker` checks the ranked rows of older versions again after the start.
+
 ### Checking and repairing laps (admin)
 
 `LapProblems` defines each problem once, as an expression used to count, filter and label laps. A repair job (in memory, one at a time, `LapRepairWorker`) rebuilds the laps whose problems need it, checks the leaderboards and works out each session's best again.

@@ -1,4 +1,5 @@
 using Domain.Enums;
+using Domain.Telemetry;
 
 namespace Application.Telemetry;
 
@@ -20,7 +21,7 @@ public sealed record LapValidationInput(
 /// </summary>
 public static class LapValidator
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     public const int SectorSumToleranceMs = 50;
     public const float DistanceTolerance = 0.03f;
@@ -34,6 +35,7 @@ public static class LapValidator
         if (!lap.SimValid) reasons.Add("sim_invalid");
         if (lap.Kind != LapKind.Flying) reasons.Add("not_flying_lap");
         if (lap.LapTimeMs is not > 0) reasons.Add("no_lap_time");
+        else if (!LapPlausibility.IsPlausible(lap.LapTimeMs, lap.TrackLengthM)) reasons.Add("time_implausible");
 
         if (lap.LapTimeMs is > 0 && lap.SectorsMs.Length > 0 && lap.SectorsMs.All(s => s is > 0))
         {
