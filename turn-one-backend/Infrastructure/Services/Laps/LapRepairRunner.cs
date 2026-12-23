@@ -117,13 +117,19 @@ public class LapRepairRunner
         _db.ChangeTracker.Clear();
         await _aggregates.RecomputeAsync(sessionId, goneTimes, ct: ct);
         var after = (await _laps.LoadAsync(lapIds, ct)).ToDictionary(l => l.Id);
+        var withoutRawData = await _db.TelemetryLaps.Where(l => lapIds.Contains(l.Id) && l.NoRawDataAt != null)
+            .Select(l => l.Id).ToListAsync(ct);
 
         foreach (var lap in before)
         {
             var (rebuilt, failed, note) = attempts[lap.Id];
             var left = after.TryGetValue(lap.Id, out var now) ? now.Problems : Array.Empty<string>();
+            // "old_version" goes away when there is nothing to process again from; that repaired nothing.
+            var unsolved = withoutRawData.Contains(lap.Id) && lap.Problems.Contains("old_version")
+                ? left.Append("old_version").ToList()
+                : left;
             _store.Add(work.JobId, new LapRepairResultDto(lap.Id, lap.Driver.Username, lap.Track, lap.LapNumber,
-                OutcomeOf(lap.Problems, left, rebuilt, failed, note), note, left));
+                OutcomeOf(lap.Problems, unsolved, rebuilt, failed, note), note, left));
         }
     }
 

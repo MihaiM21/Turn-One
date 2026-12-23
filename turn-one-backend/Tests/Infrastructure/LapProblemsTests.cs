@@ -2,6 +2,7 @@ using Application.Telemetry;
 using Domain.Enums;
 using Domain.Telemetry;
 using FluentAssertions;
+using Infrastructure.Services;
 using Infrastructure.Services.Laps;
 
 namespace Tests.Infrastructure;
@@ -16,7 +17,7 @@ public class LapProblemsTests
         public LapProcessingStatus Status = LapProcessingStatus.Processed;
         public LapKind Kind = LapKind.Flying;
         public bool Valid = true, Telemetry = true, Corners = true, Board = true, Eligible = true, TimeSetByValidLap;
-        public int? Time = 90_000, S1 = 30_000, S2 = 30_000, S3 = 30_000, ProcessorVersion = 1, BoardVersion = 1, BoardTime = 90_000;
+        public int? Time = 90_000, S1 = 30_000, S2 = 30_000, S3 = 30_000, ProcessorVersion = LapProcessor.Version, BoardVersion = 1, BoardTime = 90_000;
         public float? Distance = 4000, Length = 4000;
         public float MaxSpeed = 250;
         public int Best = 90_000;
@@ -55,9 +56,9 @@ public class LapProblemsTests
         ProblemsOf(l => l.Status = LapProcessingStatus.Legacy).Should().Contain("no_telemetry");
         ProblemsOf(l => l.Telemetry = false).Should().Contain("no_telemetry");
         ProblemsOf(l => { l.Status = LapProcessingStatus.Skipped; l.Telemetry = false; l.Valid = false; l.Best = 0; }).Should().BeEmpty();
-        ProblemsOf(l => l.ProcessorVersion = 0).Should().Contain("old_version");
+        ProblemsOf(l => l.ProcessorVersion = 1).Should().Contain("old_version");
         ProblemsOf(l => l.ProcessorVersion = null).Should().Contain("old_version");
-        ProblemsOf(l => { l.Status = LapProcessingStatus.Skipped; l.ProcessorVersion = 0; }).Should().NotContain("old_version");
+        ProblemsOf(l => { l.Status = LapProcessingStatus.Skipped; l.ProcessorVersion = 1; }).Should().NotContain("old_version");
     }
 
     [Fact]

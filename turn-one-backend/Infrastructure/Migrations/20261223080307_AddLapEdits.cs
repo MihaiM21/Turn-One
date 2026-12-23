@@ -28,6 +28,12 @@ namespace Infrastructure.Migrations
                 table: "TelemetryLaps",
                 type: "uuid",
                 nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "NoRawDataAt",
+                table: "TelemetryLaps",
+                type: "timestamp with time zone",
+                nullable: true);
         }
 
         /// <inheritdoc />
@@ -43,6 +49,10 @@ namespace Infrastructure.Migrations
 
             migrationBuilder.DropColumn(
                 name: "EditedByUserId",
+                table: "TelemetryLaps");
+
+            migrationBuilder.DropColumn(
+                name: "NoRawDataAt",
                 table: "TelemetryLaps");
         }
     }

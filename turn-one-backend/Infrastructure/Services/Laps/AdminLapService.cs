@@ -81,6 +81,7 @@ public class AdminLapService
             BoardLapTimeMs = v == null ? null : v.LapTimeMs,
             BoardEligible = v != null && v.Eligible,
             BoardReasons = v == null ? null : v.Reasons,
+            NoRawDataAt = l.NoRawDataAt,
             EditedAt = l.EditedAt,
             EditedBy = _db.Users.Where(a => a.Id == l.EditedByUserId).Select(a => a.Username).FirstOrDefault(),
         };

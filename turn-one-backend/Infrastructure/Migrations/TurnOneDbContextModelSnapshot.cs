@@ -1155,6 +1155,9 @@ namespace Infrastructure.Migrations
                     b.Property<float?>("MinSpeedKmh")
                         .HasColumnType("real");
 
+                    b.Property<DateTime?>("NoRawDataAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<float?>("PeakGLat")
                         .HasColumnType("real");
 

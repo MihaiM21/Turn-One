@@ -160,7 +160,11 @@ public class LapRebuilder
             await CheckArchiveAsync();
             return new(RebuildStatus.Unreachable, UnreachableNote);
         }
-        if (data == null) return new(RebuildStatus.NoRawData, NoRawDataNote);
+        if (data == null)
+        {
+            await RememberNoRawDataAsync(lap.Id, ct);
+            return new(RebuildStatus.NoRawData, NoRawDataNote);
+        }
 
         var session = raw.Session;
         var track = new LapTrackContext
@@ -178,7 +182,8 @@ public class LapRebuilder
         var overflow = data.Ticks.Count > MaxLapTicks || data.Ticks[^1].T - data.Ticks[0].T > MaxLapSeconds * 1000L;
         var hasTelemetry = await _db.LapTelemetries.AnyAsync(t => t.TelemetryLapId == lap.Id, ct);
         var length = LapProcessor.ResolveTrackLength(track, session.TrackLengthM, session.TrackProfile?.LengthM);
-        if (WouldMakeWorse(lap, hasTelemetry, data, length, overflow)) return new(RebuildStatus.Kept, KeptNote);
+        var storedStartM = hasTelemetry ? await StoredStartAsync(lap.Id, ct) : 0;
+        if (WouldMakeWorse(lap, hasTelemetry, storedStartM, data, length, overflow)) return new(RebuildStatus.Kept, KeptNote);
 
         var result = await _processor.ProcessAsync(new LapJob
         {
@@ -200,27 +205,56 @@ public class LapRebuilder
         };
     }
 
-    private static bool WouldMakeWorse(TelemetryLap lap, bool hasTelemetry, RawLap data, float? length, bool overflow)
+    private static bool WouldMakeWorse(TelemetryLap lap, bool hasTelemetry, float storedStartM, RawLap data, float? length, bool overflow)
     {
         var normalized = LapDistanceNormalizer.Normalize(data.Ticks, length);
         var skipped = overflow || normalized.Kind == LapKind.Aborted || normalized.Ticks.Count < 2;
 
-        // A recording that lost its beginning still ends at the line, so the start has to be looked at too.
-        var first = data.Ticks[0];
-        var startsLate = length is > 0 && normalized.DistanceSource == DistanceSource.LapDistance
-            && normalized.DistanceM.Length > 0 && normalized.DistanceM[0] > LapValidator.DistanceTolerance * length.Value
-            && !(first.Has(TickLayout.Pit) && first.Pit >= 1);
+        if (!hasTelemetry) return lap.IsValid && (skipped || normalized.Kind == LapKind.Partial);
 
-        if (!hasTelemetry) return startsLate || (skipped && lap.IsValid);
+        // A "flying" lap whose own samples began late never was a lap, so there is nothing to protect. Its
+        // distances can't be compared either: ticks past the line turn everything before them into 0 m.
+        var neverWasFull = lap.Kind == LapKind.Flying && length is > 0
+            && storedStartM > LapValidator.DistanceTolerance * length.Value;
+        if (neverWasFull) return skipped;
 
-        // Never worse means compared with what the lap was: one that already fell short can be measured
-        // again, as long as no less of it is covered.
+        // Never worse means compared with what the lap was. One that already fell short can be measured
+        // again as long as no less of it is covered.
         var wasShort = lap.Kind is LapKind.Partial or LapKind.Aborted;
         var covered = wasShort && normalized.DistanceM.Length > 0 ? normalized.LengthM - normalized.DistanceM[0] : normalized.LengthM;
+        var before = lap.LapDistanceM - (wasShort ? storedStartM : 0);
 
         return skipped
-            || (!wasShort && (startsLate || normalized.Kind == LapKind.Partial))
-            || (lap.LapDistanceM is > 0 && covered < lap.LapDistanceM.Value * (1 - LapValidator.DistanceTolerance));
+            || (!wasShort && normalized.Kind == LapKind.Partial)
+            || (before is > 0 && covered < before.Value * (1 - LapValidator.DistanceTolerance));
+    }
+
+    /// <summary>
+    /// How far into the lap the stored telemetry's own samples began. The resampler holds the first sample
+    /// back to the line, so up to there neither the lap clock nor the speed moves.
+    /// </summary>
+    private async Task<float> StoredStartAsync(Guid lapId, CancellationToken ct)
+    {
+        var stored = await _db.LapTelemetries.AsNoTracking().FirstAsync(t => t.TelemetryLapId == lapId, ct);
+        var samples = LapChannelCodec.Decode(stored.Data, stored.ChannelIndex, stored.StepM, stored.SampleCount,
+            new[] { ChannelRegistry.TimeMs, ChannelRegistry.Speed });
+        var time = samples.Get(ChannelRegistry.TimeMs);
+        if (time == null) return 0;
+        var speed = samples.Get(ChannelRegistry.Speed);
+
+        var held = 0;
+        while (held + 1 < time.Length && time[held + 1].Equals(time[0]) && (speed == null || speed[held + 1].Equals(speed[0])))
+            held++;
+        return held * stored.StepM;
+    }
+
+    /// <summary>So a lap from an older processor isn't offered for processing again for ever.</summary>
+    private async Task RememberNoRawDataAsync(Guid lapId, CancellationToken ct)
+    {
+        var row = await _db.TelemetryLaps.FirstOrDefaultAsync(l => l.Id == lapId, ct);
+        if (row == null) return;
+        row.NoRawDataAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
     }
 
     /// <summary>
