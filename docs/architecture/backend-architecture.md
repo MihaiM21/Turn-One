@@ -5,7 +5,7 @@
 ## Layers
 
 ```
-Domain/          Entities + enums. No external dependencies beyond .NET 9.
+Domain/          Entities + enums. No external dependencies beyond .NET 10.
 Application/     DTOs + service interfaces (IAuthService, IPredictionService, ...). References Domain only. No implementations.
 Infrastructure/  EF Core DbContext, migrations, service implementations, background workers.
                  References Domain + Application. Depends on: BCrypt.Net-Next, Npgsql.EntityFrameworkCore.PostgreSQL,
