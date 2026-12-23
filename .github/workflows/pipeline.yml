@@ -137,7 +137,7 @@ jobs:
           echo "moving=$moving" >> "$GITHUB_OUTPUT"
           echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
           # docker-compose.yml is the build file. It wants every setting; only the site.* ones end up in an image.
-          grep -hE '^[A-Za-z_]+=' docker/local.env "docker/site.$site.env" >> "$GITHUB_ENV"
+          grep -hE '^[A-Za-z_][A-Za-z0-9_]*=' docker/local.env "docker/site.$site.env" >> "$GITHUB_ENV"
 
       - uses: docker/setup-buildx-action@v4
 
