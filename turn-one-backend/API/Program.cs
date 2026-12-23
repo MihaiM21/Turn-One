@@ -478,9 +478,7 @@ try
 }
 catch (Exception ex)
 {
-    Log.Error(ex, "Failed to apply migrations or seed data. Connection string: {ConnectionString}", 
-        builder.Configuration.GetConnectionString("DefaultConnection")?.Replace(
-            builder.Configuration.GetConnectionString("DefaultConnection")?.Split('@').FirstOrDefault() ?? "", "***"));
+    Log.Error(ex, "Failed to apply migrations or seed data");
     throw;
 }
 

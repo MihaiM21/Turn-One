@@ -72,18 +72,18 @@ public class SimracingLinkController : ControllerBase
             ? (beta, "beta")
             : (stable.Exists() ? stable : root, "stable");
 
-        var downloadUrl = section["DownloadUrl"];
+        var downloadUrl = Text(section, "DownloadUrl");
 
         var dto = new LinkReleaseDto
         {
-            Available = !string.IsNullOrWhiteSpace(downloadUrl),
-            Version = section["Version"],
-            DownloadUrl = string.IsNullOrWhiteSpace(downloadUrl) ? null : downloadUrl,
-            Sha256 = section["Sha256"],
-            MinWindowsBuild = root["MinWindowsBuild"] ?? "Windows 10 (build 19041) or later",
+            Available = downloadUrl is not null,
+            Version = Text(section, "Version"),
+            DownloadUrl = downloadUrl,
+            Sha256 = Text(section, "Sha256"),
+            MinWindowsBuild = Text(root, "MinWindowsBuild") ?? "Windows 10 (build 19041) or later",
             Channel = resolved,
-            MinSupportedVersion = root["MinSupportedVersion"],
-            VelopackFeedUrl = root["VelopackFeedUrl"] ?? DefaultFeedUrl,
+            MinSupportedVersion = Text(root, "MinSupportedVersion"),
+            VelopackFeedUrl = Text(root, "VelopackFeedUrl") ?? DefaultFeedUrl,
         };
 
         if (DateTime.TryParse(section["ReleasedAt"], out var released))
@@ -109,7 +109,7 @@ public class SimracingLinkController : ControllerBase
         var root = _config.GetSection("TurnOneLink");
         var supported = IsAtLeast(current, root["MinSupportedVersion"]);
         var uploads = supported && IsAtLeast(current, root["MinUploadVersion"]);
-        var latest = root.GetSection("Channels:stable")["Version"] ?? root["Version"];
+        var latest = Text(root.GetSection("Channels:stable"), "Version") ?? Text(root, "Version");
 
         return Ok(new CompatDto
         {
@@ -123,6 +123,10 @@ public class SimracingLinkController : ControllerBase
                     : null,
         });
     }
+
+    /// <summary>A setting that is there but empty counts as not set: docker-compose.yml passes every name.</summary>
+    private static string? Text(IConfiguration section, string key) =>
+        string.IsNullOrWhiteSpace(section[key]) ? null : section[key];
 
     /// <summary>True when <paramref name="minimum"/> is unset or <paramref name="current"/> is at least it.</summary>
     public static bool IsAtLeast(Version current, string? minimum) =>

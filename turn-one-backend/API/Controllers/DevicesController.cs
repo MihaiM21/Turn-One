@@ -41,13 +41,20 @@ public class DevicesController : ControllerBase
         public string DeviceToken { get; set; } = "";
     }
 
+    /// <summary>Where a pairing code is approved: /link on the website this server belongs to (APP_BASE_URL).</summary>
+    public static string VerifyUrl(IConfiguration config)
+    {
+        var site = config["AppSettings:BaseUrl"];
+        return (string.IsNullOrWhiteSpace(site) ? "https://turnonehub.com" : site.TrimEnd('/')) + "/link";
+    }
+
     [HttpPost("pair/start")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimits.PairingStart)]
     public async Task<IActionResult> Start([FromBody] StartRequest body)
     {
         var started = await _devices.StartPairingAsync(body.DeviceName, body.Platform, body.AppVersion);
-        var verifyUrl = _config["Devices:VerifyUrl"] ?? "https://turnonehub.com/link";
+        var verifyUrl = VerifyUrl(_config);
         return Ok(new
         {
             deviceCode = started.DeviceCode,
