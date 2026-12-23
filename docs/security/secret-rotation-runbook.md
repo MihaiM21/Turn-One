@@ -14,7 +14,7 @@ public for over a year, so purging without rotating fixes nothing.
 
 1. Generate a new key per environment (never reuse between dev / staging / prod):
    ```bash
-   openssl rand -base64 48
+   openssl rand -hex 48   # letters and digits only: Docker Compose reads a "$" in a value as a variable
    ```
 2. In Coolify, set `JWT__Key` for the **production** stack to the new value. `docker-compose.yml`
    passes the same variable to the client as `JWT_SECRET`, so both pick it up on redeploy.

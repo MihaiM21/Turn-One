@@ -27,7 +27,8 @@ Full entity/enum/interface catalog: [`domain-model.md`](./domain-model.md). Full
 
 ### Configuration sources (in order)
 
-1. `appsettings.json`
+1. `appsettings.json` (local only: it is ignored by git and left out of the Docker image, where every setting comes from
+   `docker-compose.yml`)
 2. Environment variables (`builder.Configuration.AddEnvironmentVariables()`)
 3. Explicit overrides mapped from env vars:
    - `APP_BASE_URL` → `AppSettings:BaseUrl`
