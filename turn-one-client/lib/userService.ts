@@ -1,4 +1,4 @@
-import { UserProfileUpdate } from "@/types/user-types";
+import { PasswordChangeRequest, UserProfileUpdate } from "@/types/user-types";
 
 // Use environment variable, or localhost for development, or the default production URL
 const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 
@@ -99,9 +99,7 @@ export const updateUserPreferences = async (token: string, preferences: any) => 
   });
 }
 
-export const changeUserPassword = async (token: string, passwordData: any) => {
-  // Note: Change password endpoint doesn't exist in backend yet
-  // This would need to be implemented in AuthController
+export const changeUserPassword = async (token: string, passwordData: PasswordChangeRequest) => {
   return fetchWithAuth('user/change-password', token, {
     method: 'POST',
     headers: {

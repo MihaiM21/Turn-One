@@ -51,4 +51,20 @@ public class UserController : ControllerBase
 
         return NoContent();
     }
+
+    [Authorize]
+    [HttpPost("change-password")]
+    [EnableRateLimiting(RateLimits.Profile)]
+    public async Task<ActionResult> ChangePassword([FromBody] ChangePasswordDto change)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        try
+        {
+            return await _userService.ChangePasswordAsync(userId, change) ? NoContent() : NotFound(new { Message = "There is no such account." });
+        }
+        catch (ProfileRefusedException ex)
+        {
+            return BadRequest(new { Message = ex.Message });
+        }
+    }
 }

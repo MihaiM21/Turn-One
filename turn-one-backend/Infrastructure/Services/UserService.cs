@@ -16,6 +16,9 @@ namespace Infrastructure.Services
 
     public class UserService : IUserService
     {
+        /// <summary>The same as when signing up.</summary>
+        private const int ShortestPassword = 6;
+
         private readonly TurnOneDbContext _context;
 
         public UserService(TurnOneDbContext context)
@@ -69,6 +72,25 @@ namespace Infrastructure.Services
             // Allow avatarUrl to be null/omitted.
             user.AvatarUrl = updatedUserDto.avatarUrl;
 
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> ChangePasswordAsync(Guid userId, ChangePasswordDto change)
+        {
+            if (string.IsNullOrEmpty(change.CurrentPassword)) throw new ProfileRefusedException("Type your current password.");
+            if (change.NewPassword is not { Length: >= ShortestPassword } next)
+                throw new ProfileRefusedException($"The new password needs at least {ShortestPassword} characters.");
+            if (next != change.ConfirmPassword) throw new ProfileRefusedException("The new passwords don't match.");
+
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return false;
+            if (!Passwords.Match(change.CurrentPassword, user.Password)) throw new ProfileRefusedException("That password isn't right.");
+            if (next == change.CurrentPassword) throw new ProfileRefusedException("That is the password you already have.");
+
+            user.Password = BCrypt.Net.BCrypt.HashPassword(next);
+            user.PasswordResetToken = null;
+            user.PasswordResetTokenExpires = null;
             await _context.SaveChangesAsync();
             return true;
         }
