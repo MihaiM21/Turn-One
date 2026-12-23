@@ -91,7 +91,7 @@ docker compose --env-file docker/local.env -f docker-compose.yml -f docker-compo
 Sign in at http://localhost:3000 with the account at the end of `docker/local.env`. No email is sent and there is no F1
 data. Add `down -v` instead of `up --build` to remove it with its data.
 
-On a server only `docker-compose.yml` is used, and PostgreSQL runs outside it. The values come from the server's
+On a server only `docker-compose.yml` is used, and PostgreSQL and InfluxDB run outside it. The values come from the server's
 settings: the ones marked `:?` in that file have to be there, or nothing starts. The images GitHub builds need the same
 list of names and nothing else. The site's addresses are written into its image: `docker/site.*.env`.
 

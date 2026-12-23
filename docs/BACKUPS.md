@@ -172,11 +172,18 @@ and point `DATABASE_URL` at the new database.
 `--full` replaces everything on the target server, its tokens included, so use an empty one and try it there first.
 
 ```bash
-docker compose cp influx influxdb:/tmp/influx-restore
-docker compose exec influxdb influx restore /tmp/influx-restore --full --token <operator token of this server>
+docker compose -f docker-compose.influxdb.yml cp influx influxdb:/tmp/influx-restore
+docker compose -f docker-compose.influxdb.yml exec influxdb influx restore /tmp/influx-restore --full --token <operator token of this server>
 ```
 
 After it, the server's tokens are the ones from the backup: `INFLUXDB_TOKEN` has to match them.
+
+To move the raw data to another InfluxDB while both run, in a terminal of the new one:
+
+```bash
+influx backup /tmp/move --host http://<the old one>:8086 --token <its operator token>
+influx restore /tmp/move --full --token <operator token of the new one> && rm -r /tmp/move
+```
 
 ### Uploaded files
 
