@@ -68,6 +68,8 @@ public class BackupDto
     public string Origin { get; set; } = BackupOrigins.Made;
     public string? OriginDetail { get; set; }
     public string? TurnOneVersion { get; set; }
+    /// <summary>The moment the data is from, which for an uploaded file is not when it arrived. Null when not known.</summary>
+    public DateTime? DataFrom { get; set; }
     public BackupRestoreDto Restore { get; set; } = new();
 }
 

@@ -18,7 +18,8 @@ public class BackupIncomingTests
         (string Name, byte[] Data)[] files,
         Func<string, byte[], (long Size, string Sha)>? claim = null,
         string[]? unlisted = null,
-        string version = "1.2.3")
+        string version = "1.2.3",
+        object? createdAt = null)
     {
         claim ??= (_, data) => (data.Length, Convert.ToHexString(SHA256.HashData(data)).ToLowerInvariant());
         using var bytes = new MemoryStream();
@@ -36,6 +37,7 @@ public class BackupIncomingTests
                 id = "../../elsewhere",
                 createdBy = "somebody",
                 turnOneVersion = version,
+                createdAt,
                 parts = new[] { new { id = "postgres", state = "done" }, new { id = "uploads", state = "done" } },
                 files = files.Select(f => new { path = f.Name, sizeBytes = claim(f.Name, f.Data).Size, sha256 = claim(f.Name, f.Data).Sha }),
             }));
@@ -253,6 +255,37 @@ public class BackupIncomingTests
         sent.Restore.IsPossible.Should().BeFalse();
         sent.Restore.Problem.Should().Be("It comes from a newer Turn One than this one.");
         h.Service.Find(sent.Id)!.Restore.IsPossible.Should().BeFalse("the verdict is kept");
+    }
+
+    [Theory]
+    [InlineData("2026-11-02T08:30:00Z", "2026-11-02T08:30:00Z")]
+    [InlineData("2026-12-24T10:00:00Z", "2026-12-24T10:00:00Z")]
+    [InlineData("2027-01-05T00:00:00Z", null)]
+    [InlineData("0001-01-01T00:00:00Z", null)]
+    [InlineData("yesterday", null)]
+    [InlineData(12345, null)]
+    [InlineData(null, null)]
+    public async Task An_Uploaded_Backup_Says_When_Its_Data_Is_From_Only_If_That_Could_Be_True(object? claimed, string? shown)
+    {
+        using var h = new BackupHarness();
+
+        var sent = await SendAsync(h, Zip(new[] { Dump }, createdAt: claimed));
+
+        sent.State.Should().Be("ready");
+        sent.DataFrom.Should().Be(shown == null ? null : DateTime.Parse(shown).ToUniversalTime());
+        h.Service.Find(sent.Id)!.DataFrom.Should().Be(sent.DataFrom);
+    }
+
+    [Fact]
+    public async Task What_Was_Made_Or_Copied_Here_Has_Data_From_When_It_Was_Made()
+    {
+        using var h = new BackupHarness();
+        var made = await h.MakeAsync("uploads");
+        var copy = await CopyAsync(h, Copy());
+        using var held = h.Service.TryReserve();
+        var safety = await h.Service.MakeSafetyBackupAsync(new[] { "uploads" }, "admin", default);
+
+        foreach (var backup in new[] { made, copy, safety }) backup.DataFrom.Should().Be(backup.CreatedAt);
     }
 
     // ---- copying ----

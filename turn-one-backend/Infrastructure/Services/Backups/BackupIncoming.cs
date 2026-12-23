@@ -91,6 +91,10 @@ public sealed partial class BackupService
             backup.Parts = archive.Parts;
             backup.IsComplete = archive.IsComplete;
             backup.TurnOneVersion = archive.TurnOneVersion;
+            // The file's own claim: taken only when it could be true.
+            backup.DataFrom = archive.CreatedAt is { Year: >= 2000 } made && made.UtcDateTime <= Now.AddDays(1)
+                ? made.UtcDateTime
+                : null;
             backup.Restore = restore;
             backup.State = BackupStates.Ready;
             backup.FinishedAt = Now;

@@ -12,7 +12,8 @@ public sealed class UploadRefusedException : Exception
 }
 
 /// <summary>What an uploaded zip holds, once it has been found to be what its manifest says.</summary>
-public sealed record UploadedArchive(List<BackupPartDto> Parts, bool IsComplete, string? TurnOneVersion, bool HasDump);
+public sealed record UploadedArchive(
+    List<BackupPartDto> Parts, bool IsComplete, string? TurnOneVersion, bool HasDump, DateTimeOffset? CreatedAt);
 
 /// <summary>Reads a zip somebody sent. Nothing in it is trusted, and nothing is written anywhere.</summary>
 public static class UploadedArchiveCheck
@@ -26,6 +27,7 @@ public static class UploadedArchiveCheck
     private sealed class Manifest
     {
         public string? TurnOneVersion { get; set; }
+        public JsonElement CreatedAt { get; set; }
         public List<BackupPartDto?>? Parts { get; set; }
         public List<BackupFileEntry?>? Files { get; set; }
     }
@@ -214,6 +216,7 @@ public static class UploadedArchiveCheck
             parts,
             parts.All(p => p.State != BackupStates.Failed),
             manifest.TurnOneVersion is { } version && Version.IsMatch(version) ? version : null,
-            parts[0].State == BackupStates.Done);
+            parts[0].State == BackupStates.Done,
+            manifest.CreatedAt.ValueKind == JsonValueKind.String && manifest.CreatedAt.TryGetDateTimeOffset(out var made) ? made : null);
     }
 }

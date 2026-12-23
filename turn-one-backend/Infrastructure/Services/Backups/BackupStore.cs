@@ -106,6 +106,9 @@ public sealed class BackupStore
     /// </summary>
     private static void Describe(BackupDto backup)
     {
+        // An uploaded file keeps what its manifest said; everything else was read when the record was made.
+        if (backup.Origin != BackupOrigins.Uploaded) backup.DataFrom = backup.CreatedAt;
+
         BackupRestoreDto No(string problem) => new() { IsPossible = false, Problem = problem };
         if (backup.State != BackupStates.Ready)
             backup.Restore = No(backup.State switch
