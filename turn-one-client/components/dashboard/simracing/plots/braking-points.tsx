@@ -54,26 +54,22 @@ export function BrakingPointsPlot({ ctx }: { ctx: SimPlotContext }) {
 
     if (!corners || !rows.length) {
         return (
-            <div className="flex h-32 items-center justify-center font-mono text-sm text-muted-foreground/70">
-                No matched corners for these laps
-            </div>
+            <p className="text-ink-mid">No matched corners for these laps</p>
         );
     }
 
     return (
         <div className="space-y-3">
             {rows.map(row => (
-                <div key={row.label} className="border border-border bg-card px-3 py-2">
-                    <p className="mb-2 font-mono text-xs font-bold text-white">{row.label}</p>
+                <div key={row.label} className="border-t border-panel-line pt-2">
+                    <p className="mb-1 font-figures font-semibold">{row.label}</p>
 
                     <AxisRow title="Braking (m before apex)" points={row.braking} max={row.maxBraking} colors={colors} labels={labels} />
                     <AxisRow title="Throttle-on (m after apex)" points={row.throttle} max={row.maxThrottle} colors={colors} labels={labels} className="mt-2" />
                 </div>
             ))}
 
-            <p className="text-[11px] text-muted-foreground/70">
-                Filled dots are compared laps; the reference lap&apos;s dot is hollow. Further left in the braking row is earlier braking.
-            </p>
+            <p className="text-ink-dim">Filled dots are the compared laps, the hollow one is the reference. Further left in the braking row is earlier braking.</p>
         </div>
     );
 }
@@ -94,13 +90,13 @@ function AxisRow({
     className?: string;
 }) {
     if (!points.length) {
-        return <p className={cn("text-[10px] text-muted-foreground/70", className)}>{title}: no data</p>;
+        return <p className={cn("text-ink-dim", className)}>{title}: no data</p>;
     }
 
     return (
         <div className={className}>
-            <p className="mb-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{title}</p>
-            <div className="relative h-6 border-b border-border">
+            <p className="text-ink-dim">{title}</p>
+            <div className="relative h-6 border-b border-panel-line">
                 {points.map(p => {
                     const pct = Math.min(100, Math.max(0, (p.deltaM / max) * 100));
                     return (

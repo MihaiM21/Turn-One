@@ -30,7 +30,7 @@ const wantsFull = () => {
 };
 
 /** How far behind your best lap you are right now, big enough to read while you drive. */
-export function GapPanel({ against, note }: { /** "your best, 2:05.612" */ against: string | null; note: string | null }) {
+export function GapPanel({ against, note, title = LIVE_PANELS.gap }: { /** "your best, 2:05.612" */ against: string | null; note: string | null; title?: string }) {
   const store = useLiveStore();
   const [isFull, setFull] = useState(wantsFull);
   const [trend, setTrend] = useState<-1 | 0 | 1>(0);
@@ -50,7 +50,7 @@ export function GapPanel({ against, note }: { /** "your best, 2:05.612" */ again
   const isColoured = isFull && text !== null && trend !== 0;
   return (
     <Panel
-      title={LIVE_PANELS.gap}
+      title={title}
       drawing
       className="flex-1"
       tools={

@@ -4,15 +4,15 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
-import { ShareCardButton } from "@/components/dashboard/simracing/share-card";
 import { barKey } from "@/components/shell/bar";
 import { useShell } from "@/components/shell/shell-context";
 import { Confirm } from "@/components/workbench/confirm";
 import { deleteSession, reprocessSession, setVisibility, SimApiError, type SimLap, type SimSession, type SimSessionSummary } from "@/lib/simracing/api";
 import { cn } from "@/lib/utils";
+
+import { SharePicture } from "./share-picture";
 
 const item =
   "flex h-9 cursor-pointer items-center gap-2.5 rounded-[3px] px-2 font-medium outline-none data-[disabled]:cursor-default data-[highlighted]:bg-[#383838] data-[disabled]:text-ink-dim lg:h-[30px]";
@@ -117,8 +117,7 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
           onConfirm={onDelete}
         />
       ) : null}
-      {/* Outside the bar, which would keep it under the phone's menu. */}
-      {layers && createPortal(<ShareCardButton session={session} summary={summary} laps={laps} open={isSharing} onOpenChange={setSharing} />, layers)}
+      <SharePicture session={session} summary={summary} laps={laps} isOpen={isSharing} onOpenChange={setSharing} />
     </>
   );
 }
