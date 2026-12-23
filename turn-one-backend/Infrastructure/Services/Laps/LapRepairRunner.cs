@@ -129,16 +129,14 @@ public class LapRepairRunner
                 ? left.Append("old_version").ToList()
                 : left;
             _store.Add(work.JobId, new LapRepairResultDto(lap.Id, lap.Driver.Username, lap.Track, lap.LapNumber,
-                OutcomeOf(lap.Problems, unsolved, rebuilt, failed, note), note, left));
+                OutcomeOf(lap.Problems, unsolved, rebuilt, failed), note, left));
         }
     }
 
-    private static string OutcomeOf(IReadOnlyList<string> before, IReadOnlyList<string> left, bool rebuilt, bool failed, string note)
+    public static string OutcomeOf(IReadOnlyList<string> before, IReadOnlyList<string> left, bool rebuilt, bool failed)
     {
         if (failed) return "failed";
         if (before.Count > 0 && left.Count == 0) return "fixed";
-        if (rebuilt || before.Except(left).Any()) return "improved";
-        // Checking the boards was all there was to do, and something is still wrong.
-        return left.Count > 0 && note == CheckedNote ? "improved" : "unchanged";
+        return rebuilt || before.Except(left).Any() ? "improved" : "unchanged";
     }
 }

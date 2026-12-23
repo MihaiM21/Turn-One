@@ -34,7 +34,7 @@ public class LapUpload
     public int SizeBytes { get; set; }
     public int TickCount { get; set; }
 
-    /// <summary>queued · duplicate (the lap already existed) · rejected.</summary>
+    /// <summary>queued · duplicate (the lap already existed) · rejected · deleted (an admin removed the lap).</summary>
     [MaxLength(20)]
     public string Status { get; set; } = "queued";
 

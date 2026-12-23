@@ -2,6 +2,8 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Threading.Channels;
 using API.Controllers;
+using API.Services;
+using Application.Telemetry;
 using Application.DTOs;
 using Domain.Entities;
 using Domain.Enums;
@@ -12,6 +14,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Tests.Fixtures;
 
 namespace Tests.API;
@@ -355,5 +359,77 @@ public class AdminLapsTests
         await RepairAsync(world, new LapRepairRequestDto { LapIds = new[] { quick }, Rebuild = true });
 
         (await world.LapAsync(1)).NoRawDataAt.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("board", "board", "unchanged")]
+    [InlineData("session_best", "session_best", "unchanged")]
+    [InlineData("board,session_best", "session_best", "improved")]
+    [InlineData("board", "", "fixed")]
+    [InlineData("", "", "unchanged")]
+    public void A_Check_That_Changes_Nothing_Is_Unchanged(string before, string left, string outcome) =>
+        LapRepairRunner.OutcomeOf(before.Split(',', StringSplitOptions.RemoveEmptyEntries), left.Split(',', StringSplitOptions.RemoveEmptyEntries),
+            rebuilt: false, failed: false).Should().Be(outcome);
+
+    [Fact]
+    public async Task An_Impossible_Lap_Drops_Off_The_Board_When_It_Is_Checked_Again()
+    {
+        var (world, quick, slow) = await TwoLapsAsync();
+        await using (var db = world.Db())
+        {
+            var lap = await db.TelemetryLaps.SingleAsync(l => l.Id == quick);
+            (lap.LapTimeMs, lap.Sector1Ms, lap.Sector2Ms, lap.Sector3Ms) = (55, null, null, null);
+            await db.SaveChangesAsync();
+        }
+
+        await world.Service<SimLeaderboardService>().OnLapProcessedAsync(quick);
+
+        await using var after = world.Db();
+        var row = await after.LapValidations.SingleAsync(v => v.LapId == quick);
+        row.Eligible.Should().BeFalse();
+        row.Reasons.Should().Be("time_implausible");
+    }
+
+    [Fact]
+    public async Task At_Start_Ranked_Rows_Of_An_Older_Validator_Are_Checked_Again()
+    {
+        var (world, quick, slow) = await TwoLapsAsync();
+        var refused = await world.AddLapAsync(3);
+        await using (var db = world.Db())
+        {
+            (await db.TelemetryLaps.SingleAsync(l => l.Id == quick)).LapTimeMs = 55;
+            foreach (var row in await db.LapValidations.ToListAsync()) row.ValidatorVersion = 1;
+            db.LapValidations.Add(new LapValidation { Id = Guid.NewGuid(), LapId = refused.Id, UserId = world.UserId, ValidatorVersion = 1, Reasons = "not_processed" });
+            await db.SaveChangesAsync();
+        }
+
+        var worker = new LeaderboardRecheckWorker(world.Services.GetRequiredService<IServiceScopeFactory>(), NullLogger<LeaderboardRecheckWorker>.Instance);
+        await worker.StartAsync(default);
+        await worker.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(30));
+
+        await using var after = world.Db();
+        var rows = await after.LapValidations.ToDictionaryAsync(v => v.LapId);
+        rows[quick].Eligible.Should().BeFalse();
+        rows[slow].Eligible.Should().BeTrue();
+        rows[slow].ValidatorVersion.Should().Be(LapValidator.Version);
+        rows[refused.Id].ValidatorVersion.Should().Be(1, "a row that doesn't rank can wait for a repair");
+    }
+
+    [Fact]
+    public async Task Link_Is_Told_A_Deleted_Upload_Is_Deleted()
+    {
+        var (world, _, slow) = await TwoLapsAsync();
+        await using (var db = world.Db())
+        {
+            db.LapUploads.Add(new LapUpload { Id = Guid.NewGuid(), UserId = world.UserId, SessionId = world.SessionId, LapNumber = 2, IdempotencyKey = "k", ContentHash = "h" });
+            await db.SaveChangesAsync();
+        }
+        await Controller(world).Delete(slow, default);
+
+        using var reading = world.Db();
+        var uploads = new LapUploadService(reading, new TelemetrySessionService(reading), null!, NullLogger<LapUploadService>.Instance);
+        var status = await uploads.GetStatusAsync(world.UserId, world.SessionId);
+
+        status!.Single(s => s.LapNumber == 2).Status.Should().Be("deleted");
     }
 }

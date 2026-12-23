@@ -370,6 +370,7 @@ builder.Services.AddScoped<LapRepairRunner>();
 builder.Services.AddSingleton<LapRepairJobStore>();
 builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateUnbounded<LapRepairWork>());
 builder.Services.AddHostedService<API.Services.LapRepairWorker>();
+builder.Services.AddHostedService<API.Services.LeaderboardRecheckWorker>();
 builder.Services.AddScoped<ILapReprocessService, LapReprocessService>();
 builder.Services.AddHostedService<API.Services.LapReprocessWorker>();
 

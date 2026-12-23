@@ -17,7 +17,7 @@ public class LapProblemsTests
         public LapProcessingStatus Status = LapProcessingStatus.Processed;
         public LapKind Kind = LapKind.Flying;
         public bool Valid = true, Telemetry = true, Corners = true, Board = true, Eligible = true, TimeSetByValidLap;
-        public int? Time = 90_000, S1 = 30_000, S2 = 30_000, S3 = 30_000, ProcessorVersion = LapProcessor.Version, BoardVersion = 1, BoardTime = 90_000;
+        public int? Time = 90_000, S1 = 30_000, S2 = 30_000, S3 = 30_000, ProcessorVersion = LapProcessor.Version, BoardVersion = LapValidator.Version, BoardTime = 90_000;
         public float? Distance = 4000, Length = 4000;
         public float MaxSpeed = 250;
         public int Best = 90_000;
@@ -91,7 +91,7 @@ public class LapProblemsTests
     public void Leaderboard_Check()
     {
         ProblemsOf(l => l.Board = false).Should().Contain("board");
-        ProblemsOf(l => l.BoardVersion = 0).Should().Contain("board");
+        ProblemsOf(l => l.BoardVersion = 1).Should().Contain("board");
         ProblemsOf(l => l.BoardTime = 91_000).Should().Contain("board");
         ProblemsOf(l => l.BoardTime = null).Should().Contain("board");
         ProblemsOf(l => { l.Valid = false; l.Best = 0; }).Should().Contain("board", "the board still ranks it");
