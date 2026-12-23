@@ -48,6 +48,13 @@ public sealed class RestoreStore
         }
     }
 
+    /// <summary>Another server may have restored since this one was made.</summary>
+    public RestoreRecord? Reload()
+    {
+        lock (_lock) _tokensValidFrom = ReadTokensValidFrom();
+        return Read();
+    }
+
     public void Save(RestoreRecord record)
     {
         lock (_lock) Write(RecordPath, JsonSerializer.Serialize(record, Json));

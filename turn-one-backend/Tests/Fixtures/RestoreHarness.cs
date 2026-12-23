@@ -135,6 +135,8 @@ public sealed class RestoreHarness : IDisposable
         public bool CommitAnswerIsLost { get; set; }
         /// <summary>Attempts at the lock that find it taken by another server.</summary>
         public int HeldElsewhere { get; set; }
+        /// <summary>What the other server does before it lets go.</summary>
+        public Action? BeforeLettingGo { get; set; }
         public bool Held { get; private set; }
 
         public Task<IReadOnlyDictionary<string, long>> CountRowsAsync(CancellationToken ct) =>
@@ -176,6 +178,8 @@ public sealed class RestoreHarness : IDisposable
         {
             if (HeldElsewhere-- > 0) return Task.FromResult<IAsyncDisposable?>(null);
             if (Held) throw new InvalidOperationException("held twice");
+            BeforeLettingGo?.Invoke();
+            BeforeLettingGo = null;
             Held = true;
             return Task.FromResult<IAsyncDisposable?>(new Letting(() => Held = false));
         }

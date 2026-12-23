@@ -411,6 +411,37 @@ public class RestoreServiceTests : IDisposable
         _h.Database.Aside.Should().BeEmpty();
     }
 
+    /// <summary>What the job file said before the wait is no longer true after it.</summary>
+    [Fact]
+    public async Task A_Start_That_Waited_Sees_How_The_Other_Server_Ended()
+    {
+        var id = await DieAfter("raw");
+        var record = _h.Store.Read()!;
+        var second = _h.NewService();
+        _h.Database.HeldElsewhere = 2;
+        _h.Database.BeforeLettingGo = () =>
+        {
+            _h.Database.Aside.Clear();
+            foreach (var name in _h.Buckets.Contents.Keys.Where(n => n.Contains("__")).ToList()) _h.Buckets.Contents.Remove(name);
+            var other = new RestoreStore(_h.Backups);
+            other.RejectTokensBefore(DateTime.UtcNow);
+            record.Committed = true;
+            record.Job.State = RestoreStates.Done;
+            other.Save(record);
+        };
+
+        await second.RecoverAsync(default);
+        await second.RetryRawAsync(default);
+        await second.CleanUpBucketsAsync(default);
+
+        second.Find(id)!.State.Should().Be(RestoreStates.Done);
+        _h.Store.Read()!.Committed.Should().BeTrue();
+        _h.Store.IsTokenTooOld(DateTime.UtcNow.AddMinutes(-1)).Should().BeTrue();
+        _h.Buckets.Contents.Keys.Should().BeEquivalentTo("telemetry", "extra", "kept");
+        _h.Database.Public.Should().ContainKey("public.Users");
+        _h.Gate.IsClosed.Should().BeFalse();
+    }
+
     [Fact]
     public async Task A_Start_Gives_Up_When_Another_Server_Never_Finishes()
     {

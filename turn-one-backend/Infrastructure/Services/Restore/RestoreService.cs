@@ -622,6 +622,8 @@ public sealed class RestoreService
     public async Task RecoverAsync(CancellationToken ct)
     {
         await using var hold = await WaitForHoldAsync(ct);
+        // Only now: while this one waited, another server may have finished what the file spoke of.
+        lock (_lock) _record = _store.Reload();
         var left = await _database.FindAsideAsync(ct);
         if (left.Unfinished.Count > 1)
             throw new InvalidOperationException(
