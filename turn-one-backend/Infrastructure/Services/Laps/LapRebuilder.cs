@@ -30,7 +30,11 @@ public sealed class RawSession
     internal IReadOnlyList<V2LapBounds>? Bounds { get; set; }
 }
 
-public sealed record RawLap(IReadOnlyList<TickV2> Ticks, DateTime StartedAt, bool IsLegacy);
+public sealed record RawLap(IReadOnlyList<TickV2> Ticks, DateTime StartedAt, bool IsLegacy, bool IsFinished = true, float LineOffsetM = 0);
+
+/// <param name="IsFinished">The car got to the line.</param>
+/// <param name="LineOffsetM">See <see cref="LapLine.OffsetM"/>.</param>
+public sealed record CutLap(List<TickV2> Ticks, bool IsFinished, float LineOffsetM);
 
 /// <summary>
 /// Rebuilds one lap from the raw tick archive through the same <see cref="ILapProcessor"/> live laps use.
@@ -55,6 +59,9 @@ public class LapRebuilder
     private static readonly TimeSpan Padding = TimeSpan.FromSeconds(60);
 
     private const float FlushCoverage = 0.9f;
+
+    /// <summary>A recording that stops this close to the line got there: about two ticks at top speed.</summary>
+    private const float AtLineM = 15f;
 
     private readonly TurnOneDbContext _db;
     private readonly ITelemetryTickRepository _ticks;
@@ -108,24 +115,42 @@ public class LapRebuilder
 
         var rawTicks = await _ticks.GetLapTicksRawAsync(session.Id, bounds.Start - Padding, bounds.End + Padding);
         var ticks = rawTicks.Where(t => t.MsgType == ChannelRegistry.Tick).OrderBy(t => t.Time).Select(ToTick).ToList();
-        var lap = SelectLapTicks(ticks, lapNumber, session.TrackLengthM);
-        return lap == null || lap.Count < 2
+        var lap = SelectLap(ticks, lapNumber, length, session.Source);
+        return lap == null || lap.Ticks.Count < 2
             ? null
-            : new RawLap(lap, DateTimeOffset.FromUnixTimeMilliseconds(lap[0].T).UtcDateTime, false);
+            : new RawLap(lap.Ticks, DateTimeOffset.FromUnixTimeMilliseconds(lap.Ticks[0].T).UtcDateTime, false, lap.IsFinished, lap.LineOffsetM);
     }
 
     /// <summary>
-    /// Runs <see cref="LapCutRule"/> over the recording, as live ingestion did, and returns the last buffer
+    /// Runs <see cref="LapLine"/> and <see cref="LapCutRule"/> over the recording, as live ingestion did, and returns the last buffer
     /// it cut for the lap. A buffer that was still open counts when the session would have flushed it, or
     /// when there is nothing else.
     /// </summary>
-    public static List<TickV2>? SelectLapTicks(IReadOnlyList<TickV2> ticks, int lapNumber, float? trackLengthM)
+    public static CutLap? SelectLap(IReadOnlyList<TickV2> ticks, int lapNumber, float? trackLengthM, SimSource source)
     {
+        var line = new LapLine(source);
+        var length = trackLengthM ?? 0;
         var current = 0;
-        List<TickV2>? buffer = null, cut = null;
+        float offset = 0, asideOffset = 0;
+        List<TickV2>? buffer = null, aside = null;
+        CutLap? cut = null;
 
         foreach (var tick in ticks)
         {
+            line.Correct(tick, trackLengthM);
+            if (aside != null)
+            {
+                if (LapCutRule.IsLateCounter(current, tick.Lap, tick.LapTimeMs))
+                {
+                    if (current == lapNumber) cut = new(aside, true, asideOffset);
+                    aside = null;
+                    current = tick.Lap;
+                    buffer!.Add(tick);
+                    continue;
+                }
+                if (!LapCutRule.CanStillCount(current, tick.Lap, tick.LapTimeMs)) aside = null;
+            }
+
             var lastLapTime = buffer is { Count: > 0 } ? buffer[^1].LapTimeMs : float.NaN;
             var decision = LapCutRule.Decide(current, tick.Lap, tick.LapDistM, trackLengthM, lastLapTime, tick.LapTimeMs);
             if (decision == LapCutDecision.Continue)
@@ -134,15 +159,20 @@ public class LapRebuilder
                 continue;
             }
 
-            if (decision == LapCutDecision.CutAndStart && current == lapNumber && buffer != null) cut = buffer;
+            if (decision == LapCutDecision.CutAndStart && current == lapNumber && buffer != null) cut = new(buffer, true, offset);
+            if (decision == LapCutDecision.Restart) (aside, asideOffset) = (buffer, offset);
             buffer = new() { tick };
             current = tick.Lap;
+            offset = line.OffsetM;
         }
 
-        var open = current == lapNumber ? buffer : null;
-        if (open == null) return cut;
+        if (current != lapNumber) return cut;
+        // The recording ends right after the line, before the counter moved.
+        if (aside != null && length > 0 && aside[^1].LapDistM >= LapDistanceNormalizer.MinCoverage * length) return new(aside, true, asideOffset);
+        if (buffer == null) return cut;
+        var open = new CutLap(buffer, length <= 0 || buffer[^1].LapDistM >= length - AtLineM, offset);
         if (cut == null) return open;
-        return trackLengthM is > 0 && open[^1].LapDistM >= FlushCoverage * trackLengthM.Value ? open : cut;
+        return length > 0 && buffer[^1].LapDistM >= FlushCoverage * length ? open : cut;
     }
 
     public async Task<RebuildResult> RebuildAsync(RawSession raw, TelemetryLap lap, CancellationToken ct = default)
@@ -191,8 +221,10 @@ public class LapRebuilder
             LapNumber = lap.LapNumber,
             Ticks = data.Ticks,
             LapStartedAt = data.StartedAt,
-            LapTimeOverrideMs = LapPlausibility.IsPlausible(lap.LapTimeMs, LengthOf(session)) ? lap.LapTimeMs : null,
-            Complete = StoredTiming(lap, LengthOf(session)),
+            LapTimeOverrideMs = data.IsFinished && LapPlausibility.IsPlausible(lap.LapTimeMs, LengthOf(session)) ? lap.LapTimeMs : null,
+            Complete = StoredTiming(lap, LengthOf(session), data.IsFinished),
+            IsUnfinished = !data.IsFinished,
+            LineOffsetM = data.LineOffsetM,
             IsLegacy = data.IsLegacy,
             SkipReason = overflow ? "overflow" : null,
         }, ct);
@@ -261,9 +293,10 @@ public class LapRebuilder
     /// The raw archive has no <c>lap_complete</c> frame, so what the row already holds stands in for it:
     /// the sim's time and its verdict. A time or sectors that can't be right are measured again.
     /// </summary>
-    private static LapCompleteInfo StoredTiming(TelemetryLap lap, float? length)
+    private static LapCompleteInfo StoredTiming(TelemetryLap lap, float? length, bool isFinished)
     {
-        var time = LapPlausibility.IsPlausible(lap.LapTimeMs, length) ? lap.LapTimeMs!.Value : 0;
+        // Of a lap that never got to the line the row can only hold how long it had been going.
+        var time = isFinished && LapPlausibility.IsPlausible(lap.LapTimeMs, length) ? lap.LapTimeMs!.Value : 0;
         var sectors = lap.SectorsMs;
         var sectorsAddUp = time > 0 && sectors.All(v => v is > 0)
             && Math.Abs(sectors.Sum(v => v!.Value) - time) <= LapValidator.SectorSumToleranceMs;

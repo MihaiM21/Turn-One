@@ -33,6 +33,10 @@ public sealed class LapJob
     public int? LapTimeOverrideMs { get; init; }
     /// <summary>True when the ticks came from decimated protocol-v1 data.</summary>
     public bool IsLegacy { get; init; }
+    /// <summary>The recording stopped before the line (the sim was closed, the connection dropped). Unless the sim timed the lap after all, it never counts.</summary>
+    public bool IsUnfinished { get; init; }
+    /// <summary><see cref="LapLine.OffsetM"/> of these ticks: how far their distances were moved.</summary>
+    public float LineOffsetM { get; init; }
     /// <summary>Set by ingestion when the buffer overflowed or the lap was discarded; the processor records a Skipped row instead of processing.</summary>
     public string? SkipReason { get; init; }
     /// <summary>Completed when the processor is done, for callers that need to await (tests, backfill).</summary>
