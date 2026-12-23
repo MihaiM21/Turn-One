@@ -1,5 +1,6 @@
-# Turn One: the API, the website and InfluxDB. PostgreSQL runs outside this stack and is reached through DATABASE_URL.
-# On your own machine, with a PostgreSQL of its own (ReadMe.md):
+# Turn One: the API and the website. Its databases run on their own, so a deploy never touches them: PostgreSQL is
+# reached through DATABASE_URL, and InfluxDB, with the raw telemetry, through INFLUXDB_URL (docker-compose.influxdb.yml).
+# On your own machine, with both databases (ReadMe.md):
 #   docker compose --env-file docker/local.env -f docker-compose.yml -f docker-compose.local.yml up --build
 #
 # A name ending in :? has to be set, or nothing starts. Leave it bare: Coolify takes text after the "?" as the value.
@@ -16,7 +17,7 @@ services:
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:?}
 
       - DATABASE_URL=${DATABASE_URL:?}
-      - INFLUXDB_URL=${INFLUXDB_URL:-http://influxdb:8086}
+      - INFLUXDB_URL=${INFLUXDB_URL:?}
       - INFLUXDB_TOKEN=${INFLUXDB_TOKEN:?}
       - INFLUXDB_ORG=${INFLUXDB_ORG:-TurnOne}
       - INFLUXDB_BUCKET=${INFLUXDB_BUCKET:-telemetry}
@@ -56,9 +57,6 @@ services:
       - api-uploads:/app/wwwroot/uploads
       # Backups made from the admin panel. They hold every account: keep this volume private.
       - api-backups:/app/backups
-    depends_on:
-      influxdb:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5271/health"]
       interval: 30s
@@ -68,27 +66,6 @@ services:
       start_period: 180s
     # Time to write the last telemetry and tell Turn One Link to wait
     stop_grace_period: 30s
-    restart: unless-stopped
-
-  # Raw telemetry. Without it laps still show, but charts and lap analysis come out empty.
-  influxdb:
-    image: influxdb:2.7
-    environment:
-      - DOCKER_INFLUXDB_INIT_MODE=setup
-      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUXDB_USERNAME:-turnone}
-      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD:?}
-      - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG:-TurnOne}
-      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET:-telemetry}
-      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_TOKEN:?}
-    volumes:
-      - influxdb-data:/var/lib/influxdb2
-      - influxdb-config:/etc/influxdb2
-    healthcheck:
-      test: ["CMD", "influx", "ping"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 20s
     restart: unless-stopped
 
   client:
@@ -128,8 +105,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  influxdb-data:
-  influxdb-config:
   api-uploads:
   api-backups:
   client-cache:
