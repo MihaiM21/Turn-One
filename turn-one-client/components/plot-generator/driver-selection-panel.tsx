@@ -1,17 +1,14 @@
 "use client"
 
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Choice } from "@/components/workbench/choices"
+import { toolClass } from "@/components/workbench/panel"
+import { Select } from "@/components/workbench/select"
 import type { DriverRequirement } from "@/lib/plots/types"
 
-/** Sentinel Select value meaning "no specific driver" for single-optional plots. */
-export const ALL_DRIVERS_VALUE = "all"
+import { ALL_DRIVERS_VALUE } from "./all-drivers"
+import { wideSelect, withCurrent } from "./options"
+
+export { ALL_DRIVERS_VALUE }
 
 type DriverSelectionPanelProps = {
   requirement: DriverRequirement
@@ -22,39 +19,6 @@ type DriverSelectionPanelProps = {
   onDriver1Change: (driver: string) => void
   onDriver2Change: (driver: string) => void
   onMultiDriversChange: (drivers: string[]) => void
-}
-
-function DriverSelect({
-  label,
-  value,
-  onChange,
-  drivers,
-  extraItem,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  drivers: string[]
-  extraItem?: { value: string; label: string }
-}) {
-  return (
-    <div className="space-y-2">
-      <Label>{label}</Label>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="w-full bg-zinc-900/60 border-zinc-800">
-          <SelectValue placeholder={`Select ${label.toLowerCase()}`} />
-        </SelectTrigger>
-        <SelectContent>
-          {extraItem && <SelectItem value={extraItem.value}>{extraItem.label}</SelectItem>}
-          {drivers.map((driver) => (
-            <SelectItem key={driver} value={driver}>
-              {driver}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  )
 }
 
 /**
@@ -75,93 +39,65 @@ export function DriverSelectionPanel({
 }: DriverSelectionPanelProps) {
   if (requirement.kind === "none") return null
 
-  if (requirement.kind === "single" || requirement.kind === "single-optional") {
+  const select = (label: string, value: string, onChange: (v: string) => void, all?: string) => {
+    const options = allDrivers.map((d) => ({ value: d, label: d }))
+    if (all) options.unshift({ value: ALL_DRIVERS_VALUE, label: all })
+    return <Select label={label} value={value} options={withCurrent(options, value)} onChange={onChange} className={wideSelect} />
+  }
+
+  if (requirement.kind !== "multi") {
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <DriverSelect
-          label="Driver"
-          value={driver1}
-          onChange={onDriver1Change}
-          drivers={allDrivers}
-          extraItem={
-            requirement.kind === "single-optional"
-              ? { value: ALL_DRIVERS_VALUE, label: requirement.allLabel ?? "All drivers" }
-              : undefined
-          }
-        />
+      <div className="flex flex-col gap-1.5 px-3 pb-3">
+        {requirement.kind === "pair" ? (
+          <>
+            {select("Driver 1", driver1, onDriver1Change)}
+            {select("Driver 2", driver2, onDriver2Change)}
+          </>
+        ) : (
+          select("Driver", driver1, onDriver1Change, requirement.kind === "single-optional" ? (requirement.allLabel ?? "All drivers") : undefined)
+        )}
       </div>
     )
   }
 
-  if (requirement.kind === "pair") {
-    return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <DriverSelect label="Driver 1" value={driver1} onChange={onDriver1Change} drivers={allDrivers} />
-        <DriverSelect label="Driver 2" value={driver2} onChange={onDriver2Change} drivers={allDrivers} />
-      </div>
-    )
-  }
-
-  // multi
   const { max, optional, emptyMeansAll, emptyHint } = requirement
-  const hint =
-    emptyHint ?? (optional ? (emptyMeansAll ? "Leave empty to include all drivers." : undefined) : undefined)
+  const hint = emptyHint ?? (optional && emptyMeansAll ? "Leave empty to include all drivers." : undefined)
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <Label className="text-sm">
-          Drivers ({multiDrivers.length} selected)
-          {max != null && <span className="text-zinc-500 font-normal"> (max {max})</span>}
-        </Label>
-        <div className="flex gap-2">
-          {max == null && (
-            <button
-              type="button"
-              onClick={() => onMultiDriversChange([...allDrivers])}
-              className="text-[10px] uppercase tracking-wider text-primary hover:underline"
-            >
-              Select all
+    <div role="group" aria-label="Drivers" className="px-3 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <p className="font-medium text-ink-mid">
+          Drivers, {multiDrivers.length} picked{max != null ? ` of ${max} at most` : ""}
+        </p>
+        <div className="flex">
+          {max == null ? (
+            <button type="button" onClick={() => onMultiDriversChange([...allDrivers])} className={toolClass}>
+              All
             </button>
-          )}
-          <span className="text-zinc-700">·</span>
-          <button
-            type="button"
-            onClick={() => onMultiDriversChange([])}
-            className="text-[10px] uppercase tracking-wider text-zinc-500 hover:text-foreground hover:underline"
-          >
-            Clear
+          ) : null}
+          <button type="button" onClick={() => onMultiDriversChange([])} className={toolClass}>
+            None
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-4 sm:grid-cols-5 gap-1.5">
+      <div className="mt-1 flex flex-wrap gap-1 [&>button:disabled]:opacity-40">
         {allDrivers.map((driver) => {
-          const checked = multiDrivers.includes(driver)
-          const disabled = max != null && !checked && multiDrivers.length >= max
-          return (
-            <button
-              key={driver}
-              type="button"
-              disabled={disabled}
-              onClick={() =>
-                onMultiDriversChange(
-                  checked ? multiDrivers.filter((d) => d !== driver) : [...multiDrivers, driver]
-                )
-              }
-              className={`px-2 py-1.5 text-xs font-mono font-semibold border transition-colors ${
-                checked
-                  ? "border-primary/60 bg-primary/10 text-primary"
-                  : disabled
-                  ? "border-zinc-900 bg-zinc-900/30 text-zinc-700 cursor-not-allowed"
-                  : "border-zinc-800 bg-zinc-900/60 text-zinc-500 hover:border-zinc-600 hover:text-zinc-300"
-              }`}
-            >
+          const isOn = multiDrivers.includes(driver)
+          return max != null && !isOn && multiDrivers.length >= max ? (
+            <button key={driver} type="button" disabled className={toolClass}>
               {driver}
             </button>
+          ) : (
+            <Choice
+              key={driver}
+              name={driver}
+              isOn={isOn}
+              onClick={() => onMultiDriversChange(isOn ? multiDrivers.filter((d) => d !== driver) : [...multiDrivers, driver])}
+            />
           )
         })}
       </div>
-      {hint && <p className="text-xs text-zinc-500">{hint}</p>}
+      {hint ? <p className="mt-1.5 leading-snug text-ink-dim">{hint}</p> : null}
     </div>
   )
 }

@@ -1,10 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Maximize2, Minus, Plus, RotateCcw } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import * as Dialog from "@radix-ui/react-dialog"
+
+import { ShellContext } from "@/components/shell/shell-context"
+import { toolClass } from "@/components/workbench/panel"
 import { ChartViewportProvider, type XDomain } from "./chart-viewport-context"
 
 const MIN_SCALE = 1
@@ -217,7 +218,7 @@ function ViewportSurface({ children, onExpand, onResetDomain, hasDomainZoom }: V
       onPointerUp={endPointer}
       onPointerCancel={endPointer}
       onDoubleClick={reset}
-      className="relative h-full w-full overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-primary/50"
+      className="relative h-full w-full overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
       style={{
         // Claim touch gestures only once zoomed, so the page scrolls normally
         // while the chart sits at its default size.
@@ -236,32 +237,20 @@ function ViewportSurface({ children, onExpand, onResetDomain, hasDomainZoom }: V
         {children}
       </div>
 
-      <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-sm border border-zinc-800 bg-zinc-950/85 p-1 backdrop-blur">
-        {isZoomed && (
-          <span className="px-1.5 font-mono text-[10px] tabular-nums text-zinc-400">
-            {Math.round(transform.scale * 100)}%
-          </span>
-        )}
-        <ViewportButton
-          label="Zoom out"
-          onClick={() => zoomAbout(1 / ZOOM_STEP)}
-          disabled={transform.scale <= MIN_SCALE}
-        >
-          <Minus className="h-3.5 w-3.5" />
+      <div className="absolute right-2 top-2 z-10 flex items-center rounded-[3px] bg-panel-raised/90">
+        {isZoomed && <span className="px-1.5 font-figures text-ink-mid">{Math.round(transform.scale * 100)}%</span>}
+        <ViewportButton label="Zoom out" onClick={() => zoomAbout(1 / ZOOM_STEP)} disabled={transform.scale <= MIN_SCALE}>
+          <Minus aria-hidden="true" className="size-3.5" />
         </ViewportButton>
-        <ViewportButton
-          label="Zoom in"
-          onClick={() => zoomAbout(ZOOM_STEP)}
-          disabled={transform.scale >= MAX_SCALE}
-        >
-          <Plus className="h-3.5 w-3.5" />
+        <ViewportButton label="Zoom in" onClick={() => zoomAbout(ZOOM_STEP)} disabled={transform.scale >= MAX_SCALE}>
+          <Plus aria-hidden="true" className="size-3.5" />
         </ViewportButton>
         <ViewportButton label="Reset view" onClick={reset} disabled={!canReset}>
-          <RotateCcw className="h-3.5 w-3.5" />
+          <RotateCcw aria-hidden="true" className="size-3.5" />
         </ViewportButton>
         {onExpand && (
           <ViewportButton label="Expand to full screen" onClick={onExpand}>
-            <Maximize2 className="h-3.5 w-3.5" />
+            <Maximize2 aria-hidden="true" className="size-3.5" />
           </ViewportButton>
         )}
       </div>
@@ -269,34 +258,18 @@ function ViewportSurface({ children, onExpand, onResetDomain, hasDomainZoom }: V
   )
 }
 
-function ViewportButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string
-  onClick: () => void
-  disabled?: boolean
-  children: ReactNode
-}) {
+function ViewportButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onClick}
-          disabled={disabled}
-          aria-label={label}
-          className="h-6 w-6 p-0 text-zinc-400 hover:text-foreground"
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="grid size-8 place-items-center rounded-[3px] text-ink-mid transition-colors hover:bg-panel-active hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent lg:size-7"
+    >
+      {children}
+    </button>
   )
 }
 
@@ -329,6 +302,8 @@ export interface ChartViewportProps {
 export function ChartViewport({ children, title, domainZoomable = false }: ChartViewportProps) {
   const [expanded, setExpanded] = useState(false)
   const [xDomain, setXDomain] = useState<XDomain | null>(null)
+  // The public Explore page has no app frame.
+  const shell = useContext(ShellContext)
 
   const resetDomain = useCallback(() => setXDomain(null), [])
 
@@ -344,39 +319,39 @@ export function ChartViewport({ children, title, domainZoomable = false }: Chart
   return (
     <>
       {expanded ? (
-        <div className="flex h-[400px] items-center justify-center border border-dashed border-zinc-800 text-sm text-zinc-500">
-          Showing full screen — close it to bring the chart back here.
-        </div>
+        <p className="px-3 py-2 text-ink-mid">The chart is in full screen. Close that to bring it back here.</p>
       ) : (
         <ChartViewportProvider value={inlineContext}>
-          <ViewportSurface
-            onExpand={() => setExpanded(true)}
-            onResetDomain={onResetDomain}
-            hasDomainZoom={hasDomainZoom}
-          >
+          <ViewportSurface onExpand={() => setExpanded(true)} onResetDomain={onResetDomain} hasDomainZoom={hasDomainZoom}>
             {render(false)}
           </ViewportSurface>
         </ChartViewportProvider>
       )}
 
-      <Dialog open={expanded} onOpenChange={setExpanded}>
-        <DialogContent
-          className="flex h-[92vh] w-[96vw] max-w-[96vw] flex-col gap-3 p-4 sm:max-w-[96vw]"
-          onOpenAutoFocus={(event) => event.preventDefault()}
-        >
-          <DialogTitle className="text-sm font-medium text-zinc-300">{title}</DialogTitle>
-          {/* Mounting the chart at the dialog size lets ResponsiveContainer
-              re-measure and lay out properly, rather than magnifying the small
-              version. */}
-          <div className="min-h-0 flex-1">
-            <ChartViewportProvider value={expandedContext}>
-              <ViewportSurface onResetDomain={onResetDomain} hasDomainZoom={hasDomainZoom}>
-                {render(true)}
-              </ViewportSurface>
-            </ChartViewportProvider>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <Dialog.Root open={expanded} onOpenChange={setExpanded}>
+        <Dialog.Portal container={shell?.layers ?? undefined}>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70" />
+          <Dialog.Content
+            aria-describedby={undefined}
+            className="fixed inset-x-[2vw] inset-y-[4vh] z-50 flex flex-col gap-2 rounded-[5px] bg-background p-3 text-sm text-ink outline-none"
+            onOpenAutoFocus={(event) => event.preventDefault()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <Dialog.Title className="font-semibold">{title}</Dialog.Title>
+              <Dialog.Close className={toolClass}>Close</Dialog.Close>
+            </div>
+            {/* Mounting the chart at the dialog size lets ResponsiveContainer re-measure and lay out
+                properly, rather than magnifying the small version. */}
+            <div className="min-h-0 flex-1">
+              <ChartViewportProvider value={expandedContext}>
+                <ViewportSurface onResetDomain={onResetDomain} hasDomainZoom={hasDomainZoom}>
+                  {render(true)}
+                </ViewportSurface>
+              </ChartViewportProvider>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   )
 }

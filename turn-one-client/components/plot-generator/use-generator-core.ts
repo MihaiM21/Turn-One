@@ -125,7 +125,10 @@ export function useGeneratorCore({
 
   useEffect(() => {
     if (selectedYear) {
-      loadEvents(selectedYear, false).catch(console.error)
+      loadEvents(selectedYear, false).catch((error) => {
+        console.error(error)
+        notify?.error?.("The list of races didn’t load")
+      })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedYear])
