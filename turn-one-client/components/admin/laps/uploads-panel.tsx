@@ -8,7 +8,7 @@ import { problemText, type LostUpload } from "@/lib/admin/laps";
 import { groupThousands } from "@/lib/lap/format";
 import { ADMIN_LAPS_PANELS } from "@/lib/workbench/levels";
 
-import type { useAnswer } from "./use-answer";
+import type { useAnswer } from "@/hooks/use-answer";
 
 /** Laps Link sent that never became a lap. */
 export function UploadsPanel({ uploads }: { uploads: ReturnType<typeof useAnswer<{ items: LostUpload[]; total: number }>> }) {

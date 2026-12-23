@@ -5,8 +5,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { buttonClass, mainButtonClass } from "@/components/workbench/button";
 import { Confirm } from "@/components/workbench/confirm";
+import { Choice, Choices, Pages } from "@/components/workbench/choices";
 import { DataTable, None, type Column } from "@/components/workbench/data-table";
-import { Panel, PanelNote, toolClass } from "@/components/workbench/panel";
+import { SearchField } from "@/components/workbench/field";
+import { Panel, PanelNote } from "@/components/workbench/panel";
 import { Select } from "@/components/workbench/select";
 import { useIsWide } from "@/hooks/use-is-wide";
 import {
@@ -29,7 +31,7 @@ import { cn } from "@/lib/utils";
 import { ADMIN_LAPS_PANELS } from "@/lib/workbench/levels";
 
 import { RepairLine } from "./repair-line";
-import type { useAnswer } from "./use-answer";
+import type { useAnswer } from "@/hooks/use-answer";
 import type { Repair } from "./use-repair";
 
 export const day = (at: string) => {
@@ -124,15 +126,15 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
         ) : null}
       </div>
       {known && (known.lapsWithProblems > 0 || problem) ? (
-        <div role="group" aria-label="Which laps" className="flex flex-wrap gap-1 px-3 pb-2.5">
-          <Filter isOn={!problem} onClick={() => onFilter({ problem: null })} name="All" />
-          <Filter isOn={problem === "any"} onClick={() => onFilter({ problem: "any" })} name="With a problem" number={known.lapsWithProblems} />
+        <Choices label="Which laps">
+          <Choice isOn={!problem} onClick={() => onFilter({ problem: null })} name="All" />
+          <Choice isOn={problem === "any"} onClick={() => onFilter({ problem: "any" })} name="With a problem" number={known.lapsWithProblems} />
           {known.problems
             .filter((p) => p.count > 0 || p.key === problem)
             .map((p) => (
-              <Filter key={p.key} isOn={problem === p.key} onClick={() => onFilter({ problem: p.key })} name={PROBLEMS[p.key].short} number={p.count} />
+              <Choice key={p.key} isOn={problem === p.key} onClick={() => onFilter({ problem: p.key })} name={PROBLEMS[p.key].short} number={p.count} />
             ))}
-        </div>
+        </Choices>
       ) : null}
       {refusal ? (
         <p role="alert" className="px-3 pb-2 leading-snug text-lost">
@@ -177,21 +179,7 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
             onPick={(l) => onPick(l.id)}
             pickLabel={(l) => `Lap ${l.lapNumber} by ${l.driver.username} at ${l.track}`}
           />
-          <nav aria-label="Pages of laps" className="flex items-center justify-between gap-3 border-t border-panel-line px-3 py-2">
-            <p className="text-ink-dim">
-              {groupThousands((found.page - 1) * found.pageSize + 1)}–{groupThousands((found.page - 1) * found.pageSize + found.items.length)} of {groupThousands(found.total)}
-            </p>
-            {pages > 1 ? (
-              <div className="flex gap-1.5">
-                <button type="button" disabled={filters.page <= 1} onClick={() => onFilter({ page: filters.page - 1 })} className={buttonClass}>
-                  Previous
-                </button>
-                <button type="button" disabled={filters.page >= pages} onClick={() => onFilter({ page: filters.page + 1 })} className={buttonClass}>
-                  Next
-                </button>
-              </div>
-            ) : null}
-          </nav>
+          <Pages of="laps" page={found.page} pageSize={found.pageSize} total={found.total} onPage={(page) => onFilter({ page })} />
         </div>
       )}
       <Confirm
@@ -211,15 +199,6 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
   );
 }
 
-function Filter({ isOn, onClick, name, number }: { isOn: boolean; onClick: () => void; name: string; number?: number }) {
-  return (
-    <button type="button" aria-pressed={isOn} onClick={onClick} className={cn(toolClass, "gap-1.5 text-ink-mid aria-pressed:bg-panel-active aria-pressed:font-semibold")}>
-      {name}
-      {number === undefined ? null : <span className={number ? "text-ink" : "text-ink-dim"}>{groupThousands(number)}</span>}
-    </button>
-  );
-}
-
 /** Asks a moment after you stop typing. */
 function Search({ value, onSearch }: { value: string; onSearch: (search: string) => void }) {
   const [typed, setTyped] = useState(value);
@@ -232,8 +211,8 @@ function Search({ value, onSearch }: { value: string; onSearch: (search: string)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
-    <input
-      type="search"
+    <SearchField
+      label="Find a driver, track or car"
       value={typed}
       onChange={(e) => {
         const next = e.target.value;
@@ -242,8 +221,6 @@ function Search({ value, onSearch }: { value: string; onSearch: (search: string)
         timer.current = setTimeout(() => onSearch(next), 300);
       }}
       placeholder="Driver, track or car"
-      aria-label="Find a driver, track or car"
-      className="h-7 w-[160px] min-w-0 rounded-[3px] bg-panel-raised px-2.5 text-[13px] text-ink placeholder:text-ink-dim max-stage:flex-1 lg:h-6"
     />
   );
 }

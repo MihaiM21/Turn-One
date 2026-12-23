@@ -1,6 +1,6 @@
 "use client";
 
-import type { useAnswer } from "@/components/admin/laps/use-answer";
+import type { useAnswer } from "@/hooks/use-answer";
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import { Setting, Switch } from "@/components/workbench/setting";
 import { formatBytes, SOURCE_NAMES, type BackupOverview, type SourceId } from "@/lib/admin/backups";
