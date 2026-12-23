@@ -32,6 +32,12 @@ export function CopyForm({ onCopied }: { onCopied: () => void }) {
     wasOpen.current = isOpen;
   }, [isOpen]);
 
+  // It is under the fields, and a low panel shows only those.
+  const refused = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (refusal) refused.current?.scrollIntoView({ block: "nearest" });
+  }, [refusal]);
+
   const close = () => {
     setOpen(false);
     setForm(EMPTY);
@@ -108,7 +114,7 @@ export function CopyForm({ onCopied }: { onCopied: () => void }) {
       ) : null}
       <div className="col-span-full border-t border-panel-line pt-2">{field("own", "Your own password", { type: "password", autoComplete: "current-password" })}</div>
       {refusal ? (
-        <p role="alert" className="col-span-full leading-snug text-lost">
+        <p ref={refused} role="alert" className="col-span-full leading-snug text-lost">
           {refusal}
         </p>
       ) : null}

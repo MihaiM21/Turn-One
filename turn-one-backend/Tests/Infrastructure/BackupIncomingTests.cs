@@ -577,4 +577,14 @@ public class BackupIncomingTests
             ignores with { Input = (s, ct) => s.WriteAsync(new byte[20_000_000], ct).AsTask() }, null, default);
         ignored.ExitCode.Should().Be(0);
     }
+
+    [Theory]
+    [InlineData("28P01", "The user name or password isn't right, or that user may not connect from here.")]
+    [InlineData("28000", "The user name or password isn't right, or that user may not connect from here.")]
+    [InlineData("3D000", "There is no database with that name on it.")]
+    [InlineData("42501", "That user isn't allowed to read it.")]
+    [InlineData("53300", "too many clients, *** included")]
+    public void What_The_Other_Database_Answers_Is_Said_In_Words(string state, string words) =>
+        BackupService.WhyRefused(new Npgsql.PostgresException("too many clients, s3cret included", "FATAL", "FATAL", state), new[] { "s3cret" })
+            .Should().Be(words);
 }

@@ -190,6 +190,7 @@ public sealed partial class BackupService
                     // No answer from a server at all; what the system says about that means little to a person.
                     : ex is SocketException || ex is NpgsqlException { InnerException: SocketException or TimeoutException }
                         ? "No database server answers at that host and port."
+                        : ex is PostgresException refused ? WhyRefused(refused, secrets)
                         : BackupText.Short(ex.Message, secrets);
                 _logger.LogWarning("The other database could not be reached. {Reason}", reason);
                 return (null, "The other database can't be reached: " + reason, null);
@@ -223,6 +224,14 @@ public sealed partial class BackupService
             $"{db.Database} on {db.Host!.Trim()}");
         return (new CopyPlan(origin), null, null);
     }
+
+    public static string WhyRefused(PostgresException refused, IReadOnlyList<string> secrets) => refused.SqlState switch
+    {
+        PostgresErrorCodes.InvalidPassword or PostgresErrorCodes.InvalidAuthorizationSpecification => "The user name or password isn't right, or that user may not connect from here.",
+        PostgresErrorCodes.InvalidCatalogName => "There is no database with that name on it.",
+        PostgresErrorCodes.InsufficientPrivilege => "That user isn't allowed to read it.",
+        _ => BackupText.Short(refused.MessageText, secrets),
+    };
 
     /// <summary>Null when something else is running.</summary>
     public BackupDto? TryStartCopy(CopyPlan plan, string createdBy)
