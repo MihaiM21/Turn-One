@@ -1,10 +1,12 @@
 using System.Security.Claims;
+using API.Security;
 using Application.DTOs;
 using Application.Interfaces;
 using Infrastructure;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers;
@@ -24,6 +26,7 @@ public class UserController : ControllerBase
 
     [Authorize]
     [HttpPut("update-profile")]
+    [EnableRateLimiting(RateLimits.Profile)]
     public async Task<ActionResult> UpdateUsername([FromBody] UpdatedUserDto dto)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

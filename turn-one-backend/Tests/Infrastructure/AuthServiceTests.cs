@@ -1,6 +1,7 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 using FluentAssertions;
 using Infrastructure;
 using Infrastructure.Services;
@@ -52,6 +53,24 @@ public class AuthServiceTests
         auth.Login(new LoginDto { Email = Email, Password = password });
 
     private static string TokenIn(string link) => link.Split("token=")[1];
+
+    /// <summary>Whatever the address: the first admin comes from the server's settings, others from an admin.</summary>
+    [Theory]
+    [InlineData("admin@t1f1.com")]
+    [InlineData("driver@example.com")]
+    public async Task Nobody_Becomes_An_Admin_By_Registering(string email)
+    {
+        var (auth, outbox, db) = Setup(nameof(Nobody_Becomes_An_Admin_By_Registering) + email);
+        using var _ = db;
+
+        var joined = await auth.Register(new RegisterDto { Email = email, Username = "driver", Password = Password, ConfirmPassword = Password });
+
+        joined.EmailConfirmed.Should().BeFalse();
+        outbox.Confirmations.Should().ContainSingle();
+        var stored = await db.Users.SingleAsync();
+        stored.Role.Should().Be(Role.USER);
+        stored.IsEmailConfirmed.Should().BeFalse();
+    }
 
     [Fact]
     public async Task An_Account_Opens_Once_Its_Email_Is_Confirmed()

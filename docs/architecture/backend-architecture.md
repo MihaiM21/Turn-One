@@ -36,6 +36,10 @@ Full entity/enum/interface catalog: [`domain-model.md`](./domain-model.md). Full
    - `JWT__Key` → `JWT:Key`
    - `SmtpSettings__Username` / `SmtpSettings__Password` → `SmtpSettings:*`
 
+Nobody becomes an admin by registering. The first one is made at start from `Admin:BootstrapEmail` and
+`Admin:BootstrapPassword` (at least 16 characters), only while there is no admin; in `docker-compose.yml` they come from
+`ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD`. Every other one is given the role by an admin.
+
 ### DI registration order
 
 1. Controllers, OpenAPI, SignalR

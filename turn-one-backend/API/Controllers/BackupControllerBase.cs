@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Domain.Enums;
 using Infrastructure;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,12 +25,7 @@ public abstract class BackupControllerBase : ControllerBase
             .FirstOrDefaultAsync(ct);
     }
 
-    protected static bool PasswordMatches(string? given, string hash)
-    {
-        if (string.IsNullOrEmpty(given)) return false;
-        try { return BCrypt.Net.BCrypt.Verify(given, hash); }
-        catch (BCrypt.Net.SaltParseException) { return false; }
-    }
+    protected static bool PasswordMatches(string? given, string hash) => Passwords.Match(given, hash);
 
     protected ObjectResult NotAdmin() =>
         StatusCode(StatusCodes.Status403Forbidden, new { message = "Only an admin can do this." });

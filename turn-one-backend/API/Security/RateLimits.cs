@@ -18,6 +18,7 @@ public static class RateLimits
     public const string DeviceTokens = "device-tokens";
     public const string Uploads = "uploads";
     public const string Beta = "beta";
+    public const string Profile = "profile";
 
     private const string TelemetrySocketPath = "/api/ws/telemetry";
 
@@ -62,6 +63,11 @@ public static class RateLimits
             options.AddPolicy(Beta, ctx => Window(
                 "beta:" + (ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? ClientIp(ctx)),
                 permits: 10, TimeSpan.FromHours(1)));
+
+            // Changing the email address asks for the password: per account, so a token alone can't guess it.
+            options.AddPolicy(Profile, ctx => Window(
+                "profile:" + (ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? ClientIp(ctx)),
+                permits: 10, TimeSpan.FromMinutes(10)));
 
             // The telemetry socket is plain middleware (no endpoint), so it is limited globally by path.
             // Downloading, copying and restoring ask for the password again. Those endpoints are limited per IP (Auth);

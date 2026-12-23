@@ -12,4 +12,7 @@ public class UpdatedUserDto
     // model validation won't treat it as required (implicit required inference).
     public string? avatarUrl { get; set; }
 
+    /// <summary>Only needed when the email address changes.</summary>
+    public string? currentPassword { get; set; }
+
 }
