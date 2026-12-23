@@ -38,6 +38,8 @@ public sealed class RestoreHarness : IDisposable
             InfluxOrg = "TurnOne",
             RequestGrace = TimeSpan.FromMilliseconds(100),
             WorkLimit = TimeSpan.FromMilliseconds(300),
+            HoldRetry = TimeSpan.FromMilliseconds(5),
+            HoldLimit = TimeSpan.FromMilliseconds(200),
         };
         Source = new FakeBackups(this);
         Tools = new FakeTools(this);
@@ -125,7 +127,15 @@ public sealed class RestoreHarness : IDisposable
     {
         public Dictionary<string, long> Public { get; set; } = new() { ["public.Users"] = 7, ["public.OnlyNow"] = 1 };
         public Dictionary<string, Dictionary<string, long>> Aside { get; } = new();
+        /// <summary>Data of finished restores that is still there.</summary>
+        public Dictionary<string, Dictionary<string, long>> Old { get; } = new();
         public Exception? MoveBackFails { get; set; }
+        public Exception? DropFails { get; set; }
+        /// <summary>The commit goes through but its answer never arrives.</summary>
+        public bool CommitAnswerIsLost { get; set; }
+        /// <summary>Attempts at the lock that find it taken by another server.</summary>
+        public int HeldElsewhere { get; set; }
+        public bool Held { get; private set; }
 
         public Task<IReadOnlyDictionary<string, long>> CountRowsAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<string, long>>(new Dictionary<string, long>(Public));
@@ -145,14 +155,41 @@ public sealed class RestoreHarness : IDisposable
             return Task.CompletedTask;
         }
 
-        public Task DropAsideAsync(string id, CancellationToken ct)
+        public Task CommitAsync(string id, CancellationToken ct)
         {
+            Old[id] = Aside[id];
             Aside.Remove(id);
+            return CommitAnswerIsLost ? throw new IOException("connection lost") : Task.CompletedTask;
+        }
+
+        public Task DropOldAsync(string id, CancellationToken ct)
+        {
+            if (DropFails != null) throw DropFails;
+            Old.Remove(id);
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<string>> FindAsideAsync(CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<string>>(Aside.Keys.ToList());
+        public Task<LeftBehind> FindAsideAsync(CancellationToken ct) =>
+            Task.FromResult(new LeftBehind(Aside.Keys.ToList(), Old.Keys.ToList()));
+
+        public Task<IAsyncDisposable?> TryHoldAsync(CancellationToken ct)
+        {
+            if (HeldElsewhere-- > 0) return Task.FromResult<IAsyncDisposable?>(null);
+            if (Held) throw new InvalidOperationException("held twice");
+            Held = true;
+            return Task.FromResult<IAsyncDisposable?>(new Letting(() => Held = false));
+        }
+
+        private sealed class Letting : IAsyncDisposable
+        {
+            private readonly Action _go;
+            public Letting(Action go) => _go = go;
+            public ValueTask DisposeAsync()
+            {
+                _go();
+                return ValueTask.CompletedTask;
+            }
+        }
     }
 
     public sealed class FakeBuckets : IInfluxBuckets
@@ -232,6 +269,7 @@ public sealed class RestoreHarness : IDisposable
         public bool SafetyFails { get; set; }
         public bool SafetyThrows { get; set; }
         public List<string>? SafetyParts { get; private set; }
+        public List<string> Discarded { get; } = new();
         public string[] Parts { get; set; } = { "postgres", "influx", "uploads" };
 
         public BackupDto? Find(string id) => id != BackupId ? null : new BackupDto
@@ -243,6 +281,8 @@ public sealed class RestoreHarness : IDisposable
         };
 
         public FileStream? OpenZip(string id) => File.OpenRead(_h.ZipPath);
+
+        public void DiscardSafetyBackup(string id) => Discarded.Add(id);
 
         public IDisposable? TryReserve()
         {

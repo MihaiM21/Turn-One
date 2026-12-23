@@ -242,7 +242,7 @@ public class RestoreServiceTests : IDisposable
         var record = _h.Store.Read()!;
         var shortId = id[..8];
         var swap = new UploadsSwap(_h.Uploads);
-        var steps = new[] { "staged", "aside", "restored", "raw half", "raw", "files aside", "files", "committed" };
+        var steps = new[] { "staged", "aside", "restored", "raw half", "raw", "files aside", "files", "committed in the database", "committed" };
         var reached = Array.IndexOf(steps, step);
 
         Directory.CreateDirectory(Path.Combine(_h.Uploads, $".restore-{shortId}", "new"));
@@ -267,7 +267,8 @@ public class RestoreServiceTests : IDisposable
             File.Move(Path.Combine(_h.Uploads, "old.png"), Path.Combine(_h.Uploads, $".restore-{shortId}", "old", "old.png"));
         }
         if (reached >= 6) swap.Switch(shortId);
-        record.Committed = reached >= 7;
+        if (reached >= 7) await _h.Database.CommitAsync(id, default);
+        record.Committed = reached >= 8;
         _h.Store.Save(record);
         return id;
     }
@@ -299,17 +300,26 @@ public class RestoreServiceTests : IDisposable
         NothingChanged();
     }
 
-    [Fact]
-    public async Task A_Restart_After_The_Commit_Only_Removes_The_Old_Data()
+    /// <summary>The database says it is finished, also when the job file didn't get that far or is gone.</summary>
+    [Theory]
+    [InlineData("committed", true)]
+    [InlineData("committed in the database", true)]
+    [InlineData("committed in the database", false)]
+    public async Task A_Restart_After_The_Commit_Only_Removes_The_Old_Data(string step, bool hasJobFile)
     {
-        var id = await DieAfter("committed");
+        var id = await DieAfter(step);
+        if (!hasJobFile) File.Delete(Path.Combine(_h.Backups, "restore-job.json"));
 
         var service = _h.NewService();
         await service.RecoverAsync(default);
         await service.CleanUpBucketsAsync(default);
 
-        service.Find(id)!.State.Should().Be(RestoreStates.Done);
-        service.Find(id)!.MustSignIn.Should().BeTrue();
+        if (hasJobFile)
+        {
+            service.Find(id)!.State.Should().Be(RestoreStates.Done);
+            service.Find(id)!.MustSignIn.Should().BeTrue();
+        }
+        _h.Database.Old.Should().BeEmpty();
         _h.Gate.IsClosed.Should().BeFalse();
         _h.Database.Aside.Should().BeEmpty();
         _h.Database.Public.Keys.Should().Equal("public.Users");
@@ -317,15 +327,139 @@ public class RestoreServiceTests : IDisposable
         _h.UploadNames().Should().Equal("new.png");
     }
 
-    [Fact]
-    public async Task A_Lost_Job_File_Still_Gets_The_Old_Database_Back()
+    [Theory]
+    [InlineData("aside")]
+    [InlineData("restored")]
+    [InlineData("raw half")]
+    [InlineData("raw")]
+    [InlineData("files aside")]
+    [InlineData("files")]
+    public async Task A_Lost_Job_File_Still_Gets_Everything_Back(string step)
     {
-        await _h.Database.MoveAsideAsync(new string('a', 32), default);
+        await DieAfter(step);
+        File.Delete(Path.Combine(_h.Backups, "restore-job.json"));
+
+        var service = _h.NewService();
+        await service.RecoverAsync(default);
+        await service.RetryRawAsync(default);
+        await service.CleanUpBucketsAsync(default);
+
+        // Without the file nobody knows that "extra" wasn't there before; the rest is as it was.
+        _h.Buckets.Contents.Remove("extra");
+        NothingChanged();
+    }
+
+    /// <summary>The old data of a finished restore must never come back over what was written since.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Old_Data_That_Could_Not_Be_Removed_Never_Comes_Back(bool hasJobFile)
+    {
+        _h.Database.DropFails = new IOException("no");
+        (await _h.RunAsync()).State.Should().Be(RestoreStates.Done);
+        _h.Database.Old.Should().ContainSingle();
+        _h.Database.Public["public.Users"] = 50;
+        if (!hasJobFile) File.Delete(Path.Combine(_h.Backups, "restore-job.json"));
+
+        await _h.NewService().RecoverAsync(default);
+        _h.Database.Public["public.Users"].Should().Be(50);
+        _h.UploadNames().Should().Equal("new.png");
+
+        // Another one isn't started on top of it, and is when it can be removed.
+        (await _h.RunAsync()).Problem.Should().Contain("earlier restore");
+        _h.Database.Public["public.Users"].Should().Be(50);
+        _h.Database.DropFails = null;
+        (await _h.RunAsync()).State.Should().Be(RestoreStates.Done);
+        _h.Database.Old.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Files_Nobody_Knows_About_Are_Left_Alone()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_h.Uploads, ".restore-12345678", "old")).FullName;
+        File.WriteAllText(Path.Combine(folder, "older.png"), "older");
 
         await _h.NewService().RecoverAsync(default);
 
-        _h.Database.Public.Should().ContainKey("public.OnlyNow");
+        File.Exists(Path.Combine(_h.Uploads, "old.png")).Should().BeTrue();
+        File.Exists(Path.Combine(folder, "older.png")).Should().BeTrue();
+        _h.Gate.IsClosed.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_Commit_Whose_Answer_Is_Lost_Counts()
+    {
+        _h.Database.CommitAnswerIsLost = true;
+
+        var job = await _h.RunAsync();
+
+        job.State.Should().Be(RestoreStates.Done, job.Problem);
+        _h.Database.Public.Keys.Should().Equal("public.Users");
+        _h.Database.Old.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_Start_Waits_For_A_Server_That_Is_Still_Restoring()
+    {
+        await DieAfter("restored");
+        _h.Database.HeldElsewhere = 5;
+
+        await _h.NewService().RecoverAsync(default);
+
+        _h.Database.HeldElsewhere.Should().BeLessThan(0);
+        _h.Database.Held.Should().BeFalse();
         _h.Database.Aside.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_Start_Gives_Up_When_Another_Server_Never_Finishes()
+    {
+        await DieAfter("restored");
+        _h.Database.HeldElsewhere = int.MaxValue;
+
+        var recover = () => _h.NewService().RecoverAsync(default);
+
+        await recover.Should().ThrowAsync<InvalidOperationException>();
+        _h.Database.Aside.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_Restore_Does_Not_Run_While_Another_Server_Restores()
+    {
+        _h.Database.HeldElsewhere = 1;
+
+        var job = await _h.RunAsync();
+
+        job.State.Should().Be(RestoreStates.Failed);
+        job.IsChanged.Should().BeFalse();
+        NothingChanged();
+    }
+
+    /// <summary>Laps waiting to be worked out belong to rows that are still there.</summary>
+    [Fact]
+    public async Task Without_The_Database_Nothing_Of_The_Drivers_Is_Forgotten()
+    {
+        var generation = _h.Gate.Generation;
+
+        (await _h.RunAsync(false, "influx", "uploads")).State.Should().Be(RestoreStates.Done);
+
+        _h.Host.ForgotEverything.Should().BeFalse();
+        _h.Gate.Generation.Should().Be(generation);
+    }
+
+    [Fact]
+    public async Task A_Safety_Backup_Of_Data_That_Did_Not_Change_Is_Not_Kept()
+    {
+        _h.Host.UpgradeFails = new InvalidOperationException("boom");
+
+        var failed = await _h.RunAsync(safetyBackup: true);
+
+        failed.SafetyBackupId.Should().BeNull();
+        _h.Source.Discarded.Should().Equal("20261223-140100-beef");
+
+        _h.Host.UpgradeFails = null;
+        (await _h.RunAsync(safetyBackup: true)).SafetyBackupId.Should().Be("20261223-140100-beef");
+        _h.Source.Discarded.Should().ContainSingle();
     }
 
     [Fact]

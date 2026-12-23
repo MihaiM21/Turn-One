@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Channels;
 using Application.DTOs;
 using Application.Interfaces;
+using Infrastructure.Services.Restore;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -240,6 +241,11 @@ public sealed partial class BackupService : IBackupsForRestore
         return made;
     }
 
+    public void DiscardSafetyBackup(string id)
+    {
+        if (_store.Find(id) is { Origin: BackupOrigins.BeforeRestore }) _store.Delete(id);
+    }
+
     private sealed class Reservation : IDisposable
     {
         private BackupService? _service;
@@ -447,6 +453,8 @@ public sealed partial class BackupService : IBackupsForRestore
         var arguments = new List<string>
         {
             "--format=custom", "--no-owner", "--no-privileges", "--no-password",
+            // Old data a restore hasn't removed yet is no part of Turn One.
+            $"--exclude-schema={NpgsqlRestoreDatabase.SchemaPrefix}*", $"--exclude-schema={NpgsqlRestoreDatabase.FinishedPrefix}*",
             $"--snapshot={snapshot.SnapshotId}",
             $"--host={connection.Host}",
             $"--port={connection.Port}",

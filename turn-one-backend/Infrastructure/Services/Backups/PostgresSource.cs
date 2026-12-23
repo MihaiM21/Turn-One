@@ -22,7 +22,9 @@ public sealed class NpgsqlPostgresSource : IPostgresSource
 {
     private const string UserTables =
         "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace " +
-        "WHERE c.relkind = 'r' AND n.nspname <> 'information_schema' AND n.nspname NOT LIKE 'pg\\_%'";
+        "WHERE c.relkind = 'r' AND n.nspname <> 'information_schema' AND n.nspname NOT LIKE 'pg\\_%' " +
+        // What a restore moved aside isn't dumped either.
+        "AND n.nspname NOT LIKE 't1\\_before\\_%' AND n.nspname NOT LIKE 't1\\_old\\_%'";
 
     private readonly BackupOptions _options;
 

@@ -15,4 +15,7 @@ public interface IBackupsForRestore
 
     /// <summary>A backup of what is here now, made at once, under a reservation that is already held.</summary>
     Task<BackupDto> MakeSafetyBackupAsync(IReadOnlyCollection<string> parts, string createdBy, CancellationToken ct);
+
+    /// <summary>Removes a safety backup that turned out to be a copy of the present.</summary>
+    void DiscardSafetyBackup(string id);
 }

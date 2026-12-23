@@ -95,7 +95,7 @@ PostgreSQL and InfluxDB are reached with the API's own `ConnectionStrings:Defaul
 
 Restores a backup from the list into the running server. It **replaces** the chosen parts (database, raw data, files).
 It asks for your password again (same limit as downloading) and, unless you turn it off, first makes a backup of what is
-there now.
+there now. If the restore then fails with nothing changed, that backup is removed again: it holds what is there anyway.
 
 What happens:
 
@@ -106,24 +106,33 @@ What happens:
 4. The old database is moved into a schema of its own (`t1_before_<id>`), the dump goes into `public`, the row counts
    are compared with the manifest, and the steps a server takes at start run (migrations, catalog, trivia).
 5. The InfluxDB buckets and the files are switched. Buckets the backup doesn't have stay as they are.
-6. The old data is removed and Turn One opens.
+6. The restore is made final by renaming that schema to `t1_old_<id>`, in one statement. Turn One opens and the old
+   data is removed.
 
 If anything fails before that last step, everything is put back as it was. If the server dies in the middle, the next
-start puts it back before it does anything else. If it can't be put back, Turn One stays closed (or, for the database,
+start puts it back before it does anything else. The database itself says which it is: `t1_before_*` is put back,
+`t1_old_*` is removed, never the other way round. If it can't be put back, Turn One stays closed (or, for the database,
 doesn't start) and the log says why. With InfluxDB out of reach it keeps trying by itself.
 
 Afterwards:
 
 - Everybody signs in again, you too. You keep your email address, password and admin role, also when the backup doesn't
   have your account.
-- Devices paired after the backup was made have to be paired again.
+- Turn One Link has to be signed in again on every computer: its keys change every time they are renewed, so the ones in
+  the backup are old. Laps it has not sent yet are kept.
+- What was switched off since the backup was made is back: old passwords, overlay links and devices.
 - Settings and secrets are not part of a backup and don't change.
 
 There has to be free disk space for the unpacked dump and raw data next to the backups, and for the files on the uploads
 volume, plus 256 MB. While it runs the database holds both the old and the new data, and InfluxDB both sets of buckets,
 so those servers need the room too.
 
-It assumes one API instance, and a database user that may create a schema in the database and owns what is in `public`.
+**Only restore a file you trust.** A database dump can carry code of its own, which then runs with the rights of the
+database user. The check of an uploaded file finds damage and files that don't belong, not intent.
+
+Don't deploy while a restore runs. A server that starts meanwhile waits up to ten minutes for it, and then doesn't start.
+
+It needs a database user that may create a schema in the database and owns what is in `public`.
 How the last restore went is kept in `restore-job.json` beside the backups; `restore-tokens` there holds the moment
 before which sign-ins no longer count. Keep both.
 

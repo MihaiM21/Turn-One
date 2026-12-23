@@ -14,15 +14,36 @@ public interface IRestoreDatabase
     /// <summary>Drops what is in <c>public</c> now and moves the old things back, all or nothing.</summary>
     Task MoveBackAsync(string id, CancellationToken ct);
 
-    Task DropAsideAsync(string id, CancellationToken ct);
+    /// <summary>
+    /// Makes the new data the data, in one statement: from then on what was moved aside is only waiting to be
+    /// removed. The database itself remembers it, so it doesn't depend on a file that can be lost.
+    /// </summary>
+    Task CommitAsync(string id, CancellationToken ct);
 
-    /// <summary>Ids of restores whose old data is still aside.</summary>
-    Task<IReadOnlyList<string>> FindAsideAsync(CancellationToken ct);
+    /// <summary>Removes the old data of a restore that was committed.</summary>
+    Task DropOldAsync(string id, CancellationToken ct);
+
+    Task<LeftBehind> FindAsideAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Holds restoring for this server until it is disposed or the connection ends. Null while another
+    /// server on the same database holds it.
+    /// </summary>
+    Task<IAsyncDisposable?> TryHoldAsync(CancellationToken ct);
+}
+
+/// <summary>Ids of restores whose old data is still there: to be put back, or to be removed.</summary>
+public sealed record LeftBehind(IReadOnlyList<string> Unfinished, IReadOnlyList<string> Finished)
+{
+    public bool IsNothing => Unfinished.Count == 0 && Finished.Count == 0;
 }
 
 public sealed class NpgsqlRestoreDatabase : IRestoreDatabase
 {
     public const string SchemaPrefix = "t1_before_";
+    public const string FinishedPrefix = "t1_old_";
+    /// <summary>Any number does, as long as every version of Turn One uses the same.</summary>
+    private const long HoldKey = 0x7431_7265_7374_6F72;
     private const string NotOfAnExtension =
         "NOT EXISTS (SELECT 1 FROM pg_catalog.pg_depend e WHERE e.classid = '{0}'::regclass AND e.objid = {1} AND e.deptype = 'e')";
 
@@ -72,25 +93,66 @@ public sealed class NpgsqlRestoreDatabase : IRestoreDatabase
         await transaction.CommitAsync(ct);
     }
 
-    public async Task DropAsideAsync(string id, CancellationToken ct)
+    public async Task CommitAsync(string id, CancellationToken ct)
     {
         await using var connection = await OpenAsync(ct);
-        await ExecuteAsync(connection, null, $"DROP SCHEMA IF EXISTS {Quote(Schema(id))} CASCADE", ct);
+        await ExecuteAsync(connection, null, $"ALTER SCHEMA {Quote(Schema(id))} RENAME TO {Quote(Schema(id, FinishedPrefix))}", ct);
     }
 
-    public async Task<IReadOnlyList<string>> FindAsideAsync(CancellationToken ct)
+    public async Task DropOldAsync(string id, CancellationToken ct)
+    {
+        await using var connection = await OpenAsync(ct);
+        await ExecuteAsync(connection, null, $"DROP SCHEMA IF EXISTS {Quote(Schema(id, FinishedPrefix))} CASCADE", ct);
+    }
+
+    public async Task<LeftBehind> FindAsideAsync(CancellationToken ct)
     {
         try
         {
             await using var connection = await OpenAsync(ct);
             var schemas = await ReadAsync(connection, null,
-                @"SELECT nspname FROM pg_catalog.pg_namespace WHERE nspname LIKE 't1\_before\_%' ORDER BY 1", r => r.GetString(0), ct);
-            return schemas.Select(s => s[SchemaPrefix.Length..]).ToList();
+                @"SELECT nspname FROM pg_catalog.pg_namespace WHERE nspname LIKE 't1\_before\_%' OR nspname LIKE 't1\_old\_%' ORDER BY 1",
+                r => r.GetString(0), ct);
+            List<string> Of(string prefix) => schemas.Where(s => s.StartsWith(prefix, StringComparison.Ordinal)).Select(s => s[prefix.Length..]).ToList();
+            return new LeftBehind(Of(SchemaPrefix), Of(FinishedPrefix));
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidCatalogName)
         {
-            return Array.Empty<string>(); // a first start: Migrate creates the database
+            return new LeftBehind(Array.Empty<string>(), Array.Empty<string>()); // a first start: Migrate creates the database
         }
+    }
+
+    public async Task<IAsyncDisposable?> TryHoldAsync(CancellationToken ct)
+    {
+        NpgsqlConnection connection;
+        try
+        {
+            connection = await OpenAsync(ct);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.InvalidCatalogName)
+        {
+            return new NothingToHold();
+        }
+
+        try
+        {
+            // The lock ends with its connection, so a server that is gone has to be noticed within a minute.
+            await ExecuteAsync(connection, null, "SET tcp_keepalives_idle = 30; SET tcp_keepalives_interval = 10; SET tcp_keepalives_count = 3", ct);
+            await using var take = new NpgsqlCommand("SELECT pg_try_advisory_lock($1)", connection) { Parameters = { new() { Value = HoldKey } } };
+            if ((bool)(await take.ExecuteScalarAsync(ct))!) return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync();
+            throw;
+        }
+        await connection.DisposeAsync();
+        return null;
+    }
+
+    private sealed class NothingToHold : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     // A pg_restore whose server process outlived it still holds locks.
@@ -173,9 +235,9 @@ public sealed class NpgsqlRestoreDatabase : IRestoreDatabase
         return rows;
     }
 
-    private static string Schema(string id) =>
+    private static string Schema(string id, string prefix = SchemaPrefix) =>
         id.Length is > 0 and <= 32 && id.All(char.IsAsciiHexDigitLower)
-            ? SchemaPrefix + id
+            ? prefix + id
             : throw new ArgumentException("Not a restore id.", nameof(id));
 
     private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"") + "\"";

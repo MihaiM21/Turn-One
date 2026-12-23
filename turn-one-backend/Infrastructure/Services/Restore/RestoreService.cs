@@ -31,6 +31,9 @@ public sealed class RestoreOptions
     public TimeSpan RequestGrace { get; init; } = TimeSpan.FromSeconds(5);
     /// <summary>How long background work gets to finish.</summary>
     public TimeSpan WorkLimit { get; init; } = TimeSpan.FromSeconds(60);
+    /// <summary>How long a start waits for another server that is restoring the same database.</summary>
+    public TimeSpan HoldLimit { get; init; } = TimeSpan.FromMinutes(10);
+    public TimeSpan HoldRetry { get; init; } = TimeSpan.FromSeconds(2);
 }
 
 public enum RestoreStartOutcome { Accepted, NotFound, BadParts, Conflict }
@@ -78,7 +81,12 @@ public sealed class RestoreService
     private bool _running;
     private bool _databaseStuck;
     private bool _filesStuck;
-    private volatile bool _rawStuck;
+    private volatile RawToUndo? _rawStuck;
+    /// <summary>Finished restores found at start, whose old buckets can go.</summary>
+    private readonly List<string> _finishedAtStart = new();
+
+    /// <summary>A switch of InfluxDB buckets that has to be taken back once it answers.</summary>
+    private sealed record RawToUndo(string Id, IReadOnlyCollection<string> Added);
 
     public RestoreService(
         BackupOptions backupOptions, RestoreOptions options, IBackupsForRestore backups, IRestoreDatabase database,
@@ -105,7 +113,7 @@ public sealed class RestoreService
     public ChannelReader<RestoreRun> Queue => _queue.Reader;
 
     /// <summary>The InfluxDB buckets still have to be put back; Turn One stays closed until then.</summary>
-    public bool IsRawStuck => _rawStuck;
+    public bool IsRawStuck => _rawStuck != null;
 
     private DateTime Now => _time.GetUtcNow().UtcDateTime;
     private string Root => Path.GetFullPath(_backupOptions.Directory);
@@ -144,7 +152,7 @@ public sealed class RestoreService
 
         lock (_lock)
         {
-            if (_databaseStuck || _filesStuck || _rawStuck)
+            if (_databaseStuck || _filesStuck || IsRawStuck)
                 return Conflict("The last restore hasn't been put back yet. Restart the server and look at its log.");
             if (_running) return Conflict("A restore is already running.");
             var reservation = _backups.TryReserve();
@@ -245,10 +253,28 @@ public sealed class RestoreService
         var record = run.Record;
         var id = record.Job.Id;
         var progress = new Progress();
+        IAsyncDisposable? hold = null;
         try
         {
+            hold = await _database.TryHoldAsync(stopping)
+                ?? throw new RestoreRefusedException("Another Turn One server is restoring this database right now.");
             using var zip = new ZipArchive(run.Zip, ZipArchiveMode.Read, leaveOpen: true);
             await RunStepsAsync(run, zip, progress, stopping);
+        }
+        catch (UnknownEndException ex)
+        {
+            // Neither going on nor going back is safe. The next start reads from the database which it was.
+            _databaseStuck = true;
+            _logger.LogError("Restore {JobId}: the database stopped answering while it was made final. {Error}",
+                id, BackupText.Redact(ex.ToString(), _backupOptions));
+            Update(record, job =>
+            {
+                job.State = RestoreStates.Failed;
+                job.Step = null;
+                job.IsChanged = true;
+                job.Problem = "The database stopped answering at the last moment, so Turn One stays closed. Restart the server when the database is back: it knows which data to keep.";
+                job.FinishedAt = Now;
+            });
         }
         catch (Exception ex)
         {
@@ -263,7 +289,55 @@ public sealed class RestoreService
             TryDelete(WorkFolder(id));
             lock (_lock) _running = false;
             run.Reservation.Dispose();
+            if (hold != null)
+            {
+                try { await hold.DisposeAsync(); }
+                catch (Exception ex) { _logger.LogWarning(ex, "Restore {JobId}: letting go of the database failed", id); }
+            }
         }
+    }
+
+    /// <summary>The database went away while the restore was made final, so nobody knows whether it was.</summary>
+    private sealed class UnknownEndException : Exception
+    {
+        public UnknownEndException(Exception inner) : base(inner.Message, inner) { }
+    }
+
+    private async Task CommitDatabaseAsync(string id)
+    {
+        try
+        {
+            await _database.CommitAsync(id, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            // The answer can be lost on its way back: the names in the database tell.
+            _logger.LogWarning("Restore {JobId}: no answer while it was made final. {Error}", id, BackupText.Redact(ex.Message, _backupOptions));
+            for (var tries = 0; ; tries++)
+            {
+                try
+                {
+                    var left = await _database.FindAsideAsync(CancellationToken.None);
+                    if (left.Finished.Contains(id)) return;
+                    throw new RestoreRefusedException("The database refused to make the restore final.");
+                }
+                catch (Exception lost) when (lost is not RestoreRefusedException)
+                {
+                    if (tries >= 15) throw new UnknownEndException(lost);
+                    await Task.Delay(_options.HoldRetry);
+                }
+            }
+        }
+    }
+
+    /// <summary>Old data that an earlier restore couldn't remove goes first: nothing is ever put on top of it.</summary>
+    private async Task RemoveEarlierAsync(CancellationToken ct)
+    {
+        foreach (var earlier in (await _database.FindAsideAsync(ct)).Finished)
+            await Quietly(earlier, "the old database", () => _database.DropOldAsync(earlier, ct));
+        if (!(await _database.FindAsideAsync(ct)).IsNothing)
+            throw new RestoreRefusedException(
+                "The old data of an earlier restore is still in the database and couldn't be removed, so nothing was restored. The server log says why.");
     }
 
     private async Task RunStepsAsync(RestoreRun run, ZipArchive zip, Progress progress, CancellationToken ct)
@@ -293,6 +367,7 @@ public sealed class RestoreService
         var pgRestore = "";
         if (postgres)
         {
+            await RemoveEarlierAsync(ct);
             var entry = zip.GetEntry(RestoreArchive.Dump)
                 ?? throw new RestoreRefusedException("The backup has no database dump.");
             await RestoreArchive.ExtractAsync(entry, dump, ct);
@@ -386,19 +461,30 @@ public sealed class RestoreService
 
         Step(record, RestoreSteps.Finishing);
         ct.ThrowIfCancellationRequested();
-        if (postgres) _store.RejectTokensBefore(Now);
-        // From here on the new data stays: what is left is removing the old.
+        // From here on the new data stays: what is left is removing the old. With the accounts in it the
+        // database says so itself, and the job file repeats it.
+        var isNoted = true;
+        if (postgres)
+        {
+            _store.RejectTokensBefore(Now);
+            await CommitDatabaseAsync(id);
+        }
         lock (_lock)
         {
             record.Committed = true;
             try { _store.Save(record); }
+            catch (Exception ex) when (postgres)
+            {
+                isNoted = false;
+                _logger.LogError(ex, "Restore {JobId}: the job file couldn't be written. The old database is removed at the next start", id);
+            }
             catch
             {
                 record.Committed = false;
                 throw;
             }
         }
-        try { _host.Forget(true); }
+        try { _host.Forget(postgres); }
         catch (Exception ex) { _logger.LogError(ex, "Restore {JobId}: what was cached couldn't be dropped. Restart the server", id); }
         Update(record, job =>
         {
@@ -408,10 +494,10 @@ public sealed class RestoreService
             job.MustSignIn = postgres;
             job.FinishedAt = Now;
         });
-        _gate.Open(dataReplaced: true);
+        _gate.Open(dataReplaced: postgres);
         _logger.LogInformation("Restore {JobId} of backup {BackupId} done", id, record.Job.BackupId);
 
-        await Quietly(id, "the old database", () => postgres ? _database.DropAsideAsync(id, CancellationToken.None) : Task.CompletedTask);
+        await Quietly(id, "the old database", () => postgres && isNoted ? _database.DropOldAsync(id, CancellationToken.None) : Task.CompletedTask);
         await Quietly(id, "the old InfluxDB buckets",
             () => influx ? InfluxSwap.RemoveOldAsync(_buckets, Short(id), CancellationToken.None) : Task.CompletedTask);
         await Quietly(id, "the old files", () =>
@@ -445,7 +531,7 @@ public sealed class RestoreService
             }
             catch (Exception ex)
             {
-                _rawStuck = true;
+                _rawStuck = new RawToUndo(Short(id), record.AddedBuckets);
                 _logger.LogError("Restore {JobId}: InfluxDB couldn't be switched back. {Error}",
                     id, BackupText.Redact(ex.Message, _backupOptions));
             }
@@ -454,7 +540,7 @@ public sealed class RestoreService
         {
             try
             {
-                if ((await _database.FindAsideAsync(ct)).Contains(id)) await _database.MoveBackAsync(id, ct);
+                if ((await _database.FindAsideAsync(ct)).Unfinished.Contains(id)) await _database.MoveBackAsync(id, ct);
                 var after = await _database.CountRowsAsync(ct);
                 var before = progress.RowsBefore!;
                 if (after.Count != before.Count || before.Any(t => !after.TryGetValue(t.Key, out var n) || n != t.Value))
@@ -470,7 +556,7 @@ public sealed class RestoreService
                     id, BackupText.Redact(ex.ToString(), _backupOptions));
             }
         }
-        if (progress.RawStaged && !_rawStuck)
+        if (progress.RawStaged && !IsRawStuck)
             await Quietly(id, "the restored InfluxDB copies", () => RemoveNewBucketsAsync(id, ct));
         if (!_filesStuck)
             await Quietly(id, "the new files", () =>
@@ -482,7 +568,8 @@ public sealed class RestoreService
         try { _host.Forget(false); }
         catch (Exception ex) { _logger.LogError(ex, "Restore {JobId}: what was cached couldn't be dropped", id); }
 
-        var stuck = _databaseStuck || _filesStuck || _rawStuck;
+        var stuck = _databaseStuck || _filesStuck || IsRawStuck;
+        if (!changed && !stuck) DiscardSafetyBackup(record);
         Update(record, job =>
         {
             foreach (var part in job.Parts)
@@ -493,7 +580,7 @@ public sealed class RestoreService
             job.IsChanged = changed || stuck;
             job.Problem = stuck
                 ? problem + " Not everything could be put back, so Turn One stays closed. " +
-                  (_rawStuck && !_databaseStuck && !_filesStuck
+                  (IsRawStuck && !_databaseStuck && !_filesStuck
                       ? "It tries again while InfluxDB can't be reached."
                       : "Restart the server to try again; its log says what happened.")
                 : problem;
@@ -506,6 +593,19 @@ public sealed class RestoreService
         }
     }
 
+    /// <summary>It holds what is there anyway, and would push out one that is the only way back.</summary>
+    private void DiscardSafetyBackup(RestoreRecord record)
+    {
+        if (record.Job.SafetyBackupId is not { } safety) return;
+        try { _backups.DiscardSafetyBackup(safety); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Restore {JobId}: its safety backup couldn't be removed", record.Job.Id);
+            return;
+        }
+        Update(record, job => job.SafetyBackupId = null);
+    }
+
     private async Task RemoveNewBucketsAsync(string id, CancellationToken ct)
     {
         foreach (var bucket in await _buckets.ListAsync(ct))
@@ -516,47 +616,45 @@ public sealed class RestoreService
     // ---- after a restart ----
 
     /// <summary>
-    /// Before the migrations: a restore the server died in is put back. Throws when the database can't be,
-    /// so the server doesn't start on half of one.
+    /// Before the migrations: a restore the server died in is put back, and what a finished one left is removed.
+    /// The database says which it is. Throws when it can't be put right, so the server doesn't start on half of one.
     /// </summary>
     public async Task RecoverAsync(CancellationToken ct)
     {
-        var record = _record;
-        bool Committed(string id) => record is { Committed: true } && record.Job.Id.StartsWith(id, StringComparison.Ordinal);
+        await using var hold = await WaitForHoldAsync(ct);
+        var left = await _database.FindAsideAsync(ct);
+        if (left.Unfinished.Count > 1)
+            throw new InvalidOperationException(
+                $"The database holds the old data of {left.Unfinished.Count} unfinished restores ({NpgsqlRestoreDatabase.SchemaPrefix}*), and which one to put back can't be told.");
 
-        foreach (var id in await _database.FindAsideAsync(ct))
+        var record = _record;
+        if (record != null && left.Finished.Contains(record.Job.Id)) record.Committed = true;
+        if (record != null && left.Unfinished.Contains(record.Job.Id)) record.Committed = false;
+
+        foreach (var id in left.Unfinished)
         {
-            if (Committed(id))
-            {
-                await _database.DropAsideAsync(id, ct);
-                continue;
-            }
             _logger.LogWarning("Restore {JobId} didn't finish: putting the old database back", id);
             await _database.MoveBackAsync(id, ct);
         }
 
-        foreach (var id in _uploads.Leftovers())
+        RecoverFiles(record, left);
+        foreach (var id in left.Finished)
         {
-            try
-            {
-                if (!Committed(id)) _uploads.Undo(id);
-                _uploads.Remove(id);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                _filesStuck = !Committed(id);
-                _logger.LogError(ex, "Restore {JobId}: the files couldn't be put back", id);
-            }
+            _finishedAtStart.Add(Short(id));
+            await Quietly(id, "the old database", () => _database.DropOldAsync(id, ct));
         }
 
         if (Directory.Exists(Root))
             foreach (var folder in Directory.GetDirectories(Root, "restore-*"))
                 TryDelete(folder);
 
-        if (record == null) return;
-        _rawStuck = record.RawSwitchStarted && !record.Committed;
-        if (_rawStuck || _filesStuck) _gate.Close();
+        if (record is { RawSwitchStarted: true, Committed: false })
+            _rawStuck = new RawToUndo(Short(record.Job.Id), record.AddedBuckets);
+        else if (left.Unfinished.Count == 1 && left.Unfinished[0] != record?.Job.Id && _backupOptions.InfluxToken.Length > 0)
+            _rawStuck = new RawToUndo(Short(left.Unfinished[0]), Array.Empty<string>()); // the job file is gone: look
+        if (IsRawStuck || _filesStuck) _gate.Close();
 
+        if (record == null) return;
         if (record.Job.State != RestoreStates.Running) return;
         Update(record, job =>
         {
@@ -571,54 +669,104 @@ public sealed class RestoreService
                 return;
             }
             job.State = RestoreStates.Failed;
-            job.IsChanged = _rawStuck || _filesStuck;
+            job.IsChanged = IsRawStuck || _filesStuck;
             job.Problem = job.IsChanged
                 ? Stopped + " Turn One stays closed until everything is put back."
                 : Stopped + " Everything is as it was.";
             foreach (var part in job.Parts)
                 if (part.State is RestoreStates.Running or RestoreStates.Done) part.State = RestoreStates.Undone;
         });
+        if (!record.Committed && !record.Job.IsChanged) DiscardSafetyBackup(record);
         _logger.LogWarning("Restore {JobId} was cut by a restart and ended as {State}", record.Job.Id, record.Job.State);
+    }
+
+    /// <summary>A new server can start while the one before it still restores, and must not undo that under its feet.</summary>
+    private async Task<IAsyncDisposable> WaitForHoldAsync(CancellationToken ct)
+    {
+        var until = DateTime.UtcNow + _options.HoldLimit;
+        var isSaid = false;
+        while (true)
+        {
+            if (await _database.TryHoldAsync(ct) is { } hold) return hold;
+            if (!isSaid) _logger.LogWarning("Another server is restoring this database. Waiting until it is done");
+            isSaid = true;
+            if (DateTime.UtcNow >= until)
+                throw new InvalidOperationException("Another server has been restoring this database for too long. Stop it, then start this one again.");
+            await Task.Delay(_options.HoldRetry, ct);
+        }
+    }
+
+    private void RecoverFiles(RestoreRecord? record, LeftBehind left)
+    {
+        foreach (var id in _uploads.Leftovers())
+        {
+            bool IsIn(IEnumerable<string> ids) => ids.Any(i => i.StartsWith(id, StringComparison.Ordinal));
+            var isRecorded = record != null && id.Length > 0 && IsIn(new[] { record.Job.Id });
+            var isFinished = IsIn(left.Finished) || (isRecorded && record!.Committed);
+            var isUnfinished = IsIn(left.Unfinished) || (isRecorded && !record!.Committed);
+            if (isFinished == isUnfinished)
+            {
+                // Guessing could put old files over new ones.
+                _logger.LogError("The uploads folder holds files of restore {JobId}, and nothing says how it ended. They were left where they are", id);
+                continue;
+            }
+            try
+            {
+                if (isUnfinished) _uploads.Undo(id);
+                _uploads.Remove(id);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _filesStuck |= isUnfinished;
+                _logger.LogError(ex, "Restore {JobId}: the files couldn't be put back", id);
+            }
+        }
     }
 
     /// <summary>Puts InfluxDB right after a restore that couldn't, and opens Turn One again.</summary>
     public async Task<bool> RetryRawAsync(CancellationToken ct)
     {
-        var record = _record;
-        if (!_rawStuck || record == null) return true;
+        if (_rawStuck is not { } raw) return true;
         try
         {
-            await InfluxSwap.UndoAsync(_buckets, Short(record.Job.Id), record.AddedBuckets, ct);
+            await InfluxSwap.UndoAsync(_buckets, raw.Id, raw.Added, ct);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             _logger.LogWarning("Restore {JobId}: InfluxDB still can't be switched back. {Error}",
-                record.Job.Id, BackupText.Redact(ex.Message, _backupOptions));
+                raw.Id, BackupText.Redact(ex.Message, _backupOptions));
             return false;
         }
-        lock (_lock) record.RawSwitchStarted = false;
-        _rawStuck = false;
+
+        _rawStuck = null;
         var open = !_databaseStuck && !_filesStuck;
-        Update(record, job =>
+        var record = _record;
+        if (record != null && Short(record.Job.Id) == raw.Id)
         {
-            job.IsChanged = !open;
-            if (!open) return;
-            job.Problem = (job.Problem?.StartsWith(Stopped, StringComparison.Ordinal) == true
-                ? Stopped
-                : "InfluxDB couldn't be reached during the restore.") + " Everything is as it was now.";
-        });
-        await Quietly(record.Job.Id, "the restored InfluxDB copies", () => RemoveNewBucketsAsync(record.Job.Id, ct));
+            lock (_lock) record.RawSwitchStarted = false;
+            Update(record, job =>
+            {
+                job.IsChanged = !open;
+                if (!open) return;
+                job.Problem = (job.Problem?.StartsWith(Stopped, StringComparison.Ordinal) == true
+                    ? Stopped
+                    : "InfluxDB couldn't be reached during the restore.") + " Everything is as it was now.";
+            });
+        }
+        await Quietly(raw.Id, "the restored InfluxDB copies", () => RemoveNewBucketsAsync(raw.Id, ct));
         if (open) _gate.Open(dataReplaced: false);
-        _logger.LogInformation("Restore {JobId}: InfluxDB is as it was", record.Job.Id);
+        _logger.LogInformation("Restore {JobId}: InfluxDB is as it was", raw.Id);
         return true;
     }
 
-    /// <summary>Removes the InfluxDB buckets a restore left behind. Not while one runs.</summary>
+    /// <summary>Removes the InfluxDB buckets a restore left behind. Not while one runs, here or on another server.</summary>
     public async Task CleanUpBucketsAsync(CancellationToken ct)
     {
-        if (_backupOptions.InfluxToken.Length == 0 || _rawStuck) return;
-        var record = _record;
-        if (record is { Committed: true }) await InfluxSwap.RemoveOldAsync(_buckets, Short(record.Job.Id), ct);
+        if (_backupOptions.InfluxToken.Length == 0 || IsRawStuck) return;
+        await using var hold = await _database.TryHoldAsync(ct);
+        if (hold == null) return;
+        foreach (var id in _finishedAtStart.Concat(_record is { Committed: true } done ? new[] { Short(done.Job.Id) } : Array.Empty<string>()).Distinct())
+            await InfluxSwap.RemoveOldAsync(_buckets, id, ct);
         foreach (var bucket in await InfluxSwap.CleanUpAsync(_buckets, ct))
             _logger.LogWarning("InfluxDB bucket {Bucket} was left by a restore. Check it and remove it by hand", bucket);
     }
