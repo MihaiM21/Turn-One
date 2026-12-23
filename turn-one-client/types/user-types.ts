@@ -19,6 +19,8 @@ export interface UserProfileUpdate {
   email?: string;
   username?: string;
   avatarUrl?: string;
+  /** Only needed when the email address changes. */
+  currentPassword?: string;
 }
 
 // Based on backend TokenStatusResponse

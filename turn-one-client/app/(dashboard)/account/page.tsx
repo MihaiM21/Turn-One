@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -37,11 +37,14 @@ import { PageHeader } from '@/components/dashboard/page-header';
 import { ExploreMoreLinks } from '@/components/dashboard/explore-more-links';
 import {
   fetchUserProfile,
+  isNewEmail,
+  serverSentence,
   updateUserProfile,
   fetchTokenStatus,
   changeUserPassword,
 } from '@/lib/userService';
 import { UserProfile, TokenStatus, PasswordChangeRequest } from '@/types/user-types';
+import { useIsAdmin } from '@/hooks/use-is-admin';
 import { toast } from 'sonner';
 import { planCopy, tokensLine } from '@/lib/plans';
 import { notifyBalanceChanged, useBalanceRefresh } from '@/lib/balance-events';
@@ -99,6 +102,10 @@ export default function AccountPage() {
   const [isSaving, setIsSaving] = useState(false);
 
   const [profileData, setProfileData] = useState<UserProfile>(emptyProfile);
+  const [savedEmail, setSavedEmail] = useState('');
+  const [emailPassword, setEmailPassword] = useState('');
+  const isAdmin = useIsAdmin();
+  const hasNewEmail = isNewEmail(savedEmail, profileData.email);
   const [tokenStatus, setTokenStatus] = useState<TokenStatus | null>(null);
 
   const [passwordData, setPasswordData] = useState<PasswordChangeRequest>({
@@ -118,6 +125,7 @@ export default function AccountPage() {
       const token = localStorage.getItem('token') || '';
       const profileResponse = await fetchUserProfile(token);
       setProfileData(profileResponse);
+      setSavedEmail(profileResponse.email);
       try {
         const tokenResponse = await fetchTokenStatus(token);
         setTokenStatus(tokenResponse);
@@ -142,22 +150,20 @@ export default function AccountPage() {
     try {
       setIsSaving(true);
       const token = localStorage.getItem('token') || '';
-      const response = await updateUserProfile(token, profileData);
-      if (response.success) {
-        toast.success('Profile updated successfully');
-        setProfileData(response.data);
-      } else {
-        toast.error(response.message || 'Failed to update profile');
-      }
+      const { username, email, avatarUrl } = profileData;
+      await updateUserProfile(token, { username, email, avatarUrl, ...(hasNewEmail ? { currentPassword: emailPassword } : {}) });
+      toast.success('Profile updated successfully');
+      setSavedEmail(email.trim() || savedEmail);
     } catch (error) {
-      console.error('Error updating profile:', error);
-      toast.error('Failed to update profile');
+      toast.error(serverSentence(error, 'Failed to update profile'));
     } finally {
+      setEmailPassword('');
       setIsSaving(false);
     }
   };
 
-  const handleChangePassword = async () => {
+  const handleChangePassword = async (e: FormEvent) => {
+    e.preventDefault();
     if (passwordData.newPassword !== passwordData.confirmPassword) {
       toast.error('New passwords do not match');
       return;
@@ -169,16 +175,12 @@ export default function AccountPage() {
     try {
       setIsSaving(true);
       const token = localStorage.getItem('token') || '';
-      const response = await changeUserPassword(token, passwordData);
-      if (response.success) {
-        toast.success('Password updated successfully');
-        setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      } else {
-        toast.error(response.message || 'Failed to update password');
-      }
+      await changeUserPassword(token, passwordData);
+      toast.success('Password updated successfully');
+      setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (error) {
-      console.error('Error updating password:', error);
-      toast.error('Failed to update password');
+      toast.error(serverSentence(error, 'Failed to update password'));
+      setPasswordData((prev) => ({ ...prev, currentPassword: '' }));
     } finally {
       setIsSaving(false);
     }
@@ -367,9 +369,24 @@ export default function AccountPage() {
                       type="email"
                       value={profileData.email}
                       onChange={(e) => setProfileData((prev) => ({ ...prev, email: e.target.value }))}
+                      disabled={isAdmin}
                       className="rounded-sm border-border bg-secondary/60"
                     />
+                    {isAdmin ? <p className="text-xs text-muted-foreground">An admin&apos;s email address can&apos;t be changed here.</p> : null}
                   </Field>
+                  {hasNewEmail ? (
+                    <Field label="Your password">
+                      <Input
+                        type="password"
+                        autoComplete="current-password"
+                        aria-label="Your password"
+                        value={emailPassword}
+                        onChange={(e) => setEmailPassword(e.target.value)}
+                        className="rounded-sm border-border bg-secondary/60"
+                      />
+                      <p className="text-xs text-muted-foreground">Needed to change your email address.</p>
+                    </Field>
+                  ) : null}
                   <Field label="Current plan">
                     <div className="relative">
                       <Input
@@ -395,7 +412,7 @@ export default function AccountPage() {
                 <div className="flex justify-end border-t border-border/60 pt-4">
                   <Button
                     onClick={handleSaveProfile}
-                    disabled={isSaving}
+                    disabled={isSaving || (hasNewEmail && !emailPassword)}
                     size="sm"
                     className="rounded-sm bg-primary text-xs font-semibold uppercase tracking-wider text-white hover:bg-primary/90"
                   >
@@ -497,10 +514,13 @@ export default function AccountPage() {
           <TabsContent value="security" className="mt-0 space-y-4">
             <section className="border border-border bg-card">
               <SectionHeader label="Security" title="Change password" />
-              <div className="space-y-4 px-5 py-5">
+              <form onSubmit={handleChangePassword} className="space-y-4 px-5 py-5">
+                <input type="text" name="username" autoComplete="username" value={profileData.email} readOnly hidden />
                 <Field label="Current password">
                   <Input
                     type="password"
+                    autoComplete="current-password"
+                    aria-label="Current password"
                     placeholder="Enter current password"
                     value={passwordData.currentPassword}
                     onChange={(e) =>
@@ -513,6 +533,8 @@ export default function AccountPage() {
                   <Field label="New password">
                     <Input
                       type="password"
+                      autoComplete="new-password"
+                      aria-label="New password"
                       placeholder="At least 6 characters"
                       value={passwordData.newPassword}
                       onChange={(e) => setPasswordData((prev) => ({ ...prev, newPassword: e.target.value }))}
@@ -522,6 +544,8 @@ export default function AccountPage() {
                   <Field label="Confirm new password">
                     <Input
                       type="password"
+                      autoComplete="new-password"
+                      aria-label="Confirm new password"
                       placeholder="Repeat new password"
                       value={passwordData.confirmPassword}
                       onChange={(e) =>
@@ -533,8 +557,8 @@ export default function AccountPage() {
                 </div>
                 <div className="flex justify-end border-t border-border/60 pt-4">
                   <Button
-                    onClick={handleChangePassword}
-                    disabled={isSaving}
+                    type="submit"
+                    disabled={isSaving || !passwordData.currentPassword || !passwordData.newPassword}
                     size="sm"
                     className="rounded-sm bg-primary text-xs font-semibold uppercase tracking-wider text-white hover:bg-primary/90"
                   >
@@ -551,7 +575,7 @@ export default function AccountPage() {
                     )}
                   </Button>
                 </div>
-              </div>
+              </form>
             </section>
           </TabsContent>
         </Tabs>
