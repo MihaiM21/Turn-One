@@ -190,3 +190,15 @@ export type RewardsPanelId = "balance" | "earn";
 export const REWARDS_PANELS: Record<RewardsPanelId, string> = { balance: "Coins and level", earn: "Earn and spend" };
 
 export const REWARDS_LAYOUTS = always(row<RewardsPanelId>([0.64, "balance"], [0.36, "earn"]));
+
+export type AdminLapsPanelId = "laps" | "lap" | "uploads";
+
+export const ADMIN_LAPS_PANELS: Record<AdminLapsPanelId, string> = { laps: "All laps", lap: "Lap", uploads: "Lost uploads" };
+
+export const ADMIN_LAPS_LAYOUTS = always(row<AdminLapsPanelId>([0.68, "laps"], [0.32, column<AdminLapsPanelId>([0.68, "lap"], [0.32, "uploads"])]));
+
+export type BackupsPanelId = "backups" | "sources";
+
+export const BACKUPS_PANELS: Record<BackupsPanelId, string> = { backups: "Backups", sources: "What goes in" };
+
+export const BACKUPS_LAYOUTS = always(row<BackupsPanelId>([0.62, "backups"], [0.38, "sources"]));

@@ -59,6 +59,8 @@ describe("finding the page you are on", () => {
     ["/simracing/live", "live", "Your cockpit"],
     ["/admin", "admin", "Panel"],
     ["/admin/beta", "admin", "Beta applications"],
+    ["/admin/laps", "admin", "Laps"],
+    ["/admin/backups", "admin", "Backups"],
     ["/admin/trivia", "admin", "Trivia questions"],
   ])("%s", (path, section, title) => {
     const found = findPage(path);
