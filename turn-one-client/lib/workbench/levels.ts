@@ -197,8 +197,8 @@ export const ADMIN_LAPS_PANELS: Record<AdminLapsPanelId, string> = { laps: "All 
 
 export const ADMIN_LAPS_LAYOUTS = always(row<AdminLapsPanelId>([0.68, "laps"], [0.32, column<AdminLapsPanelId>([0.68, "lap"], [0.32, "uploads"])]));
 
-export type BackupsPanelId = "backups" | "sources";
+export type BackupsPanelId = "backups" | "bring" | "sources";
 
-export const BACKUPS_PANELS: Record<BackupsPanelId, string> = { backups: "Backups", sources: "What goes in" };
+export const BACKUPS_PANELS: Record<BackupsPanelId, string> = { backups: "Backups", bring: "Bring data in", sources: "What goes in" };
 
-export const BACKUPS_LAYOUTS = always(row<BackupsPanelId>([0.62, "backups"], [0.38, "sources"]));
+export const BACKUPS_LAYOUTS = always(row<BackupsPanelId>([0.62, "backups"], [0.38, column<BackupsPanelId>([0.55, "bring"], [0.45, "sources"])]));
