@@ -384,8 +384,8 @@ export default function PrivacyPage() {
             title="Privacy Policy"
             intro={
                 <>
-                How Turn One collects, uses, and protects your information when you use our F1
-                telemetry, prediction, and live timing platform. Transparency is the default.
+                How Turn One collects, uses, and protects your information when you use our sim
+                racing telemetry, F1 data, and prediction platform. Transparency is the default.
                 </>
             }
             effective={EFFECTIVE_DATE}
