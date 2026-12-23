@@ -27,17 +27,16 @@ Full entity/enum/interface catalog: [`domain-model.md`](./domain-model.md). Full
 
 ### Configuration sources (in order)
 
-1. `appsettings.json`
-2. Environment variables (`builder.Configuration.AddEnvironmentVariables()`)
-3. Explicit overrides mapped from env vars:
-   - `APP_BASE_URL` → `AppSettings:BaseUrl`
-   - `DATABASE_URL` → `ConnectionStrings:DefaultConnection`
-   - `F1_LIVETIMING_URL` → `F1:LiveTimingUrl`
-   - `JWT__Key` → `JWT:Key`
-   - `SmtpSettings__Username` / `SmtpSettings__Password` → `SmtpSettings:*`
+1. Defaults that are the same on every server (`API/Startup/ServerSettings.cs`)
+2. `appsettings.json` (local only: it is ignored by git and left out of the Docker image)
+3. Environment variables, as `Section__Name`
+4. Environment variables with a short name (`DATABASE_URL`, `INFLUXDB_URL`, `APP_BASE_URL`…): the list is in
+   `ServerSettings.cs`, and they win over everything else unless empty
+
+The image needs nothing but its environment, so the same list of names works in Docker Compose and anywhere else.
 
 Nobody becomes an admin by registering. The first one is made at start from `Admin:BootstrapEmail` and
-`Admin:BootstrapPassword` (at least 16 characters), only while there is no admin; in `docker-compose.yml` they come from
+`Admin:BootstrapPassword` (at least 16 characters), only while there is no admin; on a server they come from
 `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_PASSWORD`. Every other one is given the role by an admin.
 
 ### DI registration order

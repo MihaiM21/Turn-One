@@ -82,7 +82,7 @@ not check who is at the other end.
 | Setting | Default | |
 |---|---|---|
 | `Backup__Directory` | `<content root>/backups` (`/app/backups` in the image) | never under `wwwroot` |
-| `Backup__Keep` | `5` | `BACKUP_KEEP` with Docker Compose |
+| `BACKUP_KEEP` (or `Backup__Keep`) | `5` | |
 | `Backup__PartTimeoutMinutes` | `120` | per part |
 | `Backup__PgToolsDirectories` | the image's 16, 17 and 18 | folders separated by `;`, each with one major version's tools |
 | `Backup__PgDumpPath` | `pg_dump` | used when no folders are given; `pg_restore` is taken from beside it |

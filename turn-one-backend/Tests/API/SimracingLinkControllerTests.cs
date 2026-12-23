@@ -22,6 +22,19 @@ public class SimracingLinkControllerTests
     private static T Ok<T>(ActionResult<T> result) => (T)((OkObjectResult)result.Result!).Value!;
 
     [Fact]
+    public void Empty_Settings_Count_As_Not_Set()
+    {
+        var controller = Controller(Legacy.ToDictionary(s => s.Key, _ => (string?)""));
+
+        var dto = Ok(controller.GetRelease());
+        dto.Available.Should().BeFalse();
+        dto.Version.Should().BeNull();
+        dto.DownloadUrl.Should().BeNull();
+        dto.Sha256.Should().BeNull();
+        Ok(controller.Compat("1.0.0")).LatestVersion.Should().BeNull();
+    }
+
+    [Fact]
     public void Default_Request_Still_Returns_The_Flat_Stable_Release()
     {
         var dto = Ok(Controller(Legacy).GetRelease());

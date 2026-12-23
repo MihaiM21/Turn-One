@@ -1,106 +1,33 @@
 name: Version Bump Merged
 
+# When a proposed version (auto-version in pipeline.yml) is merged into master, tag it and publish the release.
 on:
   pull_request:
     types: [closed]
-    branches:
-      - main
-      - master
+    branches: [master]
 
 jobs:
   create-release:
     name: Create Release
-    runs-on: ubuntu-latest
-    if: |
+    if: >-
       github.event.pull_request.merged == true &&
-      startsWith(github.event.pull_request.head.ref, 'version-bump-') &&
-      startsWith(github.event.pull_request.title, 'chore: bump version')
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'version-bump-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
-      pull-requests: write
-    
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-          ref: ${{ github.event.pull_request.base.ref }}
-      
-      - name: Setup Git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-      
-      - name: Get version from VERSION file
-        id: get_version
-        run: |
-          VERSION=$(cat turn-one-backend/VERSION)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Version from file: $VERSION"
-      
-      - name: Check if tag exists
-        id: check_tag
-        run: |
-          if git rev-parse "v${{ steps.get_version.outputs.version }}" >/dev/null 2>&1; then
-            echo "exists=true" >> $GITHUB_OUTPUT
-            echo "Tag v${{ steps.get_version.outputs.version }} already exists"
-          else
-            echo "exists=false" >> $GITHUB_OUTPUT
-            echo "Tag v${{ steps.get_version.outputs.version }} does not exist"
-          fi
-      
-      - name: Create and push tag
-        if: steps.check_tag.outputs.exists == 'false'
-        run: |
-          git tag "v${{ steps.get_version.outputs.version }}"
-          git push origin "v${{ steps.get_version.outputs.version }}"
-      
-      - name: Extract changelog for this version
-        id: changelog
-        run: |
-          VERSION="${{ steps.get_version.outputs.version }}"
-          
-          # Extract the section for this version from CHANGELOG.md
-          if [ -f "CHANGELOG.md" ]; then
-            # Get content between this version and the next version marker
-            CHANGELOG_CONTENT=$(sed -n "/## \[$VERSION\]/,/## \[/p" CHANGELOG.md | sed '$d')
-            
-            # If nothing found, try without the brackets
-            if [ -z "$CHANGELOG_CONTENT" ]; then
-              CHANGELOG_CONTENT=$(sed -n "/## $VERSION/,/## /p" CHANGELOG.md | sed '$d')
-            fi
-            
-            # If still nothing, use a default message
-            if [ -z "$CHANGELOG_CONTENT" ]; then
-              CHANGELOG_CONTENT="See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
-            fi
-            
-            # Save to file for use in next step
-            echo "$CHANGELOG_CONTENT" > /tmp/changelog.txt
-          else
-            echo "See commits for details." > /tmp/changelog.txt
-          fi
-      
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v1
-        if: steps.check_tag.outputs.exists == 'false'
-        with:
-          tag_name: v${{ steps.get_version.outputs.version }}
-          name: Release v${{ steps.get_version.outputs.version }}
-          body_path: /tmp/changelog.txt
-          draft: false
-          prerelease: false
-          generate_release_notes: true
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+
+      - name: Tag and publish
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Add comment to PR
-        uses: actions/github-script@v7
-        with:
-          script: |
-            github.rest.issues.createComment({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              body: `🎉 Version **v${{ steps.get_version.outputs.version }}** has been released!\n\n✅ Tag created: \`v${{ steps.get_version.outputs.version }}\`\n📦 [View Release](https://github.com/${{ github.repository }}/releases/tag/v${{ steps.get_version.outputs.version }})`
-            })
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          version=$(cat turn-one-backend/VERSION)
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already published." && exit 0; fi
+          .github/scripts/changelog-section.sh "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$COMMIT" --title "Release v$version" --notes-file "$RUNNER_TEMP/notes.md"

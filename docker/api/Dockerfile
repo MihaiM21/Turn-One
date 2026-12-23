@@ -18,15 +18,9 @@ COPY ["turn-one-backend/Infrastructure/Infrastructure.csproj", "turn-one-backend
 
 RUN dotnet restore "turn-one-backend/API/API.csproj"
 
-# Copy all source files
-COPY . .
+# Copy the backend only: a change to the website doesn't build the API again
+COPY turn-one-backend/ turn-one-backend/
 WORKDIR "/src/turn-one-backend/API"
-
-# Build the application
-RUN dotnet build "API.csproj" -c $BUILD_CONFIGURATION -o /app/build
-
-FROM build AS publish
-ARG BUILD_CONFIGURATION=Release
 
 # Publish the application
 RUN dotnet publish "API.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
@@ -35,7 +29,7 @@ FROM base AS final
 WORKDIR /app
 
 # Copy published application
-COPY --from=publish /app/publish .
+COPY --from=build /app/publish .
 
 # Create VERSION file for VersionService with content from the source VERSION file
 COPY turn-one-backend/VERSION /tmp/VERSION
@@ -55,14 +49,16 @@ USER appuser
 USER root
 RUN apk --no-cache add curl postgresql16-client postgresql17-client postgresql18-client
 COPY --from=influxdb:2.7-alpine /usr/local/bin/influx /usr/local/bin/influx
-ENV Backup__Directory=/app/backups \
+ENV ASPNETCORE_ENVIRONMENT=Production \
+    ASPNETCORE_URLS=http://+:5271 \
+    Backup__Directory=/app/backups \
     Backup__PgToolsDirectories="/usr/libexec/postgresql16;/usr/libexec/postgresql17;/usr/libexec/postgresql18"
 
 # Set back to appuser
 USER appuser
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+# Health check. The first start after an update runs the database migrations before it answers.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=180s --retries=3 \
   CMD curl -f http://localhost:5271/health || exit 1
 
 ENTRYPOINT ["dotnet", "API.dll"]

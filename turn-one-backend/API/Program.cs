@@ -15,6 +15,7 @@ using API.Services;
 using API.Middleware;
 using API.Hubs;
 using API.Security;
+using API.Startup;
 using Serilog;
 using Serilog.Events;
 
@@ -51,42 +52,12 @@ builder.Host.UseSerilog();
 // Add configuration from environment variables
 builder.Configuration.AddEnvironmentVariables();
 
-// Override AppSettings:BaseUrl from environment variable if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APP_BASE_URL")))
-{
-    builder.Configuration["AppSettings:BaseUrl"] = Environment.GetEnvironmentVariable("APP_BASE_URL");
-}
-
-// Override database connection string from environment variable if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DATABASE_URL")))
-{
-    builder.Configuration["ConnectionStrings:DefaultConnection"] = Environment.GetEnvironmentVariable("DATABASE_URL");
-}
-
-var f1LiveTimingUrlEnv = Environment.GetEnvironmentVariable("F1_LIVETIMING_URL");
-if (!string.IsNullOrEmpty(f1LiveTimingUrlEnv))
-    builder.Configuration["F1:LiveTimingUrl"] = f1LiveTimingUrlEnv;
-
-// Override JWT settings from environment variables if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("JWT__Key")))
-{
-    builder.Configuration["JWT:Key"] = Environment.GetEnvironmentVariable("JWT__Key");
-}
+ServerSettings.Apply(builder.Configuration, Environment.GetEnvironmentVariable);
 
 // HS256 needs a 256-bit key; refuse to start outside Development with a short or missing one.
 if (!builder.Environment.IsDevelopment() && (builder.Configuration["JWT:Key"]?.Length ?? 0) < 32)
 {
     throw new InvalidOperationException("JWT:Key must be set (JWT__Key) and at least 32 characters outside Development.");
-}
-
-// Override SMTP settings from environment variables if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SmtpSettings__Password")))
-{
-    builder.Configuration["SmtpSettings:Password"] = Environment.GetEnvironmentVariable("SmtpSettings__Password");
-}
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SmtpSettings__Username")))
-{
-    builder.Configuration["SmtpSettings:Username"] = Environment.GetEnvironmentVariable("SmtpSettings__Username");
 }
 
 // Add services to the container
@@ -146,8 +117,11 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 // Get allowed origins from environment variable or use defaults
-var allowedOrigins = Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS")?.Split(',')
-    ?? new[] 
+var configuredOrigins = (Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS") ?? "")
+    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+var allowedOrigins = configuredOrigins.Length > 0
+    ? configuredOrigins
+    : new[]
     {
         "http://localhost:3000", 
         "https://localhost:3000", 
@@ -478,9 +452,7 @@ try
 }
 catch (Exception ex)
 {
-    Log.Error(ex, "Failed to apply migrations or seed data. Connection string: {ConnectionString}", 
-        builder.Configuration.GetConnectionString("DefaultConnection")?.Replace(
-            builder.Configuration.GetConnectionString("DefaultConnection")?.Split('@').FirstOrDefault() ?? "", "***"));
+    Log.Error(ex, "Failed to apply migrations or seed data");
     throw;
 }
 
