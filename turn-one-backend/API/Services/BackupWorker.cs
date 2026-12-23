@@ -88,6 +88,8 @@ public static class BackupRegistration
             Directory = directory,
             UploadsDirectory = Path.Combine(webRoot, "uploads"),
             Keep = int.TryParse(config["Backup:Keep"], out var keep) ? Math.Max(1, keep) : BackupOptions.DefaultKeep,
+            PartTimeout = TimeSpan.FromMinutes(
+                int.TryParse(config["Backup:PartTimeoutMinutes"], out var minutes) && minutes > 0 ? Math.Min(minutes, 7 * 24 * 60) : 120),
             PgDumpPath = config["Backup:PgDumpPath"] is { Length: > 0 } pgDump ? pgDump : "pg_dump",
             InfluxPath = config["Backup:InfluxPath"] is { Length: > 0 } influx ? influx : "influx",
             ConnectionString = config.GetConnectionString("DefaultConnection") ?? "",

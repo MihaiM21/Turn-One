@@ -396,6 +396,68 @@ public class BackupServiceTests
     }
 
     [Fact]
+    public async Task A_Part_That_Takes_Too_Long_Fails_And_The_Others_Still_Run()
+    {
+        using var h = new BackupHarness(partTimeout: TimeSpan.FromSeconds(0.6));
+        h.Tools.DuringDump = ct => Task.Delay(Timeout.Infinite, ct);
+
+        var backup = await h.MakeAsync();
+
+        backup.State.Should().Be("ready");
+        backup.Parts[0].Problem.Should().Be("Backing up postgres took longer than 0.01 minutes and was stopped.");
+        backup.Parts.Skip(1).Should().OnlyContain(p => p.State == "done");
+        Unzip(h.Store.ZipPath(backup.Id)).Keys.Should().NotContain("postgres.dump");
+        h.Service.TryStart(BackupPartIds.All.ToList(), "admin").Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_Backup_Is_Refused_When_There_Clearly_Is_No_Room()
+    {
+        using var h = new BackupHarness { FreeBytes = null };
+        var all = BackupPartIds.All.ToList();
+        h.Postgres.Size = 5L << 30;
+        (await h.Service.WhyNoRoomAsync(all, default)).Should().BeNull("unknown free space doesn't block");
+
+        h.FreeBytes = 2L << 30;
+        (await h.Service.WhyNoRoomAsync(all, default)).Should().Be("A backup needs about 6.1 GB and the server has 2 GB free.");
+        (await h.Service.WhyNoRoomAsync(new[] { "uploads" }, default)).Should().BeNull();
+
+        h.FreeBytes = 500L << 20;
+        (await h.Service.WhyNoRoomAsync(new[] { "uploads" }, default))
+            .Should().Be("A backup needs about 1.1 GB and the server has 500 MB free.");
+    }
+
+    [Fact]
+    public async Task The_Room_Needed_Counts_InfluxDB_Twice_From_The_Last_Backup_That_Has_It()
+    {
+        using var h = new BackupHarness();
+        var made = await h.MakeAsync();
+        made.Parts[1].SizeBytes = 3L << 30;
+        h.Store.Save(made);
+        h.Time.Now += TimeSpan.FromSeconds(1);
+        await h.MakeAsync("uploads");
+        h.FreeBytes = 6L << 30;
+
+        (await h.Service.WhyNoRoomAsync(new[] { "influx" }, default))
+            .Should().Be("A backup needs about 7 GB and the server has 6 GB free.");
+    }
+
+    [Fact]
+    public async Task A_Hanging_Tool_Is_Killed_When_Its_Time_Is_Up()
+    {
+        var call = OperatingSystem.IsWindows()
+            ? new ToolCall("ping", new[] { "-n", "60", "127.0.0.1" }, new Dictionary<string, string>())
+            : new ToolCall("sleep", new[] { "60" }, new Dictionary<string, string>());
+        using var limit = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+        var clock = Stopwatch.StartNew();
+
+        await FluentActions.Awaiting(() => new ProcessToolRunner().RunAsync(call, new MemoryStream(), limit.Token))
+            .Should().ThrowAsync<OperationCanceledException>();
+
+        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+    }
+
+    [Fact]
     public async Task A_Tool_That_Is_Not_There_Is_Reported_As_Missing()
     {
         var call = new ToolCall("no-such-tool-" + Guid.NewGuid().ToString("N"), Array.Empty<string>(), new Dictionary<string, string>());

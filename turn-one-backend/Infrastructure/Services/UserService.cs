@@ -1,11 +1,18 @@
 using System;
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 using Application.DTOs;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Services
 {
+    /// <summary>A profile change that is not allowed; the message is for the person who asked.</summary>
+    public sealed class ProfileRefusedException : Exception
+    {
+        public ProfileRefusedException(string message) : base(message) { }
+    }
+
     public class UserService : IUserService
     {
         private readonly TurnOneDbContext _context;
@@ -60,6 +67,14 @@ namespace Infrastructure.Services
             {
                 Console.WriteLine("Requesting user not found.");
                 return false;
+            }
+
+            // A password can be reset through the email, and an admin's password opens every backup.
+            if (user.Role == Role.ADMIN)
+            {
+                if (newEmail.Length > 0 && !newEmail.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
+                    throw new ProfileRefusedException("An admin's email address can't be changed here.");
+                newEmail = user.Email;
             }
 
             // Update fields. Allow avatarUrl to be null/omitted.
