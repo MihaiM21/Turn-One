@@ -1,13 +1,8 @@
 import type { Metadata } from "next"
-import NextLink from "next/link"
-import { PendingLink as Link } from "@/components/f1/pending-link"
 import { notFound } from "next/navigation"
 import { cache } from "react"
-import { ArrowRight } from "lucide-react"
-import { Breadcrumbs } from "@/components/f1/breadcrumbs"
-import { ResultsTable, ThrottleTable, TopSpeedTable } from "@/components/f1/session-tables"
-import { LazyStaticPlot } from "@/components/plot/lazy-static-plot"
 import { JsonLd } from "@/components/seo/json-ld"
+import { SessionPage as SessionView } from "@/components/site-v2/pages/session"
 import { UpstreamUnavailableError, eventRef } from "@/lib/f1/catalog"
 import { ttlSeconds } from "@/lib/f1/cache-policy"
 import { formatSessionDate, loadSeason, resolveEvent, shortName } from "@/lib/f1/pages"
@@ -115,8 +110,16 @@ export default async function SessionPage({ params }: SessionPageProps) {
   const date = formatSessionDate(session.start)
   const heading = resultsHeading(session.code)
 
+  const related = [
+    ...siblings.map((s) => ({ href: sessionPath(year, ev.slug, s.slug), text: `${ev.name} ${year} ${s.name}`, isSibling: true })),
+    ...(prevEvent ? [{ href: sessionPath(year, prevEvent.event.slug, session.slug), text: `← ${prevEvent.event.name} ${session.name}` }] : []),
+    ...(nextEvent ? [{ href: sessionPath(year, nextEvent.event.slug, session.slug), text: `${nextEvent.event.name} ${session.name} →` }] : []),
+    { href: eventPath(year, ev.slug), text: `All ${ev.name} sessions` },
+    { href: yearPath(year), text: `${year} season` },
+  ]
+
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-12 sm:px-6 lg:px-8">
+    <>
       <JsonLd
         data={[
           generateSportsEventSchema({
@@ -140,91 +143,22 @@ export default async function SessionPage({ params }: SessionPageProps) {
         ]}
       />
 
-      <Breadcrumbs crumbs={crumbs} />
-
-      <header className="space-y-2">
-        <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">
-          Round {ev.round} · {ev.location}, {ev.country}
-          {date ? ` · ${date}` : ""}
-        </p>
-        <h1 className="text-2xl font-black uppercase tracking-tight sm:text-3xl">
-          {ev.name} {year} — {session.name}
-        </h1>
-        {sentences.length > 0 && (
-          <ul className="mt-3 space-y-1 text-sm text-zinc-400">
-            {sentences.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
-        )}
-        {ev.note && <p className="text-sm text-zinc-500">{ev.note}</p>}
-      </header>
-
-      <section className="space-y-4 border border-zinc-800 p-4" aria-labelledby="classification">
-        <div>
-          <h2 id="classification" className="text-sm font-bold uppercase tracking-wider text-zinc-300">
-            {heading}
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500">{resultsCaption(session.code)}</p>
-        </div>
-        <ResultsTable rows={results} caption={`${label}: ${heading.toLowerCase()}`} />
-        <LazyStaticPlot plotKey="session_results" data={results} ctx={ctx} />
-      </section>
-
-      {topSpeeds.length > 0 && (
-        <section className="space-y-4 border border-zinc-800 p-4" aria-labelledby="top-speeds">
-          <h2 id="top-speeds" className="text-sm font-bold uppercase tracking-wider text-zinc-300">
-            Top Speeds
-          </h2>
-          <TopSpeedTable rows={topSpeeds} />
-          <LazyStaticPlot plotKey="topspeeds" data={topSpeeds} ctx={ctx} />
-        </section>
-      )}
-
-      {throttle.length > 0 && (
-        <section className="space-y-4 border border-zinc-800 p-4" aria-labelledby="throttle">
-          <h2 id="throttle" className="text-sm font-bold uppercase tracking-wider text-zinc-300">
-            Average Throttle
-          </h2>
-          <ThrottleTable rows={throttle} />
-          <LazyStaticPlot plotKey="throttle_average" data={throttle} ctx={ctx} />
-        </section>
-      )}
-
-      <div className="border border-zinc-800 bg-zinc-950 px-6 py-6 text-center">
-        <p className="text-sm text-zinc-400">Want to explore this session yourself?</p>
-        <NextLink
-          href={buildGeneratorPrefillUrl("session_results")}
-          className="mt-3 inline-flex items-center gap-2 bg-primary px-5 py-2.5 text-sm font-medium uppercase tracking-wider text-primary-foreground transition-colors hover:bg-primary/90"
-        >
-          Open the generator
-          <ArrowRight className="h-4 w-4" />
-        </NextLink>
-      </div>
-
-      <nav aria-label="Related sessions" className="flex flex-wrap gap-x-6 gap-y-2 border-t border-zinc-800 pt-6 text-sm">
-        {siblings.map((s) => (
-          <Link key={s.slug} href={sessionPath(year, ev.slug, s.slug)} className="text-red-400 underline-offset-4 hover:underline">
-            {ev.name} {year} {s.name}
-          </Link>
-        ))}
-        {prevEvent && (
-          <Link href={sessionPath(year, prevEvent.event.slug, session.slug)} className="text-zinc-400 underline-offset-4 hover:underline">
-            ← {prevEvent.event.name} {session.name}
-          </Link>
-        )}
-        {nextEvent && (
-          <Link href={sessionPath(year, nextEvent.event.slug, session.slug)} className="text-zinc-400 underline-offset-4 hover:underline">
-            {nextEvent.event.name} {session.name} →
-          </Link>
-        )}
-        <Link href={eventPath(year, ev.slug)} className="text-zinc-400 underline-offset-4 hover:underline">
-          All {ev.name} sessions
-        </Link>
-        <Link href={yearPath(year)} className="text-zinc-400 underline-offset-4 hover:underline">
-          {year} season
-        </Link>
-      </nav>
-    </div>
+      <SessionView
+        crumbs={crumbs}
+        title={`${ev.name} ${year} — ${session.name}`}
+        about={`Round ${ev.round} · ${ev.location}, ${ev.country}${date ? ` · ${date}` : ""}`}
+        sentences={sentences}
+        note={ev.note}
+        label={label}
+        heading={heading}
+        caption={resultsCaption(session.code)}
+        results={results}
+        topSpeeds={topSpeeds}
+        throttle={throttle}
+        ctx={ctx}
+        generatorHref={buildGeneratorPrefillUrl("session_results")}
+        related={related}
+      />
+    </>
   )
 }

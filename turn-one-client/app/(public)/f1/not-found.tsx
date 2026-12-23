@@ -1,18 +1,11 @@
-import Link from "next/link"
+import { DeadEnd } from "@/components/site-v2/dead-end";
+import { GoLink } from "@/components/site-v2/ui";
 
-// 404 for /f1/** — a session that hasn't happened, hasn't been published yet,
-// or never existed. Gives the visitor (and the crawler) somewhere real to go.
+/** For a session that hasn't been published, or never was. It gives the visitor, and the crawler, somewhere real to go. */
 export default function F1NotFound() {
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 py-24 text-center sm:px-6 lg:px-8">
-      <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">404</p>
-      <h1 className="text-2xl font-black uppercase tracking-tight sm:text-3xl">That session isn&apos;t available</h1>
-      <p className="text-sm text-zinc-400">
-        Results are published as soon as a session has finished and its data is ready. If the session hasn&apos;t run yet, check back after it has.
-      </p>
-      <Link href="/f1" className="inline-block text-sm text-red-400 underline-offset-4 hover:underline">
-        Browse every published session →
-      </Link>
-    </div>
-  )
+    <DeadEnd title="That session isn’t here" text="The archive holds past sessions with complete data. New ones are paused: since October 2026 the timing feed needs a paid login.">
+      <GoLink href="/f1">See every session</GoLink>
+    </DeadEnd>
+  );
 }

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { PendingLink } from "@/components/f1/pending-link";
 import { Scene } from "@/components/rig/scene";
 import { Plain } from "@/components/site-v2/page-parts";
@@ -6,7 +8,7 @@ import { finalSessions, type SeasonCatalog, type SeasonEvent } from "@/lib/f1/ca
 import { driverName } from "@/lib/f1/driver-names";
 import { shortName } from "@/lib/f1/pages";
 import { eventPath, sessionPath, yearPath } from "@/lib/f1/session-manifest";
-import { ARCHIVE, seasonText, seasonTitle } from "@/lib/site/archive";
+import { ARCHIVE, EXPLORE_LINK, seasonText, seasonTitle } from "@/lib/site/archive";
 import { cn } from "@/lib/utils";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -22,6 +24,12 @@ export function ArchivePage({ seasons }: { seasons: SeasonCatalog[] }) {
         </Display>
         <Lead className="mt-4 stage:mt-5">{ARCHIVE.text}</Lead>
         <Years years={seasons.map((s) => s.year)} />
+        <p className="mt-5 text-base text-[#cfcfcf]">
+          {EXPLORE_LINK.text}{" "}
+          <Link href="/explore" className="text-bone underline underline-offset-4 hover:text-white">
+            {EXPLORE_LINK.link}
+          </Link>
+        </p>
       </Scene>
       <Plain>
           {seasons.map((season, i) => (
