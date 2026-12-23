@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Application.DTOs;
 using Application.Interfaces;
 using Infrastructure;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -31,7 +32,15 @@ public class UserController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _userService.UpdateUserProfile(userId, dto);
+        bool result;
+        try
+        {
+            result = await _userService.UpdateUserProfile(userId, dto);
+        }
+        catch (ProfileRefusedException ex)
+        {
+            return BadRequest(new { Message = ex.Message });
+        }
         if (!result)
         {
             return BadRequest(new { Message = "Failed to update user profile." });
