@@ -20,17 +20,31 @@ public interface ITelemetryTickRepository
     Task<(DateTime? start, DateTime? end)> GetLapBoundsAsync(PlanType planType, Guid sessionId, int lapNumber);
 
     /// <summary>
+    /// Same as <see cref="GetLapBoundsAsync"/> for rebuilding a lap: an archive that doesn't answer throws
+    /// instead of looking like a lap with no data.
+    /// </summary>
+    Task<(DateTime? start, DateTime? end)> GetLapBoundsForRebuildAsync(PlanType planType, Guid sessionId, int lapNumber);
+
+    /// <summary>False when the archive doesn't answer within <paramref name="timeout"/>.</summary>
+    Task<bool> PingAsync(TimeSpan timeout);
+
+    /// <summary>
     /// Un-aggregated raw rows for backfill: every field pivoted onto its own timestamp, no
-    /// <c>aggregateWindow</c>. Used to rebuild processed lap telemetry from the archive.
+    /// <c>aggregateWindow</c>. Used to rebuild processed lap telemetry from the archive, so it throws
+    /// when the archive doesn't answer.
     /// </summary>
     Task<List<RawTick>> GetLapTicksRawAsync(Guid sessionId, DateTime from, DateTime to);
 
     /// <summary>
     /// Per-lap time bounds for a protocol-v2 session, derived from transitions of the <c>lap</c> field
-    /// under <c>msgType == "tick"</c> (min/max <c>_time</c> per lap value). Ordered by lap number.
+    /// under <c>msgType == "tick"</c> (min/max <c>_time</c> per lap value). Ordered by lap number; laps the
+    /// recording doesn't have are missing. Throws when the archive doesn't answer.
     /// </summary>
-    Task<List<(DateTime start, DateTime end)>> GetV2LapBoundsAsync(Guid sessionId);
+    Task<List<V2LapBounds>> GetV2LapBoundsAsync(Guid sessionId);
 }
+
+/// <summary>First and last moment the recording carried one value of the <c>lap</c> field.</summary>
+public sealed record V2LapBounds(int Lap, DateTime Start, DateTime End);
 
 /// <summary>One un-aggregated archive row: every field the tick carried, at its own timestamp.</summary>
 public class RawTick

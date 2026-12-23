@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure;
+using Infrastructure.Services.Laps;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
@@ -153,13 +154,17 @@ public class LapUploadService
             .ToListAsync();
         var pending = await _db.LapUploads.AsNoTracking()
             .Where(u => u.SessionId == sessionId && u.UserId == userId)
-            .Select(u => u.LapNumber)
+            .Select(u => new { u.LapNumber, u.Status })
             .ToListAsync();
 
         var result = laps.Select(l => new LapStatusDto(
             l.LapNumber, l.ProcessingStatus.ToString().ToLowerInvariant(), l.LapTimeMs, l.IsValid, l.ProcessingError)).ToList();
-        result.AddRange(pending.Except(laps.Select(l => l.LapNumber)).Distinct()
-            .Select(n => new LapStatusDto(n, "queued", null, null, null)));
+        // An upload without a lap is still waiting, unless an admin deleted what it became.
+        result.AddRange(pending.Where(u => laps.All(l => l.LapNumber != u.LapNumber))
+            .GroupBy(u => u.LapNumber)
+            .Select(g => new LapStatusDto(g.Key,
+                g.All(u => u.Status == AdminLapService.DeletedUploadStatus) ? AdminLapService.DeletedUploadStatus : "queued",
+                null, null, null)));
         return result.OrderBy(r => r.LapNumber).ToList();
     }
 }

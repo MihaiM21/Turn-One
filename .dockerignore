@@ -1,0 +1,4 @@
+# Backups made by a locally run API hold every account; they must not reach a build context.
+# Kept to that one folder: the client has source folders called "backups".
+turn-one-backend/API/backups/
+**/*.zip.partial

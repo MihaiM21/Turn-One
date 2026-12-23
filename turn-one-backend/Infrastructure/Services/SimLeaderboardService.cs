@@ -87,6 +87,18 @@ public class SimLeaderboardService
         return true;
     }
 
+    /// <summary>Takes the admin's exclusion off a lap and checks it again, so it ranks only if it still passes.</summary>
+    public async Task IncludeAsync(Guid lapId)
+    {
+        var row = await _db.LapValidations.FirstOrDefaultAsync(v => v.LapId == lapId);
+        if (row != null)
+        {
+            row.Reasons = string.Join(",", row.Reasons.Split(',', StringSplitOptions.RemoveEmptyEntries).Where(r => r != "excluded_by_admin"));
+            await _db.SaveChangesAsync();
+        }
+        await OnLapProcessedAsync(lapId);
+    }
+
     /// <summary>Validates processed laps that have no validation row yet (rollout of this feature).</summary>
     public async Task<int> BackfillAsync(int max = 5000)
     {

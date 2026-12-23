@@ -256,6 +256,32 @@ public class InfluxTickRepository : ITelemetryTickRepository, IDisposable
 
     public async Task<(DateTime? start, DateTime? end)> GetLapBoundsAsync(PlanType planType, Guid sessionId, int lapNumber)
     {
+        try
+        {
+            return await GetLapBoundsForRebuildAsync(planType, sessionId, lapNumber);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to query InfluxDB for lap bounds");
+            return (null, null);
+        }
+    }
+
+    public async Task<bool> PingAsync(TimeSpan timeout)
+    {
+        try
+        {
+            return await _client.PingAsync().WaitAsync(timeout);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "InfluxDB ping failed");
+            return false;
+        }
+    }
+
+    public async Task<(DateTime? start, DateTime? end)> GetLapBoundsForRebuildAsync(PlanType planType, Guid sessionId, int lapNumber)
+    {
         string Query(string bucket) => $@"
             from(bucket: ""{bucket}"")
             |> range(start: 0, stop: 2100-01-01T00:00:00Z)
@@ -264,29 +290,21 @@ public class InfluxTickRepository : ITelemetryTickRepository, IDisposable
             |> keep(columns: [""_time"", ""_value""])
         ";
 
-        try
+        var records = await QueryWithLegacyFallbackAsync(Query);
+        DateTime? start = null;
+        DateTime? end = null;
+
+        foreach (var record in records.OrderBy(r => r.GetTimeInDateTime()))
         {
-            var records = await QueryWithLegacyFallbackAsync(Query);
-            DateTime? start = null;
-            DateTime? end = null;
+            var time = record.GetTimeInDateTime();
+            if (time == null) continue;
+            var value = Convert.ToInt32(record.GetValue());
 
-            foreach (var record in records.OrderBy(r => r.GetTimeInDateTime()))
-            {
-                var time = record.GetTimeInDateTime();
-                if (time == null) continue;
-                var value = Convert.ToInt32(record.GetValue());
-
-                if (start == null && value == lapNumber - 1) start = time;
-                if (value == lapNumber) { end = time; break; }
-            }
-
-            return (start, end);
+            if (start == null && value == lapNumber - 1) start = time;
+            if (value == lapNumber) { end = time; break; }
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to query InfluxDB for lap bounds");
-            return (null, null);
-        }
+
+        return (start, end);
     }
 
     public async Task<List<RawTick>> GetLapTicksRawAsync(Guid sessionId, DateTime from, DateTime to)
@@ -302,35 +320,28 @@ public class InfluxTickRepository : ITelemetryTickRepository, IDisposable
         ";
 
         var result = new List<RawTick>();
-        try
+        var records = await QueryWithLegacyFallbackAsync(Query);
+        foreach (var record in records)
         {
-            var records = await QueryWithLegacyFallbackAsync(Query);
-            foreach (var record in records)
-            {
-                var time = record.GetTimeInDateTime();
-                if (time == null) continue;
+            var time = record.GetTimeInDateTime();
+            if (time == null) continue;
 
-                var msgType = record.Values.TryGetValue("msgType", out var mt) ? mt?.ToString() ?? "" : "";
-                var tick = new RawTick { Time = time.Value.ToUniversalTime(), MsgType = msgType };
-                foreach (var (key, value) in record.Values)
-                {
-                    if (key is "_time" or "_start" or "_stop" or "_measurement" or "result" or "table" or "sessionId" or "msgType") continue;
-                    if (value == null) continue;
-                    try { tick.Fields[key] = Convert.ToDouble(value); }
-                    catch { /* non-numeric field (e.g. a string tag) — skip */ }
-                }
-                result.Add(tick);
+            var msgType = record.Values.TryGetValue("msgType", out var mt) ? mt?.ToString() ?? "" : "";
+            var tick = new RawTick { Time = time.Value.ToUniversalTime(), MsgType = msgType };
+            foreach (var (key, value) in record.Values)
+            {
+                if (key is "_time" or "_start" or "_stop" or "_measurement" or "result" or "table" or "sessionId" or "msgType") continue;
+                if (value == null) continue;
+                try { tick.Fields[key] = Convert.ToDouble(value); }
+                catch { /* non-numeric field (e.g. a string tag) — skip */ }
             }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to query InfluxDB for raw lap ticks");
+            result.Add(tick);
         }
 
         return result.OrderBy(t => t.Time).ToList();
     }
 
-    public async Task<List<(DateTime start, DateTime end)>> GetV2LapBoundsAsync(Guid sessionId)
+    public async Task<List<V2LapBounds>> GetV2LapBoundsAsync(Guid sessionId)
     {
         string Query(string bucket) => $@"
             from(bucket: ""{bucket}"")
@@ -339,32 +350,24 @@ public class InfluxTickRepository : ITelemetryTickRepository, IDisposable
             |> keep(columns: [""_time"", ""_value""])
         ";
 
-        try
+        var records = await QueryWithLegacyFallbackAsync(Query);
+        var byLap = new SortedDictionary<int, (DateTime min, DateTime max)>();
+        foreach (var record in records)
         {
-            var records = await QueryWithLegacyFallbackAsync(Query);
-            var byLap = new SortedDictionary<int, (DateTime min, DateTime max)>();
-            foreach (var record in records)
-            {
-                var time = record.GetTimeInDateTime();
-                if (time == null) continue;
-                int lap;
-                try { lap = Convert.ToInt32(record.GetValue()); }
-                catch { continue; }
+            var time = record.GetTimeInDateTime();
+            if (time == null) continue;
+            int lap;
+            try { lap = Convert.ToInt32(record.GetValue()); }
+            catch { continue; }
 
-                var t = time.Value.ToUniversalTime();
-                if (byLap.TryGetValue(lap, out var range))
-                    byLap[lap] = (range.min < t ? range.min : t, range.max > t ? range.max : t);
-                else
-                    byLap[lap] = (t, t);
-            }
+            var t = time.Value.ToUniversalTime();
+            if (byLap.TryGetValue(lap, out var range))
+                byLap[lap] = (range.min < t ? range.min : t, range.max > t ? range.max : t);
+            else
+                byLap[lap] = (t, t);
+        }
 
-            return byLap.Select(kv => (kv.Value.min, kv.Value.max)).ToList();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to query InfluxDB for v2 lap bounds");
-            return new List<(DateTime, DateTime)>();
-        }
+        return byLap.Select(kv => new V2LapBounds(kv.Key, kv.Value.min, kv.Value.max)).ToList();
     }
 
     /// <summary>

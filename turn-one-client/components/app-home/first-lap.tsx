@@ -17,7 +17,7 @@ export function FirstLap() {
   return (
     <>
       <InBar>{isWide ? <PageHead /> : <span className="flex-1" />}</InBar>
-      <div data-desk className="flex min-h-[calc(100dvh-104px)] flex-col bg-panel text-[15px] font-medium text-ink stage:min-h-[calc(100dvh-50px)]">
+      <div data-desk className="flex min-h-[calc(100dvh-var(--bar)-54px)] flex-col bg-panel text-[15px] font-medium text-ink stage:min-h-[calc(100dvh-var(--bar))]">
         <BetaNotice />
         <div className="flex-1 bg-background px-3 pb-10 pt-5 stage:px-8 stage:pt-9">
           <h1 className="text-2xl font-semibold tracking-[-0.01em] stage:text-[28px]">Four steps to your first lap</h1>

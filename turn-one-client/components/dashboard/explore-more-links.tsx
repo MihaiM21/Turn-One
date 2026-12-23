@@ -20,10 +20,10 @@ interface PageLink {
 }
 
 const allPages: PageLink[] = [
-  { href: "/dashboard", label: "Dashboard", description: "F1 telemetry overview and session data", icon: LayoutDashboard },
-  { href: "/live", label: "Live Timing", description: "Real-time Formula 1 race timing", icon: Signal },
+  { href: "/dashboard", label: "Home", description: "Your last session and where the time went", icon: LayoutDashboard },
+  { href: "/live", label: "Live Timing", description: "F1 timing, paused since October 2026", icon: Signal },
   { href: "/generator", label: "Plot Generator", description: "Create custom F1 telemetry visualizations", icon: BarChart3 },
-  { href: "/games", label: "Game Hub", description: "Predictions, trivia and competitions", icon: Gamepad2 },
+  { href: "/games", label: "Game Hub", description: "Predictions, trivia and the leaderboard", icon: Gamepad2 },
   { href: "/rewards", label: "Rewards", description: "Earn XP and Turn One Coins", icon: Coins },
   { href: "/predictions", label: "Predictions", description: "Make Formula 1 race predictions", icon: Trophy },
   { href: "/account", label: "Account", description: "Manage your profile and preferences", icon: User },

@@ -111,8 +111,10 @@ export const ADMIN_SECTION: AppSection = {
   title: "Admin",
   pages: [
     { title: "Panel", href: "/admin" },
+    { title: "Laps", href: "/admin/laps", words: "telemetry repair errors leaderboard" },
     { title: "Beta applications", href: "/admin/beta" },
     { title: "Catalog", href: "/admin/catalog", words: "tracks cars" },
+    { title: "Backups", href: "/admin/backups", words: "export download database" },
     { title: "Usage", href: "/admin/usage", isQuiet: true },
     { title: "Media", href: "/admin/media", isQuiet: true },
     { title: "Notifications to drivers", href: "/admin/notifications", isQuiet: true },

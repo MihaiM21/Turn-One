@@ -4,6 +4,7 @@ using Application.Interfaces;
 using Application.Telemetry;
 using Infrastructure;
 using Infrastructure.Services;
+using Infrastructure.Services.Laps;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -362,12 +363,23 @@ builder.Services.AddScoped<ILapTelemetryQueryService, LapTelemetryQueryService>(
 // Lap reprocess / backfill pipeline
 builder.Services.AddSingleton<LapReprocessJobStore>();
 builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateUnbounded<ReprocessJob>());
+builder.Services.AddScoped<LapRebuilder>();
+builder.Services.AddScoped<SessionAggregates>();
+builder.Services.AddScoped<AdminLapService>();
+builder.Services.AddScoped<LapRepairRunner>();
+builder.Services.AddSingleton<LapRepairJobStore>();
+builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateUnbounded<LapRepairWork>());
+builder.Services.AddHostedService<API.Services.LapRepairWorker>();
+builder.Services.AddHostedService<API.Services.LeaderboardRecheckWorker>();
 builder.Services.AddScoped<ILapReprocessService, LapReprocessService>();
 builder.Services.AddHostedService<API.Services.LapReprocessWorker>();
 
 // Telemetry token-usage / request log
 builder.Services.AddScoped<ITelemetryUsageService, TelemetryUsageService>();
 builder.Services.AddHostedService<TelemetryLogRetentionBackgroundService>();
+
+// Backups of every database, made from the admin panel (docs/BACKUPS.md).
+builder.Services.AddBackups(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 

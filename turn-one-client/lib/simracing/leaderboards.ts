@@ -129,6 +129,7 @@ const REASONS: Record<string, string> = {
     distance_short: "lap shorter than the track",
     distance_long: "lap longer than the track",
     speed_implausible: "implausible top speed",
+    time_implausible: "too quick to be a real lap",
     unknown_track: "unknown track",
     unknown_car: "unknown car",
     excluded_by_admin: "removed by a moderator",

@@ -611,6 +611,8 @@ export default function AdminDashboard() {
     icon: LucideIcon;
     iconColor: string;
   }> = [
+    { href: '/admin/laps', label: 'Laps', icon: Activity, iconColor: 'text-primary' },
+    { href: '/admin/backups', label: 'Backups', icon: Download, iconColor: 'text-primary' },
     { href: '/admin/media', label: 'Media', icon: ImageIcon, iconColor: 'text-cyan-400' },
     { href: '/admin/predictions', label: 'Predictions', icon: Trophy, iconColor: 'text-yellow-400' },
     { href: '/admin/trivia', label: 'Trivia', icon: Brain, iconColor: 'text-purple-400' },

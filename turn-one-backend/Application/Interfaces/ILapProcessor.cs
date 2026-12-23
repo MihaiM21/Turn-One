@@ -49,6 +49,6 @@ public interface ILapProcessor
     /// <summary>Resamples, summarises, detects corners and persists one lap. Never throws for data problems — those become a Failed/Skipped row.</summary>
     Task<LapProcessResult> ProcessAsync(LapJob job, CancellationToken ct = default);
 
-    /// <summary>Applies late <c>lap_complete</c> timing to an already-persisted lap.</summary>
-    Task ApplyLapCompleteAsync(Guid sessionId, LapCompleteInfo complete, CancellationToken ct = default);
+    /// <summary>Applies late <c>lap_complete</c> timing to an already-persisted lap. Returns its id, or null when there is none.</summary>
+    Task<Guid?> ApplyLapCompleteAsync(Guid sessionId, LapCompleteInfo complete, CancellationToken ct = default);
 }

@@ -7,6 +7,9 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { findPage, hrefFor, tabsOf } from "@/lib/navigation/app-nav";
 import { cn } from "@/lib/utils";
 
+import { barCell, barMark, barRule, barTitle } from "./bar";
+import { FourWeeks } from "./four-weeks";
+
 /** The name of the section you are in, with its pages as tabs. On a phone the menu below already says the name. */
 export function PageHead({ isTitle = false }: { /** The page has no other heading. */ isTitle?: boolean }) {
   const { user } = useAuth();
@@ -16,22 +19,33 @@ export function PageHead({ isTitle = false }: { /** The page has no other headin
   const tabs = tabsOf(section, page);
   const Name = isTitle ? "h1" : "p";
   return (
-    <div className={cn("flex min-w-0 flex-1 items-center gap-1", isTitle && (tabs.length ? "max-stage:px-2 max-stage:pb-2.5" : "max-stage:sr-only"))}>
-      <Name className={cn("flex-none px-1.5 text-[17px] font-semibold text-ink", tabs.length > 0 && "max-stage:sr-only")}>{section.title}</Name>
+    <div className={cn("flex min-w-0 flex-1 items-center gap-1", isTitle && (tabs.length ? "max-stage:px-2" : "max-stage:sr-only"))}>
       {tabs.length ? (
-        <nav aria-label={section.title} className="flex min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none]">
-          {tabs.map((tab) => (
-            <Link
-              key={tab.href}
-              href={hrefFor(tab, user?.username) ?? "#"}
-              aria-current={tab === page ? "page" : undefined}
-              className="flex h-[34px] flex-none items-center rounded-[3px] px-2.5 font-medium text-ink-mid transition-colors hover:bg-panel-raised hover:text-ink aria-[current=page]:bg-panel-active aria-[current=page]:font-semibold aria-[current=page]:text-ink lg:h-[30px]"
-            >
-              {tab.title}
-            </Link>
-          ))}
-        </nav>
-      ) : null}
+        <>
+          <Name className={cn("flex-none px-1.5 max-stage:sr-only", barTitle)}>{section.title}</Name>
+          <span aria-hidden="true" className={cn(barRule, "mx-1 max-stage:hidden")} />
+          {/* As high as the bar: what scrolls sideways cuts off anything that hangs out of it. */}
+          <nav aria-label={section.title} className="flex h-[var(--bar)] min-w-0 gap-0.5 overflow-x-auto [scrollbar-width:none] stage:-mb-2">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.href}
+                href={hrefFor(tab, user?.username) ?? "#"}
+                aria-current={tab === page ? "page" : undefined}
+                className={cn("group/tab flex flex-none items-center outline-none stage:pb-2", tab === page && barMark)}
+              >
+                <span className="flex h-[34px] items-center rounded-[3px] px-2.5 font-medium text-ink-mid max-stage:px-2 outline-ring transition-colors group-hover/tab:text-ink group-focus-visible/tab:-outline-offset-2 group-focus-visible/tab:outline-2 group-focus-visible/tab:outline-solid group-aria-[current=page]/tab:font-semibold group-aria-[current=page]/tab:text-ink lg:h-[30px]">
+                  {tab.title}
+                </span>
+              </Link>
+            ))}
+          </nav>
+        </>
+      ) : (
+        <>
+          <Name className={cn("flex-none px-1.5", barCell, barMark, barTitle)}>{section.title}</Name>
+          {section.id === "home" ? <FourWeeks /> : null}
+        </>
+      )}
     </div>
   );
 }
