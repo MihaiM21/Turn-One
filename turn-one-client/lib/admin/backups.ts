@@ -206,7 +206,7 @@ export function restoreLines(parts: ReadonlySet<SourceId>): string[] {
   return [
     "What is here now is replaced by what is in this backup.",
     "Turn One is closed for everybody while it runs.",
-    ...(parts.has("postgres") ? ["Everybody signs in again."] : []),
+    ...(parts.has("postgres") ? ["Everybody signs in again, on Turn One Link too."] : []),
   ];
 }
 

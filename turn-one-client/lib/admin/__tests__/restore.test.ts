@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { changedLine, originLine, dataDate, partLine, partsOf, restoreLines, stepsOf, type Backup, type RestoreJob } from "@/lib/admin/backups";
+import { holdUnauthorized, notifyUnauthorized, setUnauthorizedHandler } from "@/lib/auth-utils";
 import { progressText, sendPieces, stoppedLine, type SendPiece } from "@/lib/admin/upload";
 import { isClosedNow, noticeAnswer, onClosedChange } from "@/lib/maintenance";
 import { SimApiError } from "@/lib/simracing/api";
@@ -109,8 +110,8 @@ describe("restoring", () => {
     expect(partLine({ ...backup, dataFrom: null }, "postgres", true)).toBe("What is here now is gone.");
     expect(dataDate(backup)).toBe("of 22 Dec, 14:15");
     expect(dataDate({ ...backup, dataFrom: null })).toBe("from an unknown date");
-    expect(restoreLines(new Set(["postgres"]))).toContain("Everybody signs in again.");
-    expect(restoreLines(new Set(["uploads"]))).not.toContain("Everybody signs in again.");
+    expect(restoreLines(new Set(["postgres"]))).toContain("Everybody signs in again, on Turn One Link too.");
+    expect(restoreLines(new Set(["uploads"]))).not.toContain("Everybody signs in again, on Turn One Link too.");
   });
 
   it("shows only the steps that apply", () => {
@@ -146,5 +147,23 @@ describe("a closed Turn One", () => {
     expect(isClosedNow()).toBe(false);
     expect(heard).toHaveBeenCalledTimes(2);
     stop();
+  });
+});
+
+describe("a 401 while a restore is watched", () => {
+  it("does nothing until it is let go, and then what it always did", () => {
+    const signedOut = vi.fn();
+    setUnauthorizedHandler(signedOut);
+    const letGo = holdUnauthorized();
+    const letGoToo = holdUnauthorized();
+    notifyUnauthorized();
+    letGo();
+    letGo();
+    notifyUnauthorized();
+    expect(signedOut).not.toHaveBeenCalled();
+    letGoToo();
+    notifyUnauthorized();
+    expect(signedOut).toHaveBeenCalledOnce();
+    setUnauthorizedHandler(null);
   });
 });

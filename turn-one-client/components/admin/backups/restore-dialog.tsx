@@ -182,7 +182,7 @@ function Progress({ watched, backups, onAskAgain, onClose }: { watched: Watched;
                 ) : null}
               </>
             ) : (
-              <p>{job.mustSignIn ? "The accounts were replaced, so everybody signs in again. You too, with the same email and password." : "Turn One is open again."}</p>
+              <p>{job.mustSignIn ? "The accounts were replaced, so everybody signs in again, on Turn One Link too. You keep your email and password." : "Turn One is open again."}</p>
             )}
           </div>
         </Dialog.Description>

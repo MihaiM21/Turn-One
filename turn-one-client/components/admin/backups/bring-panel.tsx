@@ -38,7 +38,7 @@ export function BringPanel({ onCopied }: { onCopied: () => void }) {
         className={cn("px-3 pb-3", isOver && "outline-2 -outline-offset-4 outline-dashed outline-ink")}
       >
         <h4 className="font-semibold text-ink">Upload a backup</h4>
-        <p className="mt-0.5 max-w-[56ch] leading-snug text-ink-mid">A backup file made by Turn One, here or on another server.</p>
+        <p className="mt-0.5 max-w-[56ch] leading-snug text-ink-mid">A backup file made by Turn One, here or on another server. Only use a file you trust.</p>
         <input
           ref={picker}
           type="file"

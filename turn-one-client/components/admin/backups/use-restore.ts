@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { useLatest } from "@/hooks/use-latest";
 import { getLatestRestore, getRestore, type RestoreJob } from "@/lib/admin/backups";
+import { holdUnauthorized } from "@/lib/auth-utils";
 import { SimApiError } from "@/lib/simracing/api";
 
 const EVERY_MS = 2000;
@@ -29,6 +30,9 @@ export function useRestore(onOver: (job: RestoreJob) => void) {
       () => {},
     );
   }, []);
+
+  const isWatching = watched !== null;
+  useEffect(() => (isWatching ? holdUnauthorized() : undefined), [isWatching]);
 
   const id = watched && watched.job.state === "running" && !watched.lost ? watched.job.id : null;
   useEffect(() => {
