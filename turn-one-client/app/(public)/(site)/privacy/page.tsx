@@ -17,9 +17,9 @@ export const metadata: Metadata = generateSEO({
     ],
 })
 
-const EFFECTIVE_DATE = "June 7, 2026"
-const LAST_UPDATED = "June 7, 2026"
-const VERSION = "v2.0"
+const EFFECTIVE_DATE = "January 1, 2027"
+const LAST_UPDATED = "December 23, 2026"
+const VERSION = "v2.1"
 
 const sections: LegalSection[] = [
     {
@@ -30,9 +30,10 @@ const sections: LegalSection[] = [
                 <p>
                     Turn One (&ldquo;Turn One&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) respects
                     your privacy and is committed to protecting your personal information. This Privacy Policy
-                    describes how we collect, use, disclose, and safeguard information when you use our F1 telemetry
-                    analysis, live timing, prediction, and entertainment platform, including our website, mobile
-                    applications, APIs, and related services (collectively, the &ldquo;Service&rdquo;).
+                    describes how we collect, use, disclose, and safeguard information when you use our sim racing
+                    telemetry, F1 data, prediction, and entertainment platform, including our website, the Turn One
+                    Link desktop app, mobile applications, APIs, and related services (collectively, the
+                    &ldquo;Service&rdquo;).
                 </p>
                 <p>
                     For the purposes of EU and UK data protection law, the data controller is Turn One, established in
@@ -68,14 +69,36 @@ const sections: LegalSection[] = [
                     <li>Diagnostic data: crash logs, error reports, and performance metrics.</li>
                 </ul>
 
-                <h3>2.3 Information from Third Parties</h3>
+                <h3>2.3 Laps Recorded by Turn One Link</h3>
+                <p>
+                    Turn One Link runs on your PC. While you drive one of the sims it supports, and are signed in, it
+                    records your laps and sends them to your account:
+                </p>
+                <ul>
+                    <li>The sim, track, car, and session type, and when you drove;</li>
+                    <li>The driver name set in the sim;</li>
+                    <li>Lap and sector times, and whether the sim counted the lap;</li>
+                    <li>
+                        What the car did, many times a second: speed, pedals, steering, gear, position on the track,
+                        forces, fuel, tyres, and brakes;
+                    </li>
+                    <li>The name of your PC and the version of Turn One Link, so you can see which computers are signed in.</li>
+                </ul>
+                <p>
+                    It does not record your screen, microphone, or keyboard, and it does not read other applications.
+                    Laps also stay in a folder on your PC until they have been sent. The phone screen works over your
+                    own network and does not go through us. Turn One Link can send anonymous crash reports without
+                    telemetry or account details; you can switch that off in its settings.
+                </p>
+
+                <h3>2.4 Information from Third Parties</h3>
                 <ul>
                     <li>OAuth / social-login providers, where you choose to sign in via them;</li>
                     <li>Payment processors (transaction status, last-four card digits, billing country);</li>
                     <li>Analytics and anti-abuse providers acting as our processors.</li>
                 </ul>
 
-                <h3>2.4 Cookies & Similar Technologies</h3>
+                <h3>2.5 Cookies & Similar Technologies</h3>
                 <p>
                     We use cookies, local storage, and similar technologies for authentication, security,
                     functionality, and analytics. See &sect;10 below.
@@ -121,6 +144,7 @@ const sections: LegalSection[] = [
                     <li>Operating, maintaining, securing, and improving the Service;</li>
                     <li>Authenticating users and managing accounts, subscriptions, and entitlements;</li>
                     <li>Processing payments and preventing fraudulent transactions;</li>
+                    <li>Working out your laps: corners, gaps, charts, tips, and comparisons with other laps;</li>
                     <li>Calculating predictions outcomes, leaderboards, XP, and other gamification rewards;</li>
                     <li>Sending transactional messages (account, security, billing, service updates);</li>
                     <li>Responding to support requests and feedback;</li>
@@ -154,6 +178,21 @@ const sections: LegalSection[] = [
                         protect the rights, property, or safety of Turn One, our users, or the public;
                     </li>
                     <li>In aggregated or de-identified form that cannot reasonably be used to identify you.</li>
+                </ul>
+                <h3>What Other Drivers See</h3>
+                <ul>
+                    <li>
+                        <strong>Your sessions are private</strong> unless you make one public. A public session can be
+                        opened by other drivers;
+                    </li>
+                    <li>
+                        <strong>Leaderboards</strong> show your username, car, and lap time for your best valid laps.
+                        In Settings you can appear as an anonymous driver instead, or not at all;
+                    </li>
+                    <li>
+                        <strong>Overlay links</strong> show your live driving to whoever has the link, until you revoke
+                        it.
+                    </li>
                 </ul>
                 <p data-note>
                     We do <strong>not</strong> sell your personal information, and we
@@ -190,6 +229,10 @@ const sections: LegalSection[] = [
                         Account data: kept while your account is active. After closure, deleted or anonymised within
                         90 days, unless longer retention is required by law (e.g. tax records, typically up to 10 years
                         under Romanian law);
+                    </li>
+                    <li>
+                        Recorded laps: kept until you delete the session or close your account. Deleting a session
+                        also deletes its raw telemetry;
                     </li>
                     <li>Logs and security data: typically retained for up to 12 months;</li>
                     <li>Backup copies: rotated out of cold storage on standard cycles, not exceeding 12 months;</li>
@@ -341,8 +384,8 @@ export default function PrivacyPage() {
             title="Privacy Policy"
             intro={
                 <>
-                How Turn One collects, uses, and protects your information when you use our F1
-                telemetry, prediction, and live timing platform. Transparency is the default.
+                How Turn One collects, uses, and protects your information when you use our sim
+                racing telemetry, F1 data, and prediction platform. Transparency is the default.
                 </>
             }
             effective={EFFECTIVE_DATE}

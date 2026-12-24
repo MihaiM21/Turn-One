@@ -22,6 +22,7 @@ file sealed class NotUsedTickRepository : ITelemetryTickRepository
     public Task<List<V2LapBounds>> GetV2LapBoundsAsync(Guid sessionId) => throw new NotImplementedException();
     public Task<(DateTime? start, DateTime? end)> GetLapBoundsForRebuildAsync(PlanType planType, Guid sessionId, int lapNumber) => throw new NotImplementedException();
     public Task<bool> PingAsync(TimeSpan timeout) => throw new NotImplementedException();
+    public Task DeleteSessionAsync(Guid sessionId) => throw new NotImplementedException();
 }
 
 public class HeuristicCoachingCornerTests

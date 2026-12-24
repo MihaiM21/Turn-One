@@ -336,16 +336,6 @@ public class TelemetrySessionService : ITelemetrySessionService
         }
     }
 
-    public async Task DeleteSessionAsync(Guid sessionId, Guid userId)
-    {
-        var session = await _context.TelemetrySessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId);
-        if (session != null)
-        {
-            _context.TelemetrySessions.Remove(session);
-            await _context.SaveChangesAsync();
-        }
-    }
-
     public async Task RecordLapAsync(TelemetryLap lap)
     {
         _context.TelemetryLaps.Add(lap);

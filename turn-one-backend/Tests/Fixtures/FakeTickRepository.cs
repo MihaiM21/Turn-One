@@ -64,6 +64,15 @@ public sealed class FakeTickRepository : ITelemetryTickRepository
         return Task.FromResult(!Down);
     }
 
+    public Task DeleteSessionAsync(Guid sessionId)
+    {
+        Ask();
+        _sessions.Remove(sessionId);
+        return Task.CompletedTask;
+    }
+
+    public bool Has(Guid sessionId) => _sessions.ContainsKey(sessionId);
+
     public Task BatchWriteTicksAsync(IEnumerable<TickRecord> ticks) => Task.CompletedTask;
     public Task<List<ChartPoint>> GetSessionPhysicsChartAsync(PlanType planType, Guid sessionId) => Task.FromResult(new List<ChartPoint>());
     public Task<MultiChannelChart> GetSessionChannelsAsync(PlanType planType, Guid sessionId, IReadOnlyCollection<string> channels, DateTime? from = null, DateTime? to = null) =>
