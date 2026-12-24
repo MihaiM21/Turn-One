@@ -12,12 +12,16 @@ export const FEATURED_BOARDS: { source: string; track: string }[] = [
   { source: "f1_25", track: "spa" },
 ];
 
+/** `next build` renders the home page too and gives up on it after a minute, so a server that hangs may not hold it. */
+const TIMEOUT_MS = 5_000;
+
 /** Null while every featured board is empty or the backend can't be reached: we never invent rows. */
 export async function getFeaturedBoard(size = 5): Promise<{ board: Board; source: string } | null> {
   for (const { source, track } of FEATURED_BOARDS) {
     try {
       const res = await fetch(`${simApiBase()}/api/simracing/leaderboards?source=${source}&track=${track}&period=all&size=${size}`, {
         next: { revalidate: 300 },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!res.ok) continue;
       const board = (await res.json()) as Board;
