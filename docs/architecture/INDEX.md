@@ -16,7 +16,7 @@ For build/run commands, environment variables, and repo-level conventions, see t
 | [`realtime-signalr.md`](./realtime-signalr.md) | `F1LiveDataHub` and `SimTelemetryHub` — events, groups, client hooks, and the Cloudflare-Worker-to-UI trace for live F1 timing |
 | [`gamification-system.md`](./gamification-system.md) | Predictions, trivia, leaderboards, coins vs. tokens, level/XP, daily gifts, subscription plans |
 | [`sim-racing-telemetry.md`](./sim-racing-telemetry.md) | Sim session/lap lifecycle, visibility & plan gating, lap analytics, InfluxDB tick storage, comparison, coaching, spectating, overlay tokens |
-| [`news-external-data.md`](./news-external-data.md) | The `/news` page, the external F1 stats API, the `app/api/[...endpoint]` proxy, free vs. gated content |
+| [`news-external-data.md`](./news-external-data.md) | The external F1 stats API, the `app/api/[...endpoint]` proxy and who uses it |
 | [`glossary.md`](./glossary.md) | Quick disambiguation for easily-confused terms (coins/tokens, the two "F1 session" meanings, the two SignalR hubs, etc.) |
 
 ## Quick lookup by keyword
@@ -32,7 +32,8 @@ If you're searching for something specific, here's roughly which file has it:
 - **News page / standings / lap-time distribution / tyre stints** → `news-external-data.md`
 - **Cloudflare Worker / F1 proxy** → `realtime-signalr.md` (usage) — worker source itself lives at `docs/cloudflare-worker-f1-proxy.js`
 - **Confused about two similar-sounding terms** → `glossary.md`
-- **Deployment, CI/CD, versioning, SEO, monitoring** → not here — see the existing files directly under `docs/` (e.g. `docs/COOLIFY_DEPLOYMENT.md`, `docs/VERSIONING.md`, `docs/GITHUB_ACTIONS_INTEGRATION.md`). Note: as of this writing, the Docker build/deploy jobs in `pipeline.yml` are commented out (CI only lints/builds/tests), and some of those docs reference a `.env.example` that doesn't exist (the real template is `.env.production.example`) — worth double-checking against the actual files before trusting specifics.
+- **Deployment** → `docker-compose.yml` (every setting a server needs, with its default) and "With Docker" in the root `ReadMe.md`. `pipeline.yml` tests every push and pull request, then builds the images on pushes to `dev` and `master`, starts the stack from them (`docker/smoke-test.sh`) and keeps them private on ghcr.io.
+- **Versioning, commits, SEO, monitoring** → the older files under `docs/old/`; check them against the code before relying on them.
 
 ## Known gaps
 

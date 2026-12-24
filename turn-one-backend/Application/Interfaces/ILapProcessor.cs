@@ -8,7 +8,6 @@ public sealed class LapTrackContext
 {
     public required Guid SessionId { get; init; }
     public required Guid UserId { get; init; }
-    public required PlanType Plan { get; init; }
     public required SimSource Source { get; init; }
     /// <summary>Sim-native track id from <c>session_start</c>; null for legacy sessions without one.</summary>
     public string? TrackId { get; init; }
@@ -34,6 +33,10 @@ public sealed class LapJob
     public int? LapTimeOverrideMs { get; init; }
     /// <summary>True when the ticks came from decimated protocol-v1 data.</summary>
     public bool IsLegacy { get; init; }
+    /// <summary>The recording stopped before the line (the sim was closed, the connection dropped). Unless the sim timed the lap after all, it never counts.</summary>
+    public bool IsUnfinished { get; init; }
+    /// <summary><see cref="LapLine.OffsetM"/> of these ticks: how far their distances were moved.</summary>
+    public float LineOffsetM { get; init; }
     /// <summary>Set by ingestion when the buffer overflowed or the lap was discarded; the processor records a Skipped row instead of processing.</summary>
     public string? SkipReason { get; init; }
     /// <summary>Completed when the processor is done, for callers that need to await (tests, backfill).</summary>
@@ -50,6 +53,6 @@ public interface ILapProcessor
     /// <summary>Resamples, summarises, detects corners and persists one lap. Never throws for data problems — those become a Failed/Skipped row.</summary>
     Task<LapProcessResult> ProcessAsync(LapJob job, CancellationToken ct = default);
 
-    /// <summary>Applies late <c>lap_complete</c> timing to an already-persisted lap.</summary>
-    Task ApplyLapCompleteAsync(Guid sessionId, LapCompleteInfo complete, CancellationToken ct = default);
+    /// <summary>Applies late <c>lap_complete</c> timing to an already-persisted lap. Returns its id, or null when there is none.</summary>
+    Task<Guid?> ApplyLapCompleteAsync(Guid sessionId, LapCompleteInfo complete, CancellationToken ct = default);
 }

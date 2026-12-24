@@ -7,6 +7,7 @@
  */
 
 import { notifyUnauthorized } from "@/lib/auth-utils";
+import { noticeAnswer } from "@/lib/maintenance";
 import type {
     CornerCompareDto,
     LapCornerDto,
@@ -68,6 +69,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         let message = `${res.status} ${res.statusText}`;
         try {
             const body = await res.json();
+            noticeAnswer(res.status, body);
             if (body?.message) message = body.message;
             else if (typeof body === "string") message = body;
         } catch {
@@ -76,6 +78,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
         throw new SimApiError(res.status, message);
     }
 
+    noticeAnswer(res.status);
     if (res.status === 204) return undefined as T;
 
     try {
@@ -107,6 +110,8 @@ export interface SimStats {
 }
 
 export interface SimSession {
+    /** The driver who recorded it. */
+    userId?: string;
     id: string;
     carModel: string;
     track: string;
@@ -172,7 +177,7 @@ export interface SimSessionSummary {
 }
 
 export interface SimLeaderboardRow {
-    userId: string;
+    id: string;
     username: string;
     totalDistanceKm: number;
     totalLaps: number;
@@ -196,6 +201,10 @@ export interface LinkReleaseInfo {
     sizeBytes: number | null;
     minWindowsBuild: string;
     changelog: { version: string; date: string | null; changes: string[] }[];
+    /** HCR-014: "stable" or "beta" — the channel this release belongs to. */
+    channel?: "stable" | "beta";
+    minSupportedVersion?: string | null;
+    velopackFeedUrl?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -242,7 +251,8 @@ export const setVisibility = (id: string, visibility: number) =>
 export const deleteSession = (id: string) =>
     request<void>(`/api/telemetry/sessions/${id}`, { method: "DELETE" });
 
-export const getLinkRelease = () => request<LinkReleaseInfo>("/api/simracing/link/release");
+export const getLinkRelease = (channel: "stable" | "beta" = "stable") =>
+    request<LinkReleaseInfo>(`/api/simracing/link/release${channel === "beta" ? "?channel=beta" : ""}`);
 
 // ---------------------------------------------------------------------------
 // Lap-telemetry API v2
@@ -325,6 +335,96 @@ export const reprocessLap = (sessionId: string, lapNumber: number) =>
 export const reprocessSession = (sessionId: string, force = false) =>
     request<ReprocessStatusDto>(`/api/telemetry/sessions/${sessionId}/reprocess${force ? "?force=true" : ""}`, {
         method: "POST",
+    });
+
+// ---------------------------------------------------------------------------
+// Closed beta (Jan 2027)
+// ---------------------------------------------------------------------------
+
+/** Wire names, same as protocol-v2 `source`. */
+export type BetaSim = "acc" | "ac" | "iracing" | "f1_25" | "f1_26";
+export type BetaPlatform = "pc" | "ps5" | "xbox";
+export type BetaInput = "wheel" | "pad";
+export type BetaStatus = "pending" | "accepted" | "declined";
+
+export const BETA_SIMS: { value: BetaSim; label: string }[] = [
+    { value: "acc", label: "ACC" },
+    { value: "f1_25", label: "EA F1 25" },
+    { value: "f1_26", label: "EA F1 25 · 2026 Season Pack" },
+    { value: "iracing", label: "iRacing" },
+    { value: "ac", label: "Assetto Corsa" },
+];
+
+export const BETA_PLATFORMS: { value: BetaPlatform; label: string }[] = [
+    { value: "pc", label: "PC" },
+    { value: "ps5", label: "PS5" },
+    { value: "xbox", label: "Xbox" },
+];
+
+export const BETA_INPUTS: { value: BetaInput; label: string }[] = [
+    { value: "wheel", label: "Wheel" },
+    { value: "pad", label: "Pad" },
+];
+
+export const BETA_NOTE_MAX = 500;
+
+export interface BetaApplicationInput {
+    sims: BetaSim[];
+    platform: BetaPlatform;
+    input: BetaInput;
+    note?: string | null;
+}
+
+export interface BetaApplication extends BetaApplicationInput {
+    id: string;
+    note: string | null;
+    status: BetaStatus;
+    createdAt: string;
+    updatedAt: string;
+    reviewedAt: string | null;
+}
+
+export interface AdminBetaApplication extends BetaApplication {
+    userId: string;
+    username: string;
+    email: string;
+}
+
+export interface AdminBetaApplicationList {
+    items: AdminBetaApplication[];
+    pending: number;
+    accepted: number;
+    declined: number;
+}
+
+/** The signed-in user's application, or `null` if they haven't applied yet. */
+export async function getMyBetaApplication(): Promise<BetaApplication | null> {
+    try {
+        return await request<BetaApplication>("/api/simracing/beta/me");
+    } catch (e) {
+        if (e instanceof SimApiError && e.status === 404) return null;
+        throw e;
+    }
+}
+
+/** Create or update the application. Status is never sent: only an admin changes it. */
+export const saveMyBetaApplication = (body: BetaApplicationInput) =>
+    request<BetaApplication>("/api/simracing/beta/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+
+/** Admin only. */
+export const listBetaApplications = (status?: BetaStatus) =>
+    request<AdminBetaApplicationList>(`/api/simracing/beta${status ? `?status=${status}` : ""}`);
+
+/** Admin only. `pending` moves a reviewed application back to the queue. */
+export const setBetaApplicationStatus = (id: string, status: BetaStatus) =>
+    request<AdminBetaApplication>(`/api/simracing/beta/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
     });
 
 // ---------------------------------------------------------------------------

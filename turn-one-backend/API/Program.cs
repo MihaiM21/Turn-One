@@ -4,6 +4,8 @@ using Application.Interfaces;
 using Application.Telemetry;
 using Infrastructure;
 using Infrastructure.Services;
+using Infrastructure.Services.Laps;
+using Infrastructure.Services.Restore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -12,6 +14,8 @@ using Domain.Enums;
 using API.Services;
 using API.Middleware;
 using API.Hubs;
+using API.Security;
+using API.Startup;
 using Serilog;
 using Serilog.Events;
 
@@ -48,36 +52,12 @@ builder.Host.UseSerilog();
 // Add configuration from environment variables
 builder.Configuration.AddEnvironmentVariables();
 
-// Override AppSettings:BaseUrl from environment variable if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APP_BASE_URL")))
-{
-    builder.Configuration["AppSettings:BaseUrl"] = Environment.GetEnvironmentVariable("APP_BASE_URL");
-}
+ServerSettings.Apply(builder.Configuration, Environment.GetEnvironmentVariable);
 
-// Override database connection string from environment variable if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DATABASE_URL")))
+// HS256 needs a 256-bit key; refuse to start outside Development with a short or missing one.
+if (!builder.Environment.IsDevelopment() && (builder.Configuration["JWT:Key"]?.Length ?? 0) < 32)
 {
-    builder.Configuration["ConnectionStrings:DefaultConnection"] = Environment.GetEnvironmentVariable("DATABASE_URL");
-}
-
-var f1LiveTimingUrlEnv = Environment.GetEnvironmentVariable("F1_LIVETIMING_URL");
-if (!string.IsNullOrEmpty(f1LiveTimingUrlEnv))
-    builder.Configuration["F1:LiveTimingUrl"] = f1LiveTimingUrlEnv;
-
-// Override JWT settings from environment variables if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("JWT__Key")))
-{
-    builder.Configuration["JWT:Key"] = Environment.GetEnvironmentVariable("JWT__Key");
-}
-
-// Override SMTP settings from environment variables if present
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SmtpSettings__Password")))
-{
-    builder.Configuration["SmtpSettings:Password"] = Environment.GetEnvironmentVariable("SmtpSettings__Password");
-}
-if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SmtpSettings__Username")))
-{
-    builder.Configuration["SmtpSettings:Username"] = Environment.GetEnvironmentVariable("SmtpSettings__Username");
+    throw new InvalidOperationException("JWT:Key must be set (JWT__Key) and at least 32 characters outside Development.");
 }
 
 // Add services to the container
@@ -102,7 +82,7 @@ builder.Services.AddSignalR();
 // Configure Swagger with JWT authentication
 builder.Services.AddSwaggerGen(options =>
 {
-    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.OpenApiInfo
     {
         Title = "Turn One API",
         Version = "v1",
@@ -110,35 +90,28 @@ builder.Services.AddSwaggerGen(options =>
     });
 
     // Define the security scheme for JWT Bearer authentication
-    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.OpenApiSecurityScheme
     {
         Description = "JWT Authorization header. Just paste your token below WITHOUT the 'Bearer' prefix. Swagger will add the Bearer prefix for you.",
         Name = "Authorization",
-        In = Microsoft.OpenApi.Models.ParameterLocation.Header,
-        Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+        In = Microsoft.OpenApi.ParameterLocation.Header,
+        Type = Microsoft.OpenApi.SecuritySchemeType.ApiKey,
         Scheme = "Bearer"
     });
 
     // Add the security requirement for JWT Bearer
-    options.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    options.AddSecurityRequirement(document => new Microsoft.OpenApi.OpenApiSecurityRequirement
     {
-        {
-            new Microsoft.OpenApi.Models.OpenApiSecurityScheme
-            {
-                Reference = new Microsoft.OpenApi.Models.OpenApiReference
-                {
-                    Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
-                    Id = "Bearer"
-                }
-            },
-            Array.Empty<string>()
-        }
+        [new Microsoft.OpenApi.OpenApiSecuritySchemeReference("Bearer", document)] = []
     });
 });
 
 // Get allowed origins from environment variable or use defaults
-var allowedOrigins = Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS")?.Split(',')
-    ?? new[] 
+var configuredOrigins = (Environment.GetEnvironmentVariable("CORS_ALLOWED_ORIGINS") ?? "")
+    .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+var allowedOrigins = configuredOrigins.Length > 0
+    ? configuredOrigins
+    : new[]
     {
         "http://localhost:3000", 
         "https://localhost:3000", 
@@ -293,7 +266,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             },
             OnTokenValidated = context =>
             {
-                Console.WriteLine("Token was successfully validated");
+                // After a restore everybody signs in again.
+                if (context.HttpContext.RequestServices.GetRequiredService<RestoreStore>().IsTokenTooOld(context.SecurityToken.ValidFrom))
+                {
+                    context.Fail("This token is from before the data was restored.");
+                    return Task.CompletedTask;
+                }
+
+                // Scoped tokens (overlay) are only valid on the paths their scope allows.
+                if (context.Principal != null)
+                {
+                    var scope = API.Security.TokenScopes.GetScope(context.Principal);
+                    if (scope != null && !API.Security.TokenScopes.IsAllowedPath(scope, context.HttpContext.Request.Path))
+                    {
+                        context.Fail($"Token scope '{scope}' is not valid for this endpoint.");
+                    }
+                }
                 return Task.CompletedTask;
             }
         };
@@ -304,10 +292,25 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 // Add authorization policies if needed
 builder.Services.AddAuthorization();
 
+// Per-IP limits on login, password reset, contact forms and telemetry socket connects.
+builder.Services.AddTurnOneRateLimits();
+
 // === SIMRACING TELEMETRY DI ===
 builder.Services.AddScoped<ITelemetrySessionService, TelemetrySessionService>();
 builder.Services.AddScoped<ILapAnalyticsService, LapAnalyticsService>();
 builder.Services.AddScoped<IOverlayTokenService, OverlayTokenService>();
+builder.Services.AddScoped<IDeviceAuthService, DeviceAuthService>();
+
+// H-12: every request sees the user's current plan, not the one baked into the JWT.
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<API.Security.PlanLookup>();
+builder.Services.AddSingleton<API.Security.TurnstileVerifier>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, API.Security.PlanClaimsTransformation>();
+builder.Services.AddScoped<LapUploadService>();
+builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<SimLeaderboardService>();
+builder.Services.AddScoped<TelemetryEraser>();
+builder.Services.AddScoped<CatalogAdminService>();
 builder.Services.AddScoped<HeuristicCoachingService>();
 builder.Services.AddScoped<ICoachingService>(sp =>
 {
@@ -319,7 +322,9 @@ builder.Services.AddScoped<ICoachingService>(sp =>
 builder.Services.AddSingleton<ITelemetryTickRepository, InfluxTickRepository>();
 builder.Services.AddSingleton<LapBufferRegistry>();
 builder.Services.AddSingleton<TelemetryIngestionService>();
-builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateUnbounded<TickItem>());
+// Bounded so a burst of raw ticks can't grow memory without limit; oldest ticks are dropped first.
+builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateBounded<TickItem>(
+    new System.Threading.Channels.BoundedChannelOptions(50_000) { FullMode = System.Threading.Channels.BoundedChannelFullMode.DropOldest }));
 builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateBounded<LapJob>(
     new System.Threading.Channels.BoundedChannelOptions(512) { FullMode = System.Threading.Channels.BoundedChannelFullMode.DropOldest }));
 builder.Services.AddHostedService<TelemetryPersistenceWorker>();
@@ -331,12 +336,26 @@ builder.Services.AddScoped<ILapTelemetryQueryService, LapTelemetryQueryService>(
 // Lap reprocess / backfill pipeline
 builder.Services.AddSingleton<LapReprocessJobStore>();
 builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateUnbounded<ReprocessJob>());
+builder.Services.AddScoped<LapRebuilder>();
+builder.Services.AddScoped<SessionAggregates>();
+builder.Services.AddScoped<AdminLapService>();
+builder.Services.AddScoped<LapRepairRunner>();
+builder.Services.AddSingleton<LapRepairJobStore>();
+builder.Services.AddSingleton(System.Threading.Channels.Channel.CreateUnbounded<LapRepairWork>());
+builder.Services.AddHostedService<API.Services.LapRepairWorker>();
+builder.Services.AddHostedService<API.Services.LeaderboardRecheckWorker>();
 builder.Services.AddScoped<ILapReprocessService, LapReprocessService>();
 builder.Services.AddHostedService<API.Services.LapReprocessWorker>();
 
 // Telemetry token-usage / request log
 builder.Services.AddScoped<ITelemetryUsageService, TelemetryUsageService>();
 builder.Services.AddHostedService<TelemetryLogRetentionBackgroundService>();
+
+// Backups of every database, made from the admin panel (docs/BACKUPS.md).
+builder.Services.AddBackups(builder.Configuration, builder.Environment);
+
+// Restoring one into this server, and closing Turn One while it happens.
+builder.Services.AddRestore(builder.Configuration);
 
 var app = builder.Build();
 
@@ -354,45 +373,64 @@ catch (Exception ex)
 // Apply migrations and seed data before the app starts
 try
 {
+    // A restore the server died in is put back before the migrations see the database.
+    await app.Services.GetRequiredService<RestoreService>().RecoverAsync(CancellationToken.None);
+
     using (var scope = app.Services.CreateScope())
     {
         var db = scope.ServiceProvider.GetRequiredService<TurnOneDbContext>();
-        
-        Log.Information("Applying database migrations...");
-        
-        // Apply migrations
-        db.Database.Migrate();
-        
-        Log.Information("Database migrations applied successfully");
+        var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
-        // Seed admin user
-        if (!db.Users.Any(u => u.Email == "mihai@t1f1.com"))
+        DataUpgrade.Migrate(db, startupLogger);
+
+        // Bootstrap the first admin only from configuration (Admin__BootstrapEmail /
+        // Admin__BootstrapPassword), and only while no admin exists. No credentials in code.
+        var bootstrapEmail = builder.Configuration["Admin:BootstrapEmail"];
+        var bootstrapPassword = builder.Configuration["Admin:BootstrapPassword"];
+        if (!db.Users.Any(u => u.Role == Role.ADMIN)
+            && !string.IsNullOrWhiteSpace(bootstrapEmail)
+            && !string.IsNullOrWhiteSpace(bootstrapPassword))
         {
-            Log.Information("Seeding admin user...");
-            db.Users.Add(new User
+            if (bootstrapPassword.Length < 16)
             {
-                Id = Guid.NewGuid(),
-                Email = "mihai@t1f1.com",
-                Username = "Mihai",
-                Password = BCrypt.Net.BCrypt.HashPassword("default123"),
-                Role = Role.ADMIN,
-                Plan = PlanType.ELITE,
-                PlanStartDate = DateTime.UtcNow,
-                PlanEndDate = DateTime.UtcNow.AddYears(15),
-                AutoRenew = true,
-                CreatedAt = DateTime.UtcNow,
-                LastLogin = DateTime.UtcNow,
-                Tokens = 30,
-                LastTokenRefillDate = DateTime.UtcNow
-            });
-            db.SaveChanges();
-            Log.Information("Admin user seeded successfully");
+                Log.Error("Admin:BootstrapPassword must be at least 16 characters — admin not created");
+            }
+            else if (!db.Users.Any(u => u.Email == bootstrapEmail))
+            {
+                Log.Information("Bootstrapping admin user from configuration...");
+                db.Users.Add(new User
+                {
+                    Id = Guid.NewGuid(),
+                    Email = bootstrapEmail,
+                    Username = bootstrapEmail.Split('@')[0],
+                    Password = BCrypt.Net.BCrypt.HashPassword(bootstrapPassword),
+                    Role = Role.ADMIN,
+                    Plan = PlanType.ELITE,
+                    PlanStartDate = DateTime.UtcNow,
+                    PlanEndDate = DateTime.UtcNow.AddYears(15),
+                    AutoRenew = true,
+                    IsEmailConfirmed = true,
+                    CreatedAt = DateTime.UtcNow,
+                    Tokens = 30,
+                    LastTokenRefillDate = DateTime.UtcNow
+                });
+                db.SaveChanges();
+                Log.Information("Admin user bootstrapped");
+            }
         }
 
-        // Seed trivia questions
-        Log.Information("Seeding trivia questions...");
-        await TriviaSeeder.SeedTriviaQuestions(db);
-        Log.Information("Trivia questions seeded successfully");
+        // Earlier builds seeded an admin with a hardcoded password; shout if one still uses it.
+        foreach (var admin in db.Users.Where(u => u.Role == Role.ADMIN).Select(u => new { u.Email, u.Password }).ToList())
+        {
+            bool usesOldDefault;
+            try { usesOldDefault = BCrypt.Net.BCrypt.Verify("default123", admin.Password); }
+            catch (BCrypt.Net.SaltParseException) { usesOldDefault = false; }
+            if (usesOldDefault)
+                Log.Fatal("Admin account {Email} still has the old default password — change it now", admin.Email);
+        }
+
+        // Catalog, track profiles and trivia: the same steps a restore runs.
+        await DataUpgrade.SeedAsync(app.Services, startupLogger);
 
         // Optional one-shot backfill of legacy (protocol v1) laps into processed telemetry on startup.
         if (builder.Configuration.GetValue<bool>("LapProcessing:BackfillOnStartup"))
@@ -405,9 +443,7 @@ try
 }
 catch (Exception ex)
 {
-    Log.Error(ex, "Failed to apply migrations or seed data. Connection string: {ConnectionString}", 
-        builder.Configuration.GetConnectionString("DefaultConnection")?.Replace(
-            builder.Configuration.GetConnectionString("DefaultConnection")?.Split('@').FirstOrDefault() ?? "", "***"));
+    Log.Error(ex, "Failed to apply migrations or seed data");
     throw;
 }
 
@@ -434,6 +470,9 @@ app.UseResponseCompression();
 // Use CORS
 app.UseCors("AllowSpecificOrigin");
 
+// While a restore replaces the data, nothing gets further than this.
+app.UseMiddleware<MaintenanceMiddleware>();
+
 // Serve static files from wwwroot
 app.UseStaticFiles();
 
@@ -443,6 +482,7 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 // Add authentication and authorization middleware
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // app.UseHttpsRedirection();
 

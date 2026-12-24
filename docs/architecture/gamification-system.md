@@ -6,7 +6,7 @@
 
 Users wager coins on F1 race outcomes. A `Prediction` (see [`domain-model.md`](./domain-model.md)) captures podium picks (`PodiumP1/P2/P3`), `FastestLapDriver`, `PolePositionDriver`, `FirstRetirementLap`, `WillThereBeASafetyCar`, `NumberOfDnfs`, plus `CoinsWagered`/`PotentialPayout`.
 
-**Creation**: `POST /api/prediction` (`PredictionController` → `IPredictionService.CreatePredictionAsync`) — frontend entry point is `components/dashboard/games/prediction-game.tsx` via `predictionService.createPrediction()`.
+**Creation**: `POST /api/prediction` (`PredictionController` → `IPredictionService.CreatePredictionAsync`) — frontend entry point is `components/games/use-prediction-form.ts` via `predictionService.createPrediction()`.
 
 **Settlement**: An admin submits actual results via `POST /api/prediction/race/{raceId}/validate` with a `RaceResultsDto`. `IPredictionService.SettleRaceAsync` loops every pending prediction for that race, compares predicted vs. actual, and sets `Status` to `WON` / `LOST` / `PARTIAL`, then awards `PointsEarned`/`CoinsEarned` and records a `CoinTransaction` (`PREDICTION_WIN` or similar). **The exact point-scoring formula (how partial credit is weighted per correct field) was not confirmed during research — read `PredictionService.SettleRaceAsync` in `Infrastructure/Services/` directly before relying on the specifics.**
 
@@ -61,7 +61,7 @@ This is the single easiest thing to get wrong in this codebase (see also [`gloss
 
 `PlanType`: `BASIC` / `PRO` / `ELITE`. See [`domain-model.md`](./domain-model.md) for the token/price/discount table. Plan gates:
 
-- Telemetry: public session browsing, spectating, session comparison, and some chart channels require PRO/ELITE (`TelemetryController`).
+- Telemetry: your own laps are free in full (every session kept, every channel readable). PRO/ELITE adds other drivers' laps, overlays of up to 8 laps, coaching, OBS overlays and spectating. `Domain/PlanFeatures.cs` is the source; the client copy is `lib/plan-features.ts` and the plan texts are in `lib/plans.ts`.
 - Token refill rate and purchase discount scale with plan.
 
 `ISubscriptionService` handles `UpgradePlanAsync`/`DowngradePlanAsync`, `RefillTokensAsync`, `GetTokenStatusAsync`, `PurchaseTokensAsync`, `ConsumeTokensAsync`, `CheckAndRenewPlanAsync` (auto-renewal check). Exposed via `SubscriptionController` (`api/subscription`).

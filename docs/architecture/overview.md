@@ -10,9 +10,9 @@ Turn One is a Formula 1 companion platform: live race telemetry, a sim-racing te
 
 ```
 turn-one-client/     Next.js 15 frontend (App Router, React 19, TypeScript)
-turn-one-backend/    ASP.NET Core 9 REST API + SignalR hubs (.NET 9), Clean Architecture
+turn-one-backend/    ASP.NET Core 10 REST API + SignalR hubs (.NET 10), Clean Architecture
 docs/                Documentation (operational docs at top level; concept docs in architecture/)
-docker-compose*.yml  Local/production orchestration (see docs/COOLIFY_DEPLOYMENT.md)
+docker-compose.yml   The API and the site, on a server; docker-compose.local.yml adds both databases for your machine
 ```
 
 Backend is split into 4 projects under Clean Architecture:
@@ -31,10 +31,10 @@ See [`backend-architecture.md`](./backend-architecture.md) for the layer breakdo
 | Layer | Technology |
 |---|---|
 | Frontend framework | Next.js 15 (App Router), React 19, TypeScript |
-| Frontend styling | Tailwind CSS, Radix UI / shadcn primitives |
+| Frontend styling | Tailwind CSS, Radix UI for menus and dialogs |
 | Frontend charts | Recharts |
 | Frontend state | React Context API + hooks (no Redux/Zustand) |
-| Backend framework | ASP.NET Core 9 (.NET 9), C# |
+| Backend framework | ASP.NET Core 10 (.NET 10), C# |
 | Backend auth | JWT Bearer + BCrypt password hashing |
 | Relational DB | PostgreSQL (production, via Npgsql EF Core provider), SQLite (dev fallback) |
 | Time-series DB | InfluxDB (sim telemetry tick data) |
@@ -51,7 +51,7 @@ There are three distinct "shapes" of request in this system — don't assume the
 1. **Normal CRUD / gamification calls** (predictions, trivia, coins, leaderboard, admin, etc.)
    Browser → Next.js server (client-side `fetch` with `Authorization: Bearer <jwt>`, via `lib/data-fetcher.ts`) → ASP.NET Core API controller → EF Core → PostgreSQL.
 
-2. **F1 stats/news data** (season standings, lap-time distributions, tyre stints — the `/news` page)
+2. **F1 stats/news data** (plots, lap-time distributions, tyre stints: Examples, Explore, the plot generator and the F1 Archive)
    Browser → Next.js API route proxy (`app/api/[...endpoint]/route.ts`, adds a server-side API key) → external F1 stats API → JSON back to browser. This is plain REST, polled/fetched on demand — **not** the live-timing WebSocket path. See [`news-external-data.md`](./news-external-data.md).
 
 3. **Live F1 timing / sim telemetry** (real-time dashboards, spectating, overlays)

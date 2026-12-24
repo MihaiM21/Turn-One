@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+const PRODUCTION_SITE = 'https://turnonehub.com';
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PRODUCTION_SITE;
+
 const nextConfig: NextConfig = {
   output: 'standalone',
   
@@ -11,7 +14,7 @@ const nextConfig: NextConfig = {
   // Environment variables
   env: {
     NEXT_PUBLIC_BACKEND_URL: process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.t1f1.com/api',
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || 'https://turnonehub.com',
+    NEXT_PUBLIC_SITE_URL: siteUrl,
   },
   
   // SEO optimizations
@@ -28,6 +31,8 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: [
+          // The dev site has the same pages: search engines must not list them beside the real ones.
+          ...(siteUrl === PRODUCTION_SITE ? [] : [{ key: 'X-Robots-Tag', value: 'noindex' }]),
           {
             key: 'X-DNS-Prefetch-Control',
             value: 'on'
@@ -57,6 +62,11 @@ const nextConfig: NextConfig = {
             value: 'camera=(), microphone=(), geolocation=()'
           }
         ],
+      },
+      {
+        // The 3D models and their pictures carry a hash in their names (scripts/rig).
+        source: '/rig/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
     ];
   },
@@ -98,6 +108,31 @@ const nextConfig: NextConfig = {
         destination: '/',
         permanent: true,
       },
+      // /simracing ("Cockpit") merged into the one Home page (PBI-065, 2026-11).
+      // Not permanent while the dashboard layout is still settling.
+      {
+        source: '/simracing',
+        destination: '/dashboard',
+        permanent: false,
+      },
+      // Retired after F1 put its timing archive behind F1 TV (2026-10): the public
+      // API wishlist and the live-timing desktop app both depended on that feed.
+      {
+        source: '/api-launch',
+        destination: '/',
+        permanent: true,
+      },
+      {
+        source: '/live-desktop-app',
+        destination: '/live',
+        permanent: true,
+      },
+      // The second live-timing prototype; same dead feed as /live.
+      {
+        source: '/live2',
+        destination: '/live',
+        permanent: true,
+      },
       // The landing page once linked here; the route never existed. The
       // predictions UI is the first tab of the game hub.
       {
@@ -106,13 +141,16 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       // Public page consolidation: services merged into features.
-      // /about used to redirect to /home#about; it is now a real page
-      // (see app/(site)/about/page.tsx) so the legal disclaimer has a home.
       {
         source: '/services',
-        destination: '/features#services-platform',
+        destination: '/features',
         permanent: true,
       },
+      // Pages that 2.0 folded into another one.
+      { source: '/about', destination: '/company', permanent: true },
+      { source: '/how-it-works', destination: '/download', permanent: true },
+      { source: '/news', destination: '/f1', permanent: true },
+      { source: '/examples', destination: '/explore', permanent: true },
     ];
   },
   

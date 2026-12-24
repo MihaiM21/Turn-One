@@ -2,6 +2,7 @@ using System.Text;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Telemetry;
+using Domain;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Telemetry;
@@ -56,14 +57,15 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
         var index = LapChannelCodec.ParseIndex(tel.ChannelIndex);
         var storedKeys = index.Channels.Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
 
+        var channelPlan = PlanFeatures.ChannelPlan(plan, lap.Session.UserId == userId);
         HashSet<string> wanted;
         if (channels is { Length: > 0 })
         {
-            wanted = ChannelRegistry.ResolveAllowed(plan, channels).Select(d => d.Key).ToHashSet(StringComparer.Ordinal);
+            wanted = ChannelRegistry.ResolveAllowed(channelPlan, channels).Select(d => d.Key).ToHashSet(StringComparer.Ordinal);
         }
         else
         {
-            wanted = ChannelRegistry.V2AllowedFor(plan).Where(storedKeys.Contains).ToHashSet(StringComparer.Ordinal);
+            wanted = ChannelRegistry.V2AllowedFor(channelPlan).Where(storedKeys.Contains).ToHashSet(StringComparer.Ordinal);
         }
         wanted.Add(ChannelRegistry.TimeMs);
 
@@ -99,7 +101,7 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
     public async Task<LapQueryResult<LapOverlayDto>> GetOverlayAsync(Guid userId, PlanType plan, Guid[] lapIds, Guid? refLapId, string[]? channels, int step, CancellationToken ct = default)
     {
         if (lapIds.Length == 0) return LapQueryResult<LapOverlayDto>.BadRequest("no laps requested");
-        var maxLaps = plan == PlanType.BASIC ? 2 : 8;
+        var maxLaps = PlanFeatures.SimRacing(plan).MaxOverlayLaps;
         if (lapIds.Length > maxLaps) return LapQueryResult<LapOverlayDto>.Forbidden($"{maxLaps} laps max on your plan");
         if (!AllowedSteps.Contains(step)) return LapQueryResult<LapOverlayDto>.BadRequest($"step must be one of {string.Join(",", AllowedSteps)}");
 
@@ -130,7 +132,7 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
         }
         if (profileIds.Count == 1 && profileIds[0] == null)
         {
-            var sourceTrackPairs = laps.Select(l => (l.Session.Source, TrackId: l.Session.TrackId ?? l.Session.Track)).Distinct().ToList();
+            var sourceTrackPairs = laps.Select(l => (l.Session.Source, TrackId: SimIds.Normalize(l.Session.TrackId ?? l.Session.Track))).Distinct().ToList();
             if (sourceTrackPairs.Count > 1)
                 return LapQueryResult<LapOverlayDto>.BadRequest("laps are from different tracks");
         }
@@ -146,9 +148,10 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
             var tel = lap.Telemetry!;
             var index = LapChannelCodec.ParseIndex(tel.ChannelIndex);
             var storedKeys = index.Channels.Select(c => c.Key).ToHashSet(StringComparer.Ordinal);
+            var channelPlan = PlanFeatures.ChannelPlan(plan, lap.Session.UserId == userId);
             HashSet<string> wanted = channels is { Length: > 0 }
-                ? ChannelRegistry.ResolveAllowed(plan, channels).Select(d => d.Key).ToHashSet(StringComparer.Ordinal)
-                : ChannelRegistry.V2AllowedFor(plan).Where(storedKeys.Contains).ToHashSet(StringComparer.Ordinal);
+                ? ChannelRegistry.ResolveAllowed(channelPlan, channels).Select(d => d.Key).ToHashSet(StringComparer.Ordinal)
+                : ChannelRegistry.V2AllowedFor(channelPlan).Where(storedKeys.Contains).ToHashSet(StringComparer.Ordinal);
             wanted.Add(ChannelRegistry.TimeMs);
             var lapDecimate = Math.Max(1, (int)MathF.Round(step / tel.StepM));
             decodedByLap[lap.Id] = LapChannelCodec.Decode(tel.Data, tel.ChannelIndex, tel.StepM, tel.SampleCount, wanted, lapDecimate);
@@ -242,6 +245,8 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
     public async Task<LapQueryResult<CornerCompareDto>> CompareCornersAsync(Guid userId, PlanType plan, Guid[] lapIds, CancellationToken ct = default)
     {
         if (lapIds.Length == 0) return LapQueryResult<CornerCompareDto>.BadRequest("no laps requested");
+        var maxLaps = PlanFeatures.SimRacing(plan).MaxOverlayLaps;
+        if (lapIds.Length > maxLaps) return LapQueryResult<CornerCompareDto>.Forbidden($"{maxLaps} laps max on your plan");
 
         var laps = await _db.TelemetryLaps.Include(l => l.Session).Include(l => l.Corners).Where(l => lapIds.Contains(l.Id)).ToListAsync(ct);
         if (laps.Count != lapIds.Distinct().Count()) return LapQueryResult<CornerCompareDto>.NotFound("one or more laps not found");
@@ -339,7 +344,8 @@ public class LapTelemetryQueryService : ILapTelemetryQueryService
     public async Task<LapQueryResult<TrackProfileDto>> GetTrackProfileAsync(string source, string trackId, CancellationToken ct = default)
     {
         var sourceEnum = WireEnums.ParseSource(source);
-        var profile = await _db.TrackProfiles.FirstOrDefaultAsync(p => p.Source == sourceEnum && p.TrackId == trackId, ct);
+        var key = SimIds.Normalize(trackId);
+        var profile = await _db.TrackProfiles.FirstOrDefaultAsync(p => p.Source == sourceEnum && p.TrackId == key, ct);
         return profile == null ? LapQueryResult<TrackProfileDto>.NotFound() : LapQueryResult<TrackProfileDto>.Ok(ToTrackProfileDto(profile));
     }
 

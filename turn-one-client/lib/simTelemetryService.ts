@@ -140,6 +140,21 @@ export interface SessionInfo {
     lapCount: number;
 }
 
+const CORNERS = ["fl", "fr", "rl", "rr"] as const;
+
+/**
+ * Link sends the four corners of the car as lists (`tyreTemp: [fl, fr, rl, rr]`), and the live feed passes frames on
+ * as they came. Everything here reads them spread out (`tyreTemp_fl`), as the backend stores them.
+ */
+export function spreadCorners(tick: SimTick): SimTick {
+    const spread: Record<string, unknown> = { ...tick };
+    for (const [key, value] of Object.entries(tick)) {
+        if (!Array.isArray(value) || value.length !== 4) continue;
+        CORNERS.forEach((corner, i) => (spread[`${key}_${corner}`] = value[i]));
+    }
+    return spread as unknown as SimTick;
+}
+
 class SimTelemetryService {
     private connection: signalR.HubConnection | null = null;
     private statusListeners: Set<(status: ConnectionStatus) => void> = new Set();
@@ -293,7 +308,8 @@ class SimTelemetryService {
         this.notifyStatic(staticInfo);
     }
 
-    private handleTick(tick: SimTick) {
+    private handleTick(frame: SimTick) {
+        const tick = spreadCorners(frame);
         this.tickListeners.forEach(cb => cb(tick));
         this.notifyPhysics(this.synthesizePhysics(tick));
         this.notifyGraphics(this.synthesizeGraphics(tick));

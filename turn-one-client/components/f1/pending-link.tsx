@@ -16,11 +16,11 @@ function Pending() {
     <>
       {/* fixed-size slot so the spinner never shifts the text */}
       <span aria-hidden className="ml-1.5 inline-block h-3 w-3 align-[-2px]">
-        {pending && <Loader2 className="h-3 w-3 animate-spin" />}
+        {pending && <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" />}
       </span>
       {pending && (
-        <span role="status" aria-label="Loading" className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden bg-red-950">
-          <span className="block h-full w-1/3 animate-[f1-progress_1.1s_ease-in-out_infinite] bg-red-500" />
+        <span role="status" aria-label="Loading" className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 overflow-hidden bg-crimson/25">
+          <span className="block h-full w-1/3 animate-[f1-progress_1.1s_ease-in-out_infinite] bg-crimson motion-reduce:w-full motion-reduce:animate-none" />
         </span>
       )}
     </>

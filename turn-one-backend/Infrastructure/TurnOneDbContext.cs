@@ -31,6 +31,28 @@ public class TurnOneDbContext : DbContext
     public DbSet<TrackProfile> TrackProfiles { get; set; } = null!;
     public DbSet<OverlayShareToken> OverlayShareTokens { get; set; } = null!;
 
+    // Turn One Link device pairing (HCR-006)
+    public DbSet<Device> Devices { get; set; } = null!;
+    public DbSet<DevicePairing> DevicePairings { get; set; } = null!;
+    public DbSet<DeviceRefreshToken> DeviceRefreshTokens { get; set; } = null!;
+
+    // Lap uploads from Turn One Link (HCR-007)
+    public DbSet<LapUpload> LapUploads { get; set; } = null!;
+
+    // Track / car catalog (HCR-008) and lap-time leaderboards (HCR-009)
+    public DbSet<TrackLayout> TrackLayouts { get; set; } = null!;
+    public DbSet<TrackAlias> TrackAliases { get; set; } = null!;
+    public DbSet<CarClass> CarClasses { get; set; } = null!;
+    public DbSet<Car> Cars { get; set; } = null!;
+    public DbSet<CarAlias> CarAliases { get; set; } = null!;
+    public DbSet<LapValidation> LapValidations { get; set; } = null!;
+
+    // AI dataset consent (HCR-015)
+    public DbSet<AiConsent> AiConsents { get; set; } = null!;
+
+    // Sim-racing closed beta applications
+    public DbSet<BetaApplication> BetaApplications { get; set; } = null!;
+
     // Telemetry token-usage / request log
     public DbSet<TelemetryGenerationRequest> TelemetryGenerationRequests { get; set; } = null!;
     public DbSet<TelemetryLogSettings> TelemetryLogSettings { get; set; } = null!;
@@ -205,6 +227,88 @@ public class TurnOneDbContext : DbContext
             entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(e => e.Token).IsUnique();
             entity.HasIndex(e => e.UserId);
+        });
+
+        modelBuilder.Entity<Device>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => e.UserId);
+        });
+
+        modelBuilder.Entity<DevicePairing>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.DeviceCodeHash).IsUnique();
+            entity.HasIndex(e => e.UserCode);
+            entity.HasIndex(e => e.ExpiresAt);
+        });
+
+        modelBuilder.Entity<DeviceRefreshToken>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Device).WithMany().HasForeignKey(e => e.DeviceId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => e.TokenHash).IsUnique();
+            entity.HasIndex(e => e.DeviceId);
+        });
+
+        modelBuilder.Entity<TrackLayout>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Slug).IsUnique();
+        });
+        modelBuilder.Entity<TrackAlias>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.TrackLayout).WithMany().HasForeignKey(e => e.TrackLayoutId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => new { e.Source, e.SimTrackId }).IsUnique();
+        });
+        modelBuilder.Entity<CarClass>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Slug).IsUnique();
+        });
+        modelBuilder.Entity<Car>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Slug).IsUnique();
+            entity.HasOne(e => e.CarClass).WithMany().HasForeignKey(e => e.CarClassId).OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<CarAlias>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Car).WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => new { e.Source, e.SimCarId }).IsUnique();
+        });
+        modelBuilder.Entity<AiConsent>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+        });
+        modelBuilder.Entity<BetaApplication>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.User).WithOne().HasForeignKey<BetaApplication>(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.Property(e => e.Sims).IsRequired();
+            entity.Property(e => e.Note).HasMaxLength(BetaApplication.NoteMaxLength).IsRequired(false);
+            entity.HasIndex(e => new { e.Status, e.CreatedAt });
+        });
+        modelBuilder.Entity<LapValidation>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Lap).WithMany().HasForeignKey(e => e.LapId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(e => e.LapId).IsUnique();
+            entity.HasIndex(e => new { e.Source, e.TrackLayoutId, e.CarId, e.Eligible, e.LapTimeMs });
+            entity.HasIndex(e => new { e.Source, e.TrackLayoutId, e.CarClassId, e.Eligible, e.LapTimeMs });
+            entity.HasIndex(e => e.UserId);
+        });
+
+        modelBuilder.Entity<LapUpload>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.UserId, e.IdempotencyKey }).IsUnique();
+            entity.HasIndex(e => new { e.SessionId, e.LapNumber });
         });
 
         modelBuilder.Entity<TelemetryGenerationRequest>(entity =>

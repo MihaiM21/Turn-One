@@ -5,6 +5,7 @@ using Application.Telemetry;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Telemetry;
+using Infrastructure.Services.Laps;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -19,7 +20,7 @@ namespace Infrastructure.Services;
 public class LapProcessor : ILapProcessor
 {
     /// <summary>Bump when the algorithm changes in a way that should trigger reprocessing.</summary>
-    public const int Version = 1;
+    public const int Version = 3;
 
     private readonly TurnOneDbContext _db;
     private readonly ILogger<LapProcessor> _logger;
@@ -67,6 +68,10 @@ public class LapProcessor : ILapProcessor
         lap ??= new TelemetryLap { Id = Guid.NewGuid(), SessionId = session.Id, LapNumber = job.LapNumber, RecordedAt = DateTime.UtcNow };
         lap.LapStartedAt = job.LapStartedAt == default ? lap.LapStartedAt : job.LapStartedAt;
         lap.ProcessorVersion = Version;
+        lap.NoRawDataAt = null;
+
+        // A lap an admin corrected keeps those values; everything else is measured again.
+        var edited = lap.EditedAt != null ? LapValues.Of(lap) : null;
 
         if (job.SkipReason != null)
         {
@@ -74,15 +79,15 @@ public class LapProcessor : ILapProcessor
             lap.ProcessingError = Truncate(job.SkipReason);
             lap.Kind = job.SkipReason.Contains("overflow", StringComparison.OrdinalIgnoreCase) ? LapKind.Partial : LapKind.Aborted;
             lap.IsValid = false;
+            edited?.ApplyTo(lap);
             if (isNewLap) _db.TelemetryLaps.Add(lap);
             await _db.SaveChangesAsync(ct);
             return new LapProcessResult(lap.Id, lap.ProcessingStatus, lap.Kind, false, lap.LapTimeMs, 0, lap.ProcessingError);
         }
 
-        var trackLength = FirstPositive(track.TrackLengthM, session.TrackLengthM, profile?.LengthM);
-        if (trackLength is null && track.Source == SimSource.Acc)
-            trackLength = Infrastructure.Data.AccTrackLengths.Lookup(track.TrackId);
-        var normalized = LapDistanceNormalizer.Normalize(job.Ticks, trackLength);
+        var trackLength = ResolveTrackLength(track, session.TrackLengthM, profile?.LengthM);
+        var normalized = LapDistanceNormalizer.CheckAgainstTiming(
+            LapDistanceNormalizer.Normalize(job.Ticks, trackLength), job.Complete, job.IsUnfinished);
 
         if (normalized.Kind == LapKind.Aborted || normalized.Ticks.Count < 2)
         {
@@ -91,6 +96,7 @@ public class LapProcessor : ILapProcessor
             lap.Kind = LapKind.Aborted;
             lap.IsValid = false;
             lap.LapDistanceM = normalized.LengthM;
+            edited?.ApplyTo(lap);
             if (isNewLap) _db.TelemetryLaps.Add(lap);
             await _db.SaveChangesAsync(ct);
             return new LapProcessResult(lap.Id, lap.ProcessingStatus, lap.Kind, false, lap.LapTimeMs, 0, lap.ProcessingError);
@@ -110,8 +116,16 @@ public class LapProcessor : ILapProcessor
         if (profile != null)
         {
             var reference = TrackProfileBuilder.ParseReference(profile.ReferenceCorners);
+            // Learned before distances were measured from the line: start over with this lap.
+            var startsOver = profile.Status != TrackProfileStatus.Curated && summary.IsValid
+                && TrackProfileBuilder.IsShifted(corners, reference, -job.LineOffsetM, trackLength ?? 0);
+            if (startsOver)
+            {
+                ForgetGeometry(profile);
+                reference = new();
+            }
             // A lap teaches the profile once, when it is first processed — reprocessing must not double-count it.
-            var feedsProfile = isNewLap && summary.IsValid && summary.Kind == LapKind.Flying && corners.Count > 0 && !job.IsLegacy;
+            var feedsProfile = (isNewLap || startsOver) && summary.IsValid && summary.Kind == LapKind.Flying && corners.Count > 0 && !job.IsLegacy;
 
             if (feedsProfile && profile.Status != TrackProfileStatus.Curated)
             {
@@ -156,10 +170,11 @@ public class LapProcessor : ILapProcessor
 
         // --- persist ---
         var (data, index, rawBytes) = LapChannelCodec.Encode(
-            PlanFilter(samples, track.Plan),
+            samples,
             new LapContainerMeta { Quality = job.IsLegacy ? "legacy" : null, Gaps = normalized.Gaps, Coverage = normalized.Coverage });
 
         ApplySummary(lap, summary);
+        edited?.ApplyTo(lap);
         lap.ProcessingStatus = LapProcessingStatus.Processed;
         lap.ProcessingError = null;
 
@@ -190,8 +205,7 @@ public class LapProcessor : ILapProcessor
         if (isNewLap) _db.TelemetryLaps.Add(lap);
 
         // Session aggregates from valid laps only.
-        if (lap.IsValid && lap.LapTimeMs is > 0 && (session.BestLapMs <= 0 || lap.LapTimeMs < session.BestLapMs))
-            session.BestLapMs = lap.LapTimeMs.Value;
+        session.BestLapMs = LapPlausibility.NextSessionBest(session.BestLapMs, lap.LapTimeMs, lap.IsValid, session.TrackLengthM);
         if (lap.LapNumber > session.LapCount) session.LapCount = lap.LapNumber;
         if (session.TrackLengthM is null or <= 0 && trackLength is > 0) session.TrackLengthM = trackLength;
         if (session.TrackProfileId == null && profile != null) session.TrackProfileId = profile.Id;
@@ -207,10 +221,12 @@ public class LapProcessor : ILapProcessor
         return new LapProcessResult(lap.Id, lap.ProcessingStatus, lap.Kind, lap.IsValid, lap.LapTimeMs, corners.Count, null);
     }
 
-    public async Task ApplyLapCompleteAsync(Guid sessionId, LapCompleteInfo complete, CancellationToken ct = default)
+    public async Task<Guid?> ApplyLapCompleteAsync(Guid sessionId, LapCompleteInfo complete, CancellationToken ct = default)
     {
         var lap = await _db.TelemetryLaps.FirstOrDefaultAsync(l => l.SessionId == sessionId && l.LapNumber == complete.Lap, ct);
-        if (lap == null) return;
+        if (lap == null) return null;
+
+        var edited = lap.EditedAt != null ? LapValues.Of(lap) : null;
 
         if (complete.LapTimeMs > 0) lap.LapTimeMs = complete.LapTimeMs;
         if (complete.SectorsMs is { Length: >= 3 })
@@ -221,20 +237,27 @@ public class LapProcessor : ILapProcessor
         }
         if (complete.Valid is { } v) lap.IsValid = v && lap.Kind == LapKind.Flying;
         if (complete.FuelUsedL is > 0) lap.FuelUsed = complete.FuelUsedL.Value;
+        edited?.ApplyTo(lap);
 
         var session = await _db.TelemetrySessions.FirstOrDefaultAsync(s => s.Id == sessionId, ct);
-        if (session != null && lap.IsValid && lap.LapTimeMs is > 0 && (session.BestLapMs <= 0 || lap.LapTimeMs < session.BestLapMs))
-            session.BestLapMs = lap.LapTimeMs.Value;
+        if (session != null)
+            session.BestLapMs = LapPlausibility.NextSessionBest(session.BestLapMs, lap.LapTimeMs, lap.IsValid, session.TrackLengthM);
 
         await _db.SaveChangesAsync(ct);
+        return lap.Id;
     }
 
     // ---------------------------------------------------------------------------------------------
 
+    /// <summary>The track length a lap is measured against.</summary>
+    public static float? ResolveTrackLength(LapTrackContext track, float? sessionLengthM, float? profileLengthM) =>
+        FirstPositive(track.TrackLengthM, sessionLengthM, profileLengthM)
+        ?? (track.Source == SimSource.Acc ? Infrastructure.Data.AccTrackLengths.Lookup(track.TrackId) : null);
+
     private async Task<TrackProfile?> ResolveProfileAsync(TelemetrySession session, LapTrackContext track, CancellationToken ct)
     {
-        var trackId = track.TrackId ?? session.TrackId;
-        if (string.IsNullOrWhiteSpace(trackId)) return null;
+        var trackId = SimIds.Normalize(track.TrackId) ?? SimIds.Normalize(session.TrackId);
+        if (trackId == null) return null;
 
         var profile = await _db.TrackProfiles.FirstOrDefaultAsync(p => p.Source == track.Source && p.TrackId == trackId, ct);
         if (profile == null)
@@ -278,14 +301,6 @@ public class LapProcessor : ILapProcessor
         {
             return options;
         }
-    }
-
-    /// <summary>BASIC laps store only the channels that plan may read; storage cost follows the plan.</summary>
-    private static LapSamples PlanFilter(LapSamples samples, PlanType plan)
-    {
-        if (plan >= PlanType.PRO) return samples;
-        var allowed = ChannelRegistry.V2AllowedFor(plan);
-        return samples.Select(allowed);
     }
 
     private static void ApplySummary(TelemetryLap lap, LapSummary s)
@@ -349,6 +364,17 @@ public class LapProcessor : ILapProcessor
         TrailBrakeM = c.TrailBrakeM,
     };
 
+    private static void ForgetGeometry(TrackProfile profile)
+    {
+        profile.ReferenceCorners = "[]";
+        profile.CornerSamples = null;
+        profile.SectorBoundariesM = Array.Empty<float>();
+        profile.Centerline = null;
+        profile.LapSampleCount = 0;
+        profile.Status = TrackProfileStatus.Provisional;
+        profile.Version++;
+    }
+
     private async Task BumpSimUserAsync(Guid userId, LapSummary summary, CancellationToken ct)
     {
         var simUser = await _db.SimUsers.FirstOrDefaultAsync(u => u.UserId == userId, ct);
@@ -366,6 +392,9 @@ public class LapProcessor : ILapProcessor
         {
             _db.ChangeTracker.Clear();
             var lap = await _db.TelemetryLaps.FirstOrDefaultAsync(l => l.SessionId == job.Track.SessionId && l.LapNumber == job.LapNumber, ct);
+            // A lap that already has its telemetry is worth more than the record of a failed second attempt.
+            if (lap != null && await _db.LapTelemetries.AnyAsync(t => t.TelemetryLapId == lap.Id, ct))
+                return new LapProcessResult(lap.Id, LapProcessingStatus.Failed, lap.Kind, lap.IsValid, lap.LapTimeMs, 0, error);
             if (lap == null)
             {
                 lap = new TelemetryLap { Id = Guid.NewGuid(), SessionId = job.Track.SessionId, LapNumber = job.LapNumber };

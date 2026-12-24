@@ -1,3 +1,5 @@
+using API.Security;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using Application.DTOs;
 using Application.Interfaces;
@@ -29,9 +31,13 @@ public class AuthController : ControllerBase
         _emailService = emailService;
     }
 
+    [EnableRateLimiting(RateLimits.Auth)]
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponseDto>> Register(RegisterDto registerDto)
+    public async Task<ActionResult<AuthResponseDto>> Register(RegisterDto registerDto, [FromServices] TurnstileVerifier turnstile)
     {
+        if (!await turnstile.VerifyAsync(registerDto.TurnstileToken, RateLimits.ClientIp(HttpContext)))
+            return BadRequest(new AuthResponseDto { Success = false, Message = "Please complete the security check and try again." });
+
         var response = await _authService.Register(registerDto);
         
         if (!response.Success)
@@ -42,6 +48,7 @@ public class AuthController : ControllerBase
         return Ok(response);
     }
 
+    [EnableRateLimiting(RateLimits.Auth)]
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login(LoginDto loginDto)
     {
@@ -119,9 +126,11 @@ public class AuthController : ControllerBase
         return Ok(new { success = true, message = "Email confirmed successfully" });
     }
     
+    [EnableRateLimiting(RateLimits.PasswordReset)]
     [HttpPost("forgot-password")]
     public async Task<ActionResult> ForgotPassword([FromBody] ForgotPasswordDto forgotPasswordDto)
     {
+        // No Turnstile here: the mobile app calls this endpoint natively; the rate limit protects it.
         if (string.IsNullOrEmpty(forgotPasswordDto.Email))
         {
             return BadRequest(new { success = false, message = "Email is required" });
@@ -136,6 +145,7 @@ public class AuthController : ControllerBase
         });
     }
     
+    [EnableRateLimiting(RateLimits.PasswordReset)]
     [HttpPost("reset-password")]
     public async Task<ActionResult> ResetPassword([FromBody] ResetPasswordDto resetPasswordDto)
     {

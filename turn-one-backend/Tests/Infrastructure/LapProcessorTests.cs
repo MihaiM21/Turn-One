@@ -36,7 +36,7 @@ public class LapProcessorTests
     {
         Track = new LapTrackContext
         {
-            SessionId = s.Id, UserId = s.UserId, Plan = PlanType.PRO, Source = s.Source,
+            SessionId = s.Id, UserId = s.UserId, Source = s.Source,
             TrackId = s.TrackId, TrackName = s.Track, TrackLengthM = s.TrackLengthM, SectorCount = s.SectorCount, CarId = s.CarModel
         },
         LapNumber = lap,
@@ -71,7 +71,7 @@ public class LapProcessorTests
 
         var decoded = LapChannelCodec.Decode(lap.Telemetry.Data, lap.Telemetry.ChannelIndex, lap.Telemetry.StepM, lap.Telemetry.SampleCount);
         decoded.Has(ChannelRegistry.Speed).Should().BeTrue();
-        decoded.Has(ChannelRegistry.GLat).Should().BeTrue("PRO laps keep every channel");
+        decoded.Has(ChannelRegistry.GLat).Should().BeTrue("laps keep every channel");
 
         var profile = await db.TrackProfiles.SingleAsync();
         profile.Source.Should().Be(SimSource.Acc);
@@ -173,26 +173,21 @@ public class LapProcessorTests
     }
 
     [Fact]
-    public async Task Basic_Plan_Stores_Reduced_Channel_Set()
+    public async Task Every_Lap_Stores_Every_Channel_Whatever_The_Plan()
     {
-        await using var db = NewDb(nameof(Basic_Plan_Stores_Reduced_Channel_Set));
-        var (session, _) = await SeedSessionAsync(db);
+        await using var db = NewDb(nameof(Every_Lap_Stores_Every_Channel_Whatever_The_Plan));
+        var (session, user) = await SeedSessionAsync(db);
+        user.Plan = PlanType.BASIC;
+        await db.SaveChangesAsync();
         var processor = new LapProcessor(db, NullLogger<LapProcessor>.Instance);
 
-        var job = JobFor(session, 1);
-        var basicJob = new LapJob
-        {
-            Track = new LapTrackContext { SessionId = session.Id, UserId = session.UserId, Plan = PlanType.BASIC, Source = SimSource.Acc, TrackId = "synth", TrackLengthM = 4000f },
-            LapNumber = 1, Ticks = job.Ticks, LapStartedAt = DateTime.UtcNow
-        };
-        await processor.ProcessAsync(basicJob);
+        await processor.ProcessAsync(JobFor(session, 1));
 
         var tel = await db.LapTelemetries.SingleAsync();
         var decoded = LapChannelCodec.Decode(tel.Data, tel.ChannelIndex, tel.StepM, tel.SampleCount);
         decoded.Has(ChannelRegistry.Speed).Should().BeTrue();
-        decoded.Has(ChannelRegistry.Throttle).Should().BeTrue();
-        decoded.Channels.Should().NotContainKey(ChannelRegistry.GLat);
-        decoded.Channels.Should().NotContainKey(ChannelRegistry.Steer);
+        decoded.Has(ChannelRegistry.GLat).Should().BeTrue();
+        decoded.Has(ChannelRegistry.Steer).Should().BeTrue();
     }
 
     [Fact]

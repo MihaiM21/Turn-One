@@ -68,23 +68,24 @@ namespace Infrastructure.Services
                     user.EmailConfirmationToken = GenerateRandomToken();
                     user.EmailConfirmationTokenExpires = DateTime.UtcNow.AddDays(1);
                     await _context.SaveChangesAsync();
-                    
-                    // Resend confirmation email
-                    try
-                    {
-                        var confirmationLink = $"{_appBaseUrl}/auth/confirm-email?token={user.EmailConfirmationToken}";
-                        await _emailService.SendEmailConfirmationAsync(user.Email, confirmationLink);
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger?.LogError(ex, "Failed to resend confirmation email to {email}", user.Email);
-                    }
+                }
+
+                // Send the link again, also when the first one still works: they may never have got that email.
+                // Only the right password reaches this, and sign-in is rate limited.
+                try
+                {
+                    var confirmationLink = $"{_appBaseUrl}/auth/confirm-email?token={user.EmailConfirmationToken}";
+                    await _emailService.SendEmailConfirmationAsync(user.Email, confirmationLink);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.LogError(ex, "Failed to resend confirmation email to {email}", user.Email);
                 }
 
                 return new AuthResponseDto
                 {
                     Success = false,
-                    Message = "Please confirm your email address to login. We've sent a new confirmation link to your email.",
+                    Message = "Confirm your email first. We’ve just sent you the link again.",
                     EmailConfirmed = false
                 };
             }
@@ -159,20 +160,13 @@ namespace Infrastructure.Services
                 Email = registerDto.Email,
                 Username = registerDto.Username,
                 Password = passwordHash,
-                Role = registerDto.Email == "mihai@t1f1.com" ? Domain.Enums.Role.ADMIN : Domain.Enums.Role.USER,
+                // The first admin comes from the server's settings (Admin:BootstrapEmail), others from an admin.
+                Role = Domain.Enums.Role.USER,
                 CreatedAt = DateTime.UtcNow,
                 IsEmailConfirmed = false,
                 EmailConfirmationToken = emailConfirmationToken,
                 EmailConfirmationTokenExpires = DateTime.UtcNow.AddDays(1) // Token valid for 1 day
             };
-            
-            // For admin user, auto-confirm email
-            if (user.Role == Domain.Enums.Role.ADMIN)
-            {
-                user.IsEmailConfirmed = true;
-                user.EmailConfirmationToken = null;
-                user.EmailConfirmationTokenExpires = null;
-            }
             
             // Save to database
             _context.Users.Add(user);
@@ -181,27 +175,21 @@ namespace Infrastructure.Services
             // Generate JWT token
             var token = GenerateJwtToken(user);
             
-            // Send confirmation email for non-admin users
-            if (user.Role != Domain.Enums.Role.ADMIN)
+            try
             {
-                try
-                {
-                    var confirmationLink = $"{_appBaseUrl}/auth/confirm-email?token={emailConfirmationToken}";
-                    await _emailService.SendEmailConfirmationAsync(user.Email, confirmationLink);
-                }
-                catch (Exception)
-                {
-                    // Log email sending failure, but continue with registration
-                    // Consider adding a retry mechanism or notifying admins
-                }
+                var confirmationLink = $"{_appBaseUrl}/auth/confirm-email?token={emailConfirmationToken}";
+                await _emailService.SendEmailConfirmationAsync(user.Email, confirmationLink);
+            }
+            catch (Exception)
+            {
+                // Log email sending failure, but continue with registration
+                // Consider adding a retry mechanism or notifying admins
             }
             
             return new AuthResponseDto
             {
                 Success = true,
-                Message = user.Role == Domain.Enums.Role.ADMIN 
-                    ? "Registration successful" 
-                    : "Registration successful. Please check your email to confirm your account.",
+                Message = "Registration successful. Please check your email to confirm your account.",
                 Token = token,
                 Username = user.Username,
                 Expiration = DateTime.UtcNow.AddDays(7), // Token expiration date

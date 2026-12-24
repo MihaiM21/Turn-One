@@ -1,19 +1,11 @@
 # Multi-stage build for optimized production image
 
 # Base image
-FROM node:20-slim AS base
+FROM node:24-slim AS base
 WORKDIR /app
 
 # Install dependencies only when needed
 FROM base AS deps
-# Install required packages for building native modules
-RUN apt-get update && apt-get install -y \
-    python3 \
-    make \
-    g++ \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
 COPY turn-one-client/package*.json ./
 RUN npm ci
 
@@ -21,18 +13,24 @@ RUN npm ci
 FROM base AS builder
 WORKDIR /app
 
-# Accept build arguments
+# Written into the pages at build time (docker-compose.yml, build args)
 ARG NEXT_PUBLIC_BACKEND_URL
 ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
-ARG NEXT_PUBLIC_F1_PROXY_URL
-ENV NEXT_PUBLIC_F1_PROXY_URL=$NEXT_PUBLIC_F1_PROXY_URL
+ARG NEXT_PUBLIC_SITE_URL
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
+ARG NEXT_PUBLIC_DISCORD_URL
+ENV NEXT_PUBLIC_DISCORD_URL=$NEXT_PUBLIC_DISCORD_URL
+ARG NEXT_PUBLIC_GOOGLE_VERIFICATION
+ENV NEXT_PUBLIC_GOOGLE_VERIFICATION=$NEXT_PUBLIC_GOOGLE_VERIFICATION
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY turn-one-client/ ./
 
 # Set environment variables for build
-ENV NEXT_TELEMETRY_DISABLED 1
-ENV NODE_ENV production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV NODE_ENV=production
 
 # Build the application
 RUN npm run build
@@ -41,10 +39,10 @@ RUN npm run build
 FROM base AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# curl is needed by the HEALTHCHECK below (and compose's healthcheck). node:20-slim
+# curl is needed by the HEALTHCHECK below (and compose's healthcheck). node:24-slim
 # doesn't ship it, and the copy in the deps stage doesn't carry over to this stage.
 RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
@@ -71,8 +69,8 @@ USER nextjs
 
 EXPOSE 3000
 
-ENV PORT 3000
-ENV HOSTNAME "0.0.0.0"
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \

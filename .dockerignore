@@ -1,0 +1,25 @@
+# The images are built from turn-one-backend/, turn-one-client/ and docker/. Everything else stays out of the build.
+.git
+.github
+.claude
+.idea
+docs
+infra
+scripts
+3D Blender
+
+# Made while building, on any machine
+**/node_modules
+**/.next
+turn-one-backend/**/bin
+turn-one-backend/**/obj
+
+# Settings and secrets reach a container through its environment, never through its image
+**/.env*
+turn-one-backend/API/appsettings*.json
+
+# What a locally run API writes. Its backups hold every account.
+turn-one-backend/API/logs
+turn-one-backend/API/backups
+turn-one-backend/API/wwwroot/uploads
+**/*.zip.partial

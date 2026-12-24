@@ -1,6 +1,7 @@
 'use client';
 
 import { getAuthToken, notifyUnauthorized } from './auth-utils';
+import { noticeAnswer } from '@/lib/maintenance';
 import { cachedFetchJson, dedupedFetchBlob, type FetchOptions } from './cache/request-cache';
 import { sanitizeErrorMessage } from './api-error-message';
 
@@ -64,6 +65,7 @@ export async function fetchWithAuth<T>(
       // Try to parse error message from response
       try {
         const errorData = await response.json();
+        noticeAnswer(response.status, errorData);
         throw new Error(
           errorData.message ||
           errorData.error ||
@@ -75,6 +77,7 @@ export async function fetchWithAuth<T>(
       }
     }
 
+    noticeAnswer(response.status);
     const data = await response.json();
     return data as T;
   } catch (error) {

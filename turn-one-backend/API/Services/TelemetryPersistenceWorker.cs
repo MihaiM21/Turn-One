@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Domain.Enums;
+using Infrastructure.Services.Restore;
 using System.Threading.Channels;
 
 namespace API.Services;
@@ -9,12 +10,14 @@ public class TelemetryPersistenceWorker : BackgroundService
     private readonly Channel<TickItem> _tickChannel;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<TelemetryPersistenceWorker> _logger;
+    private readonly MaintenanceGate _gate;
 
-    public TelemetryPersistenceWorker(Channel<TickItem> tickChannel, IServiceProvider serviceProvider, ILogger<TelemetryPersistenceWorker> logger)
+    public TelemetryPersistenceWorker(Channel<TickItem> tickChannel, IServiceProvider serviceProvider, ILogger<TelemetryPersistenceWorker> logger, MaintenanceGate gate)
     {
         _tickChannel = tickChannel;
         _serviceProvider = serviceProvider;
         _logger = logger;
+        _gate = gate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -50,7 +53,12 @@ public class TelemetryPersistenceWorker : BackgroundService
 
                 if (batch.Any())
                 {
-                    await FlushBatchAsync(batch);
+                    var generation = _gate.Generation;
+                    using (await _gate.EnterWorkAsync(stoppingToken))
+                    {
+                        // Ticks from before a restore are of sessions that are gone.
+                        if (generation == _gate.Generation) await FlushBatchAsync(batch);
+                    }
                     batch.Clear();
                 }
             }

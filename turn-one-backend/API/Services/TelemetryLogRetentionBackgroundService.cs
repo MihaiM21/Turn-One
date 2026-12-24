@@ -1,4 +1,5 @@
 using Infrastructure;
+using Infrastructure.Services.Restore;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
@@ -11,14 +12,17 @@ public class TelemetryLogRetentionBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<TelemetryLogRetentionBackgroundService> _logger;
+    private readonly MaintenanceGate _gate;
     private readonly TimeSpan _checkInterval = TimeSpan.FromHours(1);
 
     public TelemetryLogRetentionBackgroundService(
         IServiceProvider serviceProvider,
-        ILogger<TelemetryLogRetentionBackgroundService> logger)
+        ILogger<TelemetryLogRetentionBackgroundService> logger,
+        MaintenanceGate gate)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
+        _gate = gate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -32,6 +36,7 @@ public class TelemetryLogRetentionBackgroundService : BackgroundService
         {
             try
             {
+                using var work = await _gate.EnterWorkAsync(stoppingToken);
                 await PruneAsync(stoppingToken);
             }
             catch (Exception ex)

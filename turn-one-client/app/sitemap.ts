@@ -20,12 +20,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // and would waste crawl budget on auth-redirect shells.
   const staticPages = [
     { url: '', changeFrequency: 'daily' as const, priority: 1.0 },
-    { url: '/about', changeFrequency: 'monthly' as const, priority: 0.6 },
+    { url: '/company', changeFrequency: 'monthly' as const, priority: 0.6 },
     { url: '/features', changeFrequency: 'monthly' as const, priority: 0.8 },
     { url: '/pricing', changeFrequency: 'monthly' as const, priority: 0.7 },
-    { url: '/news', changeFrequency: 'daily' as const, priority: 0.8 },
-    { url: '/examples', changeFrequency: 'monthly' as const, priority: 0.6 },
-    { url: '/api-launch', changeFrequency: 'monthly' as const, priority: 0.6 },
+    { url: '/download', changeFrequency: 'monthly' as const, priority: 0.8 },
+    { url: '/explore', changeFrequency: 'monthly' as const, priority: 0.6 },
     { url: '/contact', changeFrequency: 'yearly' as const, priority: 0.5 },
     { url: '/privacy', changeFrequency: 'yearly' as const, priority: 0.3 },
     { url: '/terms', changeFrequency: 'yearly' as const, priority: 0.3 },

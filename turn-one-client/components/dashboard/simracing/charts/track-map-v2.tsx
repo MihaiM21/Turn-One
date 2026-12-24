@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { Select } from "@/components/workbench/select";
+import { useUnits } from "@/hooks/use-units";
+import { withUnit } from "@/lib/units";
 import type { DistanceSample } from "@/lib/simracing/analysis";
 import type { LapCornerDto, MultiChannelChartData } from "@/lib/simracing/protocol";
 import { TrackMap } from "./track-map";
@@ -15,7 +18,7 @@ const MODES: { key: TrackMapV2ColorMode; label: string }[] = [
     { key: "gear", label: "Gear" },
     { key: "throttle", label: "Throttle" },
     { key: "brake", label: "Brake" },
-    { key: "delta", label: "Delta" },
+    { key: "delta", label: "Time gap" },
 ];
 
 export interface TrackMapV2Lap {
@@ -41,7 +44,6 @@ export interface TrackMapV2Props {
     centerline?: number[] | null;
     laps: TrackMapV2Lap[];
     referenceLapId: string;
-    height?: number;
     colorMode?: TrackMapV2ColorMode;
     /**
      * Old-`TrackMap` fallback inputs. When geometry can't be built from XY or a centreline, and
@@ -193,13 +195,13 @@ export function TrackMapV2({
     centerline,
     laps,
     referenceLapId,
-    height = 420,
     colorMode: controlledMode,
     fallbackSamples,
     fallbackRaw,
 }: TrackMapV2Props) {
     const [mode, setMode] = useState<TrackMapV2ColorMode>(controlledMode ?? "speed");
     const activeMode = controlledMode ?? mode;
+    const { speed } = useUnits();
     const sync = useCursorSync();
     const svgRef = useRef<SVGSVGElement>(null);
 
@@ -345,12 +347,10 @@ export function TrackMapV2({
 
     if (!geometry) {
         if (fallbackSamples && fallbackRaw) {
-            return <TrackMap samples={fallbackSamples} raw={fallbackRaw} height={height} />;
+            return <TrackMap samples={fallbackSamples} raw={fallbackRaw} />;
         }
         return (
-            <div className="flex h-48 items-center justify-center font-mono text-sm text-zinc-600">
-                No position data for this lap
-            </div>
+            <p className="px-3 text-ink-mid">These laps have no positions, so there is no line to draw.</p>
         );
     }
 
@@ -359,42 +359,23 @@ export function TrackMapV2({
         hoveredLap && geometry ? Math.max(0, Math.min(geometry.points.length - 1, Math.round((sync.distance ?? 0) / (refLap?.stepM || 1)))) : null;
 
     return (
-        <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                    {MODES.map(m => (
-                        <button
-                            key={m.key}
-                            type="button"
-                            onClick={() => setMode(m.key)}
-                            aria-pressed={activeMode === m.key}
-                            className={`h-7 border px-2.5 text-[11px] font-bold transition-colors ${
-                                activeMode === m.key
-                                    ? "border-zinc-700 bg-zinc-800 text-white"
-                                    : "border-zinc-800 bg-zinc-950 text-zinc-500 hover:text-zinc-300"
-                            }`}
-                        >
-                            {m.label}
-                        </button>
-                    ))}
-                </div>
-
+        <div className="flex h-full flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3">
+                <Select label="Colour" compact value={activeMode} options={MODES.map(m => ({ value: m.key, label: m.label }))} onChange={setMode} />
                 {hoverIdx != null ? (
-                    <div className="flex gap-3 font-mono text-[11px] tabular-nums text-zinc-400">
+                    <div className="flex gap-3 font-figures text-[13px] text-ink-mid">
                         <span>{formatDistance(sync.distance ?? 0)}</span>
-                        {toArray(refLap?.speed) ? (
-                            <span className="text-white">{Math.round(toArray(refLap!.speed)![hoverIdx] ?? 0)} km/h</span>
-                        ) : null}
-                        {toArray(refLap?.gear) ? <span>G{Math.round(toArray(refLap!.gear)![hoverIdx] ?? 0)}</span> : null}
+                        {toArray(refLap?.speed) ? <span className="text-ink">{withUnit(speed, toArray(refLap!.speed)![hoverIdx] ?? 0)}</span> : null}
+                        {toArray(refLap?.gear) ? <span>Gear {Math.round(toArray(refLap!.gear)![hoverIdx] ?? 0)}</span> : null}
                     </div>
                 ) : null}
             </div>
 
-            <div style={{ height }} className="w-full">
+            <div className="relative min-h-0 flex-1">
                 <svg
                     ref={svgRef}
                     viewBox={geometry.viewBox}
-                    className="h-full w-full"
+                    className="absolute inset-0 size-full"
                     preserveAspectRatio="xMidYMid meet"
                     onMouseMove={e => {
                         const d = distanceFromClientPoint(e.clientX, e.clientY);
@@ -486,7 +467,7 @@ export function TrackMapV2({
                                 fontSize={11}
                                 textAnchor="middle"
                                 fill="#a1a1aa"
-                                className="select-none font-mono"
+                                className="select-none font-figures"
                             >
                                 {cornerLabel(c)}
                             </text>
@@ -513,21 +494,15 @@ export function TrackMapV2({
                 </svg>
             </div>
 
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-400">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 px-3 py-1.5 font-figures text-[13px]">
                 {laps.map(l => (
                     <span key={l.id} className="inline-flex items-center gap-1.5">
-                        <span
-                            className="inline-block h-0.5 w-4"
-                            style={{
-                                background: l.color,
-                                borderTop: l.id === referenceLapId ? undefined : `2px solid ${l.color}`,
-                            }}
-                        />
+                        <span aria-hidden="true" className="inline-block w-4 border-t-2" style={{ borderColor: l.color }} />
                         {l.label}
-                        {l.id === referenceLapId ? <span className="text-zinc-600">(reference)</span> : null}
+                        {l.id === referenceLapId ? <span className="text-ink-dim">reference</span> : null}
                     </span>
                 ))}
-                <span className="ml-auto text-zinc-600">hover for cursor · click to zoom ±150 m</span>
+                <span className="ml-auto text-ink-dim">Click to zoom the traces.</span>
             </div>
         </div>
     );

@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Select } from "@/components/workbench/select";
+import { useUnits } from "@/hooks/use-units";
+import { withUnit } from "@/lib/units";
 import type { DistanceSample } from "@/lib/simracing/analysis";
 import type { MultiChannelChartData } from "@/lib/simracing/protocol";
 import { buildTrackPath, buildRibbonPath, pointAtDistance } from "@/lib/simracing/track-map";
@@ -23,7 +26,6 @@ interface TrackMapProps {
     deltaByDistance?: { distance: number; delta: number }[] | null;
     cursorDistance?: number | null;
     onCursorChange?: (distance: number | null) => void;
-    height?: number;
 }
 
 /**
@@ -38,9 +40,9 @@ export function TrackMap({
     deltaByDistance = null,
     cursorDistance = null,
     onCursorChange,
-    height = 340,
 }: TrackMapProps) {
     const [mode, setMode] = useState<ColorMode>("speed");
+    const { speed } = useUnits();
 
     const path = useMemo(() => {
         const real = buildTrackPath(samples, raw);
@@ -88,47 +90,25 @@ export function TrackMap({
 
     const modes = deltaByDistance?.length ? [...MODES, { key: "delta" as ColorMode, label: "Delta" }] : MODES;
 
-    if (!samples.length) {
-        return (
-            <div className="flex h-48 items-center justify-center font-mono text-sm text-zinc-600">
-                No position data for this lap
-            </div>
-        );
-    }
+    if (!samples.length) return <p className="px-3 text-ink-mid">This lap has no positions to draw.</p>;
 
     return (
-        <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap gap-1.5">
-                    {modes.map(m => (
-                        <button
-                            key={m.key}
-                            onClick={() => setMode(m.key)}
-                            aria-pressed={mode === m.key}
-                            className={`h-7 border px-2.5 text-[11px] font-bold transition-colors ${
-                                mode === m.key
-                                    ? "border-primary/50 bg-primary/10 text-primary"
-                                    : "border-zinc-800 text-zinc-500 hover:text-zinc-300"
-                            }`}
-                        >
-                            {m.label}
-                        </button>
-                    ))}
-                </div>
-
+        <div className="flex h-full flex-col">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3">
+                <Select label="Colour" compact value={mode} options={modes.map(m => ({ value: m.key, label: m.label }))} onChange={setMode} />
                 {hoveredSample ? (
-                    <div className="flex gap-3 font-mono text-[11px] tabular-nums text-zinc-400">
+                    <div className="flex gap-3 font-figures text-[13px] text-ink-mid">
                         <span>{formatDistance(hoveredSample.distance)}</span>
-                        <span className="text-white">{Math.round(hoveredSample.speedKmh)} km/h</span>
-                        <span>G{hoveredSample.gear}</span>
+                        <span className="text-ink">{withUnit(speed, hoveredSample.speedKmh)}</span>
+                        <span>Gear {hoveredSample.gear}</span>
                     </div>
                 ) : null}
             </div>
 
-            <div style={{ height }} className="w-full">
+            <div className="relative min-h-0 flex-1">
                 <svg
                     viewBox={path.viewBox}
-                    className="h-full w-full"
+                    className="absolute inset-0 size-full"
                     preserveAspectRatio="xMidYMid meet"
                     onMouseLeave={() => onCursorChange?.(null)}
                 >
@@ -179,11 +159,7 @@ export function TrackMap({
                 </svg>
             </div>
 
-            {!path.ok ? (
-                <p className="text-[11px] text-zinc-600">
-                    Track shape unavailable for this session — showing the lap as a distance ribbon instead.
-                </p>
-            ) : null}
+            {!path.ok ? <p className="px-3 py-1.5 text-[13px] text-ink-dim">This session has no track shape, so the lap is drawn as a straight line.</p> : null}
         </div>
     );
 }

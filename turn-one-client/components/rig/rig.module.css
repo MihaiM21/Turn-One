@@ -1,0 +1,97 @@
+/* The 3D instrument. `data-rig="live"` on <html> means it is being drawn. */
+
+.canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  /* The largest the screen gets on a phone, so hiding the address bar doesn't redraw everything. */
+  height: 100vh;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.lines {
+  composes: canvas;
+  z-index: 1;
+}
+
+.lines path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--bone) 65%, transparent);
+}
+
+.lines circle {
+  fill: var(--bone);
+}
+
+.dash {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  opacity: 0;
+  pointer-events: none;
+  font: 800 1em/1 var(--font-mono);
+  letter-spacing: -0.06em;
+  color: #fff8ea;
+  text-shadow: 0 0 0.2em color-mix(in srgb, var(--bone) 65%, transparent);
+}
+
+.dash span:last-child {
+  font-size: 0.36em;
+  color: #cfc8bb;
+}
+
+/* A picture of each scene. It is what everybody gets first, and all there is with reduced motion or on
+   a device that can't keep up. */
+.poster {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    display 0.25s allow-discrete;
+}
+
+.poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+:global(html[data-rig="live"]) .poster {
+  opacity: 0;
+  /* Not only transparent: a lazy picture that isn't displayed is never downloaded. */
+  display: none;
+}
+
+/* The same as the drawing in words: read out always, seen only when nothing is drawn. */
+:global(html[data-rig="live"]) .still {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Labels sit on the drawing, so they only exist while it is drawn. */
+.label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  opacity: 0;
+}
+
+:global(html:not([data-rig="live"])) .label {
+  display: none;
+}

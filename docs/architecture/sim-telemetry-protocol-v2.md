@@ -133,6 +133,10 @@ Same shapes as v1 (`docs/architecture/sim-racing-telemetry.md`). `session_end.da
 
 - Every v2 tick is written to InfluxDB (`msgType = "tick"`, single bucket `telemetry`) — no decimation.
 - Ticks are also buffered per session; on `lap` increment the buffer becomes a `LapJob` → `LapProcessor` → Postgres `TelemetryLap` + `LapTelemetry` (2 m distance grid, float32 + Brotli) + `LapCorner` rows, and the per-`(source, trackId)` `TrackProfile` is updated.
+- **Distance starts at the timing line** (`LapLine`). ACC and AC send how far round their own spline the car is, and on some tracks the spline begins well away from the line (at Silverstone 124 m past it). The line is where the lap clock restarts at speed. Live pages and laps get the distance from there; InfluxDB keeps what the sim sent, and a rebuild applies the same rule.
+- **The lap counter can be late** (`LapCutRule.IsLateCounter`). ACC restarts the lap clock a tick before the counter moves. What was buffered is put aside for two seconds: if the counter follows it is the finished lap, if not it was an out-lap.
+- **A recording that stops** (the game is closed, the connection drops): right after the line, the finished lap still counts. Before it, a lap with at least 90 % of the track is kept as `Partial`, without a lap time, and never counts. The same goes for a lap whose samples cover less than 95 % of the time the sim gave it.
+- A `Partial` lap is replaced when Link uploads the whole one, and `sessions/{id}/end` lists it as missing.
 - Live fan-out over SignalR `SimTelemetryHub.ReceiveTelemetry("tick", payload, ts)` is unchanged in shape.
 
 ## 7. Versioning

@@ -2,12 +2,16 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type uPlot from "uplot";
+import { toolClass } from "@/components/workbench/panel";
+import { useUnits } from "@/hooks/use-units";
+import { formatLapTime } from "@/lib/lap/format";
+import type { Unit } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { CHART, formatDistance } from "../chart-theme";
 import { cornerOverlayPlugin, type OverlayCorner } from "./corner-overlay";
 import { CornerRibbon } from "./corner-ribbon";
 import { useCursorSync } from "./cursor-sync";
-import { CURSOR_BASE, DEFAULT_PANES, PANE_LAYOUT, PANE_META, distanceAxis, trimNumber, valueAxis } from "./uplot-theme";
+import { CURSOR_BASE, DEFAULT_PANES, PANE_LAYOUT, PANE_META, trimNumber, valueAxis, xAxis } from "./uplot-theme";
 import { useUPlot } from "./use-uplot";
 import { useLatest } from "./use-latest";
 import { wheelZoomPlugin } from "./wheel-zoom";
@@ -39,6 +43,8 @@ export interface UPlotTracesProps {
     sectorBoundariesM?: number[];
     /** Base pane height; each channel scales it by its `weight`. */
     paneHeight?: number;
+    /** The room there is: the panes share it, in place of `paneHeight`. */
+    fillHeight?: number;
     /** Show an on/off toggle strip for the available channels. */
     channelToggles?: boolean;
     /** Show the corner / sector ribbon above the first pane. */
@@ -59,6 +65,7 @@ export function UPlotTraces({
     cornerSource,
     sectorBoundariesM,
     paneHeight = 110,
+    fillHeight,
     channelToggles = true,
     ribbon = true,
     className,
@@ -79,42 +86,29 @@ export function UPlotTraces({
     const [hover, setHover] = useState<number | null>(null);
     const hoverIdx = hover == null ? null : nearestIndex(x, hover);
 
+    // Under the panes' own share: the buttons, the ribbon, a title for each pane and the legend.
+    const weights = active.reduce((sum, k) => sum + (PANE_META[k].weight ?? 1), 0);
+    const each = fillHeight && weights ? Math.max(72, Math.floor((fillHeight - 92 - active.length * 25) / weights)) : paneHeight;
+
     return (
-        <div className={cn("space-y-2", className)}>
+        <div className={className}>
             {channelToggles && !panes ? (
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1 px-1 pb-1">
                     {available.map(k => {
                         const on = enabled.includes(k);
                         return (
-                            <button
-                                key={k}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => setEnabled(e => (on ? e.filter(v => v !== k) : [...e, k]))}
-                                className={cn(
-                                    "border px-2 py-0.5 text-[11px] font-medium transition-colors",
-                                    on
-                                        ? "border-zinc-700 bg-zinc-800 text-white"
-                                        : "border-zinc-800 bg-zinc-950 text-zinc-500 hover:text-zinc-300"
-                                )}
-                                style={on ? { borderColor: PANE_META[k].color } : undefined}
-                            >
+                            <button key={k} type="button" aria-pressed={on} onClick={() => setEnabled(e => (on ? e.filter(v => v !== k) : [...e, k]))} className={toolClass}>
                                 {PANE_META[k].label}
                             </button>
                         );
                     })}
                     <span className="ml-auto flex items-center gap-2">
                         {sync.zoom ? (
-                            <span className="font-mono text-[10px] text-zinc-500">
+                            <span className="font-figures text-[13px] text-ink-dim">
                                 {formatDistance(sync.zoom[0])} – {formatDistance(sync.zoom[1])}
                             </span>
                         ) : null}
-                        <button
-                            type="button"
-                            onClick={() => sync.resetZoom()}
-                            disabled={!sync.zoom}
-                            className="border border-zinc-800 px-2 py-0.5 text-[11px] text-zinc-400 hover:text-white disabled:opacity-40"
-                        >
+                        <button type="button" onClick={() => sync.resetZoom()} disabled={!sync.zoom} className={`${toolClass} disabled:opacity-40`}>
                             Fit lap
                         </button>
                     </span>
@@ -122,11 +116,9 @@ export function UPlotTraces({
             ) : null}
 
             {active.length === 0 ? (
-                <div className="flex h-32 items-center justify-center font-mono text-sm text-zinc-600">
-                    No channels to plot
-                </div>
+                <p className="px-3 py-2 text-ink-mid">Pick a trace to show.</p>
             ) : (
-                <div className="border border-zinc-800 bg-zinc-950">
+                <div>
                     {ribbon ? <CornerRibbon x={x} corners={corners} sectorBoundariesM={sectorBoundariesM} /> : null}
                     {active.map((key, i) => (
                         <TracePane
@@ -137,7 +129,7 @@ export function UPlotTraces({
                             reference={reference}
                             corners={corners}
                             showXAxis={i === active.length - 1}
-                            height={Math.round(paneHeight * (PANE_META[key].weight ?? 1))}
+                            height={Math.round(each * (PANE_META[key].weight ?? 1))}
                             hoverIdx={hoverIdx}
                             hoverX={hover}
                             onHover={setHover}
@@ -147,19 +139,16 @@ export function UPlotTraces({
                 </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1.5 font-figures text-[13px]">
                 {laps.map(l => (
                     <span key={l.id} className="inline-flex items-center gap-1.5">
-                        <span
-                            className="inline-block h-0.5 w-4"
-                            style={{ background: l.dashed ? "transparent" : l.color, borderTop: l.dashed ? `2px dashed ${l.color}` : undefined }}
-                        />
-                        <span style={{ color: l.color }}>{l.label}</span>
-                        {l.lapTimeMs ? <span className="font-mono tabular-nums text-zinc-500">{fmtLapTime(l.lapTimeMs)}</span> : null}
-                        {l === reference && laps.length > 1 ? <span className="text-zinc-600">reference</span> : null}
+                        <span aria-hidden="true" className="inline-block w-4 border-t-2" style={{ borderColor: l.color, borderStyle: l.dashed ? "dashed" : "solid" }} />
+                        {l.label}
+                        {l.lapTimeMs ? <span className="text-ink-mid">{formatLapTime(l.lapTimeMs)}</span> : null}
+                        {l === reference && laps.length > 1 ? <span className="text-ink-dim">reference</span> : null}
                     </span>
                 ))}
-                <span className="ml-auto text-zinc-600">drag to zoom · ctrl+wheel zoom · shift+wheel pan · double-click to fit</span>
+                <span className="ml-auto text-ink-dim">Drag to zoom. Double-click to fit.</span>
             </div>
         </div>
     );
@@ -181,22 +170,25 @@ interface TracePaneProps {
 
 function TracePane({ channel, x, laps, reference, corners, showXAxis, height, hoverIdx, hoverX, onHover, last }: TracePaneProps) {
     const meta = PANE_META[channel];
+    const units = useUnits();
+    const unit: Unit | null = channel === "speed" ? units.speed : channel.startsWith("tyreTemp") ? units.temperature : channel.startsWith("tyrePress") ? units.pressure : null;
+    const written = useCallback((v: number) => (unit ? unit.of(v) : v * (meta.scale ?? 1)), [unit, meta.scale]);
+    const axisKind = useCursorSync().axis.kind;
     const cornersRef = useLatest(corners);
     const lapsRef = useLatest(laps);
 
     const data = useMemo<uPlot.AlignedData>(() => {
-        const scale = meta.scale ?? 1;
         const xs = Array.from(x);
         const ys = laps.map(l => {
             const src = l.channels[channel];
             if (!src) return xs.map(() => null);
             return xs.map((_, i) => {
                 const v = src[i];
-                return v == null || Number.isNaN(v) ? null : v * scale;
+                return v == null || Number.isNaN(v) ? null : written(v);
             });
         });
         return [xs, ...ys] as uPlot.AlignedData;
-    }, [x, laps, channel, meta.scale]);
+    }, [x, laps, channel, written]);
 
     /** Per-lap [min, max] over the whole lap — the "at rest" readout. */
     const extents = useMemo(
@@ -211,9 +203,9 @@ function TracePane({ channel, x, laps, reference, corners, showXAxis, height, ho
                     if (v < min) min = v;
                     if (v > max) max = v;
                 }
-                return Number.isFinite(min) ? ([min * (meta.scale ?? 1), max * (meta.scale ?? 1)] as [number, number]) : null;
+                return Number.isFinite(min) ? ([written(min), written(max)] as [number, number]) : null;
             }),
-        [laps, channel, meta.scale]
+        [laps, channel, written]
     );
 
     const buildOptions = useCallback(
@@ -231,8 +223,8 @@ function TracePane({ channel, x, laps, reference, corners, showXAxis, height, ho
                     : { range: (_u, min, max) => padRange(min, max, meta) },
             },
             axes: [
-                { ...distanceAxis(), show: showXAxis, size: showXAxis ? PANE_LAYOUT.xAxisHeight : 0 },
-                valueAxis(meta.unit, { discrete: meta.discrete }),
+                { ...xAxis(axisKind), show: showXAxis, size: showXAxis ? PANE_LAYOUT.xAxisHeight : 0 },
+                valueAxis(unit?.name ?? meta.unit, { discrete: meta.discrete }),
             ],
             series: [
                 { label: "Distance" },
@@ -258,40 +250,38 @@ function TracePane({ channel, x, laps, reference, corners, showXAxis, height, ho
                 })),
             ],
         }),
-        [meta, showXAxis, cornersRef, lapsRef]
+        [meta, unit, showXAxis, cornersRef, lapsRef, axisKind]
     );
 
     const { containerRef } = useUPlot({
         buildOptions,
         data,
         height,
-        deps: [laps.length, channel, showXAxis],
+        deps: [laps.length, channel, showXAxis, axisKind],
         onCursor: onHover,
     });
 
     const fmt = (v: number) => (meta.discrete ? String(Math.round(v)) : trimNumber(v));
-    const refVal = reference && hoverIdx != null ? valueAt(reference, channel, hoverIdx, meta.scale) : null;
+    const refVal = reference && hoverIdx != null ? valueAt(reference, channel, hoverIdx, written) : null;
 
     return (
-        <div className={cn("bg-zinc-950", !last && "border-b border-zinc-800/70")}>
-            {/* Fixed header: never shares pixels with the canvas, so nothing can overlap the axis or data. */}
-            <div className="flex h-6 items-center gap-3 border-b border-zinc-900 px-2 font-mono text-[10px]">
+        <div className={cn(!last && "border-b border-panel-line")}>
+            {/* Its own line: nothing can overlap the axis or the data. */}
+            <div className="flex h-6 items-center gap-3 border-t border-panel-line px-3 font-figures text-[13px]">
                 <span className="flex items-baseline gap-1.5">
-                    <span className="uppercase tracking-[0.2em]" style={{ color: meta.color }}>
-                        {meta.label}
-                    </span>
-                    {meta.unit ? <span className="text-zinc-600">{meta.unit}</span> : null}
+                    <span className="font-semibold">{meta.label}</span>
+                    {(unit?.name ?? meta.unit) ? <span className="text-ink-dim">{unit?.name ?? meta.unit}</span> : null}
                 </span>
                 <span className="ml-auto flex items-center gap-3 tabular-nums">
                     {hoverIdx != null
                         ? laps.map(l => {
-                              const v = valueAt(l, channel, hoverIdx, meta.scale);
+                              const v = valueAt(l, channel, hoverIdx, written);
                               const showDelta = reference && l !== reference && v != null && refVal != null && !meta.discrete;
                               return (
                                   <span key={l.id} className="inline-flex items-baseline gap-1">
                                       <span style={{ color: l.color }}>{v == null ? "—" : fmt(v)}</span>
                                       {showDelta ? (
-                                          <span className={cn("text-[9px]", v - refVal > 0 ? "text-zinc-400" : "text-zinc-500")}>
+                                          <span className="text-ink-dim">
                                               {v - refVal >= 0 ? "+" : ""}
                                               {fmt(v - refVal)}
                                           </span>
@@ -303,14 +293,14 @@ function TracePane({ channel, x, laps, reference, corners, showXAxis, height, ho
                               const e = extents[i];
                               if (!e) return null;
                               return (
-                                  <span key={l.id} className="text-zinc-500">
+                                  <span key={l.id} className="text-ink-dim">
                                       <span style={{ color: l.color }}>{fmt(e[0])}</span>
-                                      <span className="text-zinc-700"> – </span>
+                                      <span> – </span>
                                       <span style={{ color: l.color }}>{fmt(e[1])}</span>
                                   </span>
                               );
                           })}
-                    {hoverX != null ? <span className="text-zinc-600">@ {formatDistance(hoverX)}</span> : null}
+                    {hoverX != null ? <span className="text-ink-dim">@ {formatDistance(hoverX)}</span> : null}
                 </span>
             </div>
             <div ref={containerRef} className="w-full" style={{ height }} />
@@ -318,9 +308,9 @@ function TracePane({ channel, x, laps, reference, corners, showXAxis, height, ho
     );
 }
 
-function valueAt(lap: TraceLap, channel: string, idx: number, scale = 1): number | null {
+function valueAt(lap: TraceLap, channel: string, idx: number, written: (v: number) => number): number | null {
     const v = lap.channels[channel]?.[idx];
-    return v == null || Number.isNaN(v) ? null : v * scale;
+    return v == null || Number.isNaN(v) ? null : written(v);
 }
 
 function padRange(min: number, max: number, meta: { discrete?: boolean; symmetric?: boolean }): [number, number] {
@@ -365,14 +355,17 @@ const stepped: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) => {
     return { stroke, fill: null, clip: null };
 };
 
+/** Index of the x value nearest `value`; x must be increasing but need not be evenly spaced (time axis). */
 export function nearestIndex(x: Float32Array | number[], value: number) {
     if (!x.length) return null;
-    const step = x.length > 1 ? x[1] - x[0] : 1;
-    return Math.max(0, Math.min(x.length - 1, Math.round((value - x[0]) / step)));
-}
-
-function fmtLapTime(ms: number) {
-    const m = Math.floor(ms / 60000);
-    const s = ((ms % 60000) / 1000).toFixed(3).padStart(6, "0");
-    return `${m}:${s}`;
+    if (value <= x[0]) return 0;
+    if (value >= x[x.length - 1]) return x.length - 1;
+    let lo = 0;
+    let hi = x.length - 1;
+    while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (x[mid] <= value) lo = mid;
+        else hi = mid;
+    }
+    return value - x[lo] <= x[hi] - value ? lo : hi;
 }

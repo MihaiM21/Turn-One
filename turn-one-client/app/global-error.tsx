@@ -1,60 +1,26 @@
-'use client';
+"use client";
 
-import { GeistSans } from 'geist/font/sans';
-import { GeistMono } from 'geist/font/mono';
-import { Button } from "@/components/ui/button";
-import { RefreshCcw, Home } from "lucide-react";
-import Link from "next/link";
 import { useEffect } from "react";
 
-export default function GlobalError({
-  error,
-  reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
-  useEffect(() => {
-    // Log the error to an error reporting service
-    console.error(error);
-  }, [error]);
-
+/** When even the frame around every page fails. It stands alone: no fonts, styles or parts of ours to fail with it. */
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useEffect(() => console.error(error), [error]);
+  const button = { border: 0, borderRadius: 6, padding: "14px 22px", font: "600 17px system-ui, sans-serif", color: "#fff", cursor: "pointer", textDecoration: "none" };
   return (
-    <html lang="en" className="dark" style={{ colorScheme: "dark" }}>
-      <body className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
-        <div className="min-h-screen bg-gradient-to-br from-black via-red-950 to-black flex flex-col items-center justify-center p-6 text-white">
-          <div className="max-w-md text-center space-y-6">
-            <div className="space-y-2">
-              <h1 className="text-6xl font-bold text-red-500">500</h1>
-              <h2 className="text-3xl font-semibold">Critical Server Error</h2>
-              <p className="text-lg text-gray-300">
-                A critical error occurred. Please try again.
-              </p>
-            </div>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-6">
-              <Button 
-                variant="outline" 
-                className="border-red-600 text-red-400 hover:bg-red-900/20"
-                onClick={() => reset()}
-              >
-                <RefreshCcw className="mr-2 h-4 w-4" />
-                Try Again
-              </Button>
-              
-              <Button 
-                variant="ghost" 
-                className="text-gray-300 hover:text-white hover:bg-gray-800/50"
-                asChild
-              >
-                <Link href="/">
-                  <Home className="mr-2 h-4 w-4" />
-                  Return Home
-                </Link>
-              </Button>
-            </div>
-          </div>
-        </div>
+    <html lang="en" style={{ colorScheme: "dark", background: "#000" }}>
+      <body style={{ margin: 0, minHeight: "100vh", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 7vw", background: "#000", color: "#d2d2d2", font: "18px/1.5 system-ui, sans-serif" }}>
+        <title>Turn One didn’t load</title>
+        <h1 style={{ margin: 0, color: "#ede8de", fontSize: "clamp(2.4rem, 7vw, 4.5rem)", lineHeight: 1 }}>Turn One didn’t load</h1>
+        <p style={{ maxWidth: "50ch" }}>Something went wrong on our side. Your laps are safe: nothing here changes them.</p>
+        <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button type="button" onClick={reset} style={{ ...button, background: "#d40924" }}>
+            Try again
+          </button>
+          {/* A full load: the app that would follow a link is what failed. */}
+          <a href="/" style={{ ...button, background: "#262626" }}>
+            Go to the start
+          </a>
+        </p>
       </body>
     </html>
   );

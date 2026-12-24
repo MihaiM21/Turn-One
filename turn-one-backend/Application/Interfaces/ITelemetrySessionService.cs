@@ -15,6 +15,9 @@ public interface ITelemetrySessionService
     /// <summary>Protocol-v2 <c>session_start</c>: sets the v2 session columns and upserts the (Source, TrackId) <see cref="TrackProfile"/>.</summary>
     Task<TelemetrySession> StartOrUpsertSessionV2Async(StartSessionV2Request request);
 
+    /// <summary>Owner of the session, or null when no session with that id exists yet.</summary>
+    Task<Guid?> GetSessionOwnerAsync(Guid sessionId);
+
     Task EndSessionAsync(Guid sessionId, DateTime endedAt, int completedLaps, int bestLapMs);
     Task SetSessionStatusAsync(Guid sessionId, TelemetrySessionStatus status);
     Task TouchHeartbeatAsync(Guid sessionId, string? clientVersion, DateTime at);
@@ -26,9 +29,9 @@ public interface ITelemetrySessionService
     Task<List<TelemetrySessionDto>> GetPublicSessionsAsync();
     Task<TelemetrySessionDto?> GetSessionDetailAsync(Guid sessionId, Guid requestingUserId);
     Task UpdateVisibilityAsync(Guid sessionId, Guid userId, TelemetryVisibility visibility);
-    Task DeleteSessionAsync(Guid sessionId, Guid userId);
 
-    Task<List<SimUser>> GetLeaderboardsAsync(int limit = 50);
+    /// <summary>Drivers by distance, named the way each of them chose; the ones who chose "hidden" are left out.</summary>
+    Task<List<DriverTotalsDto>> GetDriverTotalsAsync(int limit = 50);
     Task RecordLapAsync(TelemetryLap lap);
     Task UpdateSimUserStatsAsync(Guid userId, double distanceKm, int playTimeSeconds, float highestSpeedKmh);
 }

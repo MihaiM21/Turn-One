@@ -1,0 +1,35 @@
+# The whole stack on your own machine: docker-compose.yml plus PostgreSQL and InfluxDB. Not for a server.
+#   docker compose --env-file docker/local.env -f docker-compose.yml -f docker-compose.local.yml up --build
+services:
+  api:
+    depends_on:
+      postgres:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=turnone
+      - POSTGRES_PASSWORD=local-only
+      - POSTGRES_DB=turnone
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "turnone"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  influxdb:
+    extends:
+      file: docker-compose.influxdb.yml
+      service: influxdb
+    # Only the API uses it here, so a port of your own stays free.
+    ports: !reset []
+
+volumes:
+  postgres-data:
+  influxdb-data:
+  influxdb-config:

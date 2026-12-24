@@ -1,430 +1,239 @@
 name: CI/CD Pipeline
 
+# Pull requests: secrets, tests and the site's build. Pushes to dev and master: the same tests, then the Docker images,
+# kept private on ghcr.io. A push to master also deploys them, once Aethera is set up (see the deploy job).
 on:
   push:
-    branches: [master, main, dev]
-    tags:
-      - 'v*'
+    branches: [master, dev]
   pull_request:
-    branches: [master, main]
+    branches: [master, dev]
+  # By hand on another branch it builds and tries the images too, tagged test-<commit>.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
-  DOTNET_VERSION: '9.0.x'
-  NODE_VERSION: '20'
-  REGISTRY: ghcr.io
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '24'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  # A newer push replaces the one running, but never on master, where it may be deploying.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
-  # ============================================
-  # LINT — FRONTEND
-  # ============================================
-  lint-frontend:
-    name: Lint Frontend
+  # The first three jobs skip the pull request from dev to master: every push to dev has already run them.
+
+  secret-scan:
+    name: Secret Scan (gitleaks)
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: turn-one-client/package-lock.json
+          fetch-depth: 0
 
-      - name: Install dependencies
-        working-directory: ./turn-one-client
-        run: npm ci --no-audit --no-fund
-
-      - name: Run ESLint
-        working-directory: ./turn-one-client
-        run: npm run lint
-        continue-on-error: true
-
-      - name: TypeScript type check
-        working-directory: ./turn-one-client
-        run: npm run type-check
-        continue-on-error: true
-
-  # ============================================
-  # LINT — BACKEND
-  # ============================================
-  lint-backend:
-    name: Lint Backend
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('turn-one-backend/**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-
-
-      - name: Restore dependencies
-        run: dotnet restore turn-one-backend/turn-one-backend.sln
-
-      - name: Format check
-        run: dotnet format turn-one-backend/turn-one-backend.sln --verify-no-changes --verbosity diagnostic
-        continue-on-error: true
-
-      - name: Build (static analysis)
-        run: dotnet build turn-one-backend/turn-one-backend.sln --no-restore --configuration Release /p:TreatWarningsAsErrors=false
-        continue-on-error: true
-
-  # ============================================
-  # BUILD — BACKEND
-  # ============================================
-  build-backend:
-    name: Build Backend (.NET 9)
-    runs-on: ubuntu-latest
-    needs: [lint-backend]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: ${{ env.DOTNET_VERSION }}
-
-      - name: Cache NuGet packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('turn-one-backend/**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-
-
-      - name: Restore dependencies
-        run: dotnet restore turn-one-backend/turn-one-backend.sln
-
-      - name: Build solution
-        run: dotnet build turn-one-backend/turn-one-backend.sln --no-restore --configuration Release
-
-      - name: Run tests
-        run: |
-          dotnet test turn-one-backend/turn-one-backend.sln \
-            --no-build \
-            --configuration Release \
-            --logger "trx;LogFileName=test-results.trx" \
-            --collect:"XPlat Code Coverage" \
-            --results-directory ./test-results \
-            -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=opencover
-        continue-on-error: true
-
-      - name: Upload test results
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: backend-test-results
-          path: test-results/
-          retention-days: 30
-          if-no-files-found: ignore
-
-      # Fix: --no-build reuses the build above instead of rebuilding
-      - name: Publish backend
-        run: dotnet publish turn-one-backend/API/API.csproj --no-build --configuration Release --output ./publish
-
-      - name: Upload backend artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-app
-          path: ./publish/
-          retention-days: 7
-
-  # ============================================
-  # BUILD — FRONTEND
-  # ============================================
-  build-frontend:
-    name: Build Frontend (Next.js 15)
-    runs-on: ubuntu-latest
-    needs: [lint-frontend]
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
-          cache-dependency-path: turn-one-client/package-lock.json
-
-      - name: Install dependencies
-        working-directory: ./turn-one-client
-        run: npm ci --no-audit --no-fund
-
-      - name: Cache Next.js build
-        uses: actions/cache@v4
-        with:
-          path: turn-one-client/.next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('turn-one-client/package-lock.json') }}
-          restore-keys: nextjs-${{ runner.os }}-
-
-      - name: Build Next.js application
-        working-directory: ./turn-one-client
+      - uses: gitleaks/gitleaks-action@v3
         env:
-          NODE_ENV: production
-          NEXT_TELEMETRY_DISABLED: 1
-        run: npm run build
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'
+          # A report would hold what it found, and anybody can download it while the repository is public.
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: 'false'
 
-      # Fix: upload standalone output only, not the whole .next/ (avoids including the cache)
-      - name: Upload frontend artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: frontend-app
-          compression-level: 0
-          path: |
-            turn-one-client/.next/standalone/
-            turn-one-client/.next/static/
-            turn-one-client/public/
-            turn-one-client/package.json
-            turn-one-client/next.config.ts
-          retention-days: 7
-
-  # ============================================
-  # DOCKER — API IMAGE
-  # Pushes to ghcr.io/<owner>/turn-one-api
-  #   master/main → :latest + :<branch>-<sha>
-  #   dev         → :dev    + :<branch>-<sha>
-  # ============================================
-  # docker-api:
-  #   name: Docker — API
-  #   runs-on: ubuntu-latest
-  #   needs: [build-backend]
-  #   if: github.event_name != 'pull_request'
-  #   permissions:
-  #     contents: read
-  #     packages: write
-
-  #   steps:
-  #     - uses: actions/checkout@v4
-
-  #     - name: Set up Docker Buildx
-  #       uses: docker/setup-buildx-action@v3
-
-  #     - name: Log in to GHCR
-  #       uses: docker/login-action@v3
-  #       with:
-  #         registry: ${{ env.REGISTRY }}
-  #         username: ${{ github.actor }}
-  #         password: ${{ secrets.GITHUB_TOKEN }}
-
-  #     - name: Extract image metadata
-  #       id: meta
-  #       uses: docker/metadata-action@v5
-  #       with:
-  #         images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/turn-one-api
-  #         tags: |
-  #           type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
-  #           type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
-  #           type=sha,prefix=${{ github.ref_name }}-,format=short
-
-  #     - name: Build and push API image
-  #       uses: docker/build-push-action@v6
-  #       with:
-  #         context: .
-  #         file: docker/api/Dockerfile
-  #         push: true
-  #         tags: ${{ steps.meta.outputs.tags }}
-  #         labels: ${{ steps.meta.outputs.labels }}
-  #         cache-from: type=gha,scope=docker-api
-  #         cache-to: type=gha,mode=max,scope=docker-api
-
-  # ============================================
-  # DOCKER — CLIENT IMAGE
-  # Pushes to ghcr.io/<owner>/turn-one-client
-  # Required secrets:
-  #   NEXT_PUBLIC_BACKEND_URL_PROD  — baked into the prod image at build time
-  #   NEXT_PUBLIC_BACKEND_URL_DEV   — baked into the dev image at build time
-  # ============================================
-  # docker-client:
-  #   name: Docker — Client
-  #   runs-on: ubuntu-latest
-  #   needs: [build-frontend]
-  #   if: github.event_name != 'pull_request'
-  #   permissions:
-  #     contents: read
-  #     packages: write
-
-  #   steps:
-  #     - uses: actions/checkout@v4
-
-  #     - name: Set up Docker Buildx
-  #       uses: docker/setup-buildx-action@v3
-
-  #     - name: Log in to GHCR
-  #       uses: docker/login-action@v3
-  #       with:
-  #         registry: ${{ env.REGISTRY }}
-  #         username: ${{ github.actor }}
-  #         password: ${{ secrets.GITHUB_TOKEN }}
-
-  #     - name: Extract image metadata
-  #       id: meta
-  #       uses: docker/metadata-action@v5
-  #       with:
-  #         images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/turn-one-client
-  #         tags: |
-  #           type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' }}
-  #           type=raw,value=dev,enable=${{ github.ref == 'refs/heads/dev' }}
-  #           type=sha,prefix=${{ github.ref_name }}-,format=short
-
-  #     - name: Build and push client image
-  #       uses: docker/build-push-action@v6
-  #       with:
-  #         context: .
-  #         file: docker/client/Dockerfile
-  #         push: true
-  #         tags: ${{ steps.meta.outputs.tags }}
-  #         labels: ${{ steps.meta.outputs.labels }}
-  #         build-args: |
-  #           NEXT_PUBLIC_BACKEND_URL=${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && secrets.NEXT_PUBLIC_BACKEND_URL_PROD || secrets.NEXT_PUBLIC_BACKEND_URL_DEV }}
-  #         cache-from: type=gha,scope=docker-client
-  #         cache-to: type=gha,mode=max,scope=docker-client
-
-  # ============================================
-  # DEPLOY — Trigger Coolify pull & restart
-  # Required secrets:
-  #   COOLIFY_WEBHOOK_API_PROD, COOLIFY_WEBHOOK_CLIENT_PROD
-  #   COOLIFY_WEBHOOK_API_DEV,  COOLIFY_WEBHOOK_CLIENT_DEV
-  # Get these from Coolify → service → Webhooks → "Deploy webhook"
-  # ============================================
-  # deploy:
-  #   name: Deploy
-  #   runs-on: ubuntu-latest
-  #   needs: [docker-api, docker-client]
-  #   if: |
-  #     github.event_name != 'pull_request' &&
-  #     (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
-
-  #   steps:
-  #     - name: Trigger API deploy
-  #       env:
-  #         WEBHOOK_URL: ${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && secrets.COOLIFY_WEBHOOK_API_PROD || secrets.COOLIFY_WEBHOOK_API_DEV }}
-  #       run: |
-  #         STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 -X GET "$WEBHOOK_URL")
-  #         echo "API deploy status: $STATUS"
-  #         [[ "$STATUS" -ge 200 && "$STATUS" -lt 300 ]] || { echo "Webhook failed"; exit 1; }
-
-  #     - name: Trigger client deploy
-  #       env:
-  #         WEBHOOK_URL: ${{ (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') && secrets.COOLIFY_WEBHOOK_CLIENT_PROD || secrets.COOLIFY_WEBHOOK_CLIENT_DEV }}
-  #       run: |
-  #         STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 -X GET "$WEBHOOK_URL")
-  #         echo "Client deploy status: $STATUS"
-  #         [[ "$STATUS" -ge 200 && "$STATUS" -lt 300 ]] || { echo "Webhook failed"; exit 1; }
-
-  # ============================================
-  # AUTO VERSION UPDATE (master only)
-  # ============================================
-  auto-version:
-    name: Auto Version Update
+  frontend:
+    name: Frontend
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    needs: [build-backend, build-frontend]
-    if: |
-      github.event_name == 'push' &&
-      (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') &&
-      !startsWith(github.event.head_commit.message, 'chore: bump version')
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: turn-one-client
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: turn-one-client/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        # The number of warnings may only go down: lower it when it does.
+        run: npm run lint -- --max-warnings 96
+
+      - name: Types
+        run: npm run type-check
+
+      - name: Tests
+        run: npm test
+
+      # On a push the image build does this.
+      - name: Build
+        if: github.event_name == 'pull_request'
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
+  backend:
+    name: Backend
+    if: github.event_name != 'pull_request' || github.head_ref != 'dev' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: turn-one-backend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('turn-one-backend/**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - run: dotnet restore
+
+      # A new security notice about a package (NU190x) shows as a warning instead of stopping unrelated work.
+      - name: Build, with warnings as errors
+        run: dotnet build --no-restore -c Release -warnaserror -p:WarningsNotAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904
+
+      - name: Tests
+        run: dotnet test --no-build -c Release --logger "console;verbosity=minimal"
+
+  images:
+    name: Docker images
+    needs: [secret-scan, frontend, backend]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.names.outputs.tag }}
+      pushed: ${{ steps.push.outputs.pushed }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Names and build values
+        id: names
+        run: |
+          case "$GITHUB_REF_NAME" in
+            master) channel=master site=production moving=master ;;
+            dev) channel=dev site=dev moving=dev ;;
+            *) channel=test site=dev moving= ;;
+          esac
+          echo "tag=$channel-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+          echo "moving=$moving" >> "$GITHUB_OUTPUT"
+          echo "owner=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          # docker-compose.yml is the build file. It wants every setting; only the site.* ones end up in an image.
+          grep -hE '^[A-Za-z_][A-Za-z0-9_]*=' docker/local.env "docker/site.$site.env" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          files: docker-compose.yml
+          load: true
+          provenance: false
+          set: |
+            *.labels.org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
+            api.tags=turnone-check-api
+            api.cache-from=type=gha,scope=api
+            api.cache-to=type=gha,scope=api,mode=max
+            client.tags=turnone-check-client
+            client.cache-from=type=gha,scope=client
+            client.cache-to=type=gha,scope=client,mode=max
+
+      - name: Start the whole stack from them
+        run: docker/smoke-test.sh
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push them, private
+        id: push
+        env:
+          REPOSITORY_IS_PRIVATE: ${{ github.event.repository.private }}
+          OWNER: ${{ steps.names.outputs.owner }}
+          TAG: ${{ steps.names.outputs.tag }}
+          MOVING: ${{ steps.names.outputs.moving }}
+        run: .github/scripts/push-images.sh "$OWNER" "$TAG" ${MOVING:+"$MOVING"}
+
+      - name: Delete the old ones
+        if: steps.push.outputs.pushed == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/delete-old-images.sh "$GITHUB_REPOSITORY_OWNER" 15 turn-one-api turn-one-client
+
+  # Off until the repository has the variables AETHERA_URL, AETHERA_API_APP and AETHERA_SITE_APP (the ids in the
+  # applications' addresses) and the secret AETHERA_TOKEN (scopes: deploy, read).
+  deploy:
+    name: Deploy (Aethera)
+    needs: [images]
+    if: github.ref == 'refs/heads/master' && vars.AETHERA_URL != '' && needs.images.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      AETHERA_URL: ${{ vars.AETHERA_URL }}
+      AETHERA_TOKEN: ${{ secrets.AETHERA_TOKEN }}
+      TAG: ${{ needs.images.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The API first: the site may need what it brings.
+      - run: .github/scripts/aethera-deploy.sh "${{ vars.AETHERA_API_APP }}" "$TAG"
+      - run: .github/scripts/aethera-deploy.sh "${{ vars.AETHERA_SITE_APP }}" "$TAG"
+
+  auto-version:
+    name: Propose the next version
+    needs: [frontend, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: write
-
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Setup Git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Check for version bump needed
-        id: check
-        run: |
-          chmod +x scripts/update-version-auto.sh
-          if ./scripts/update-version-auto.sh --dry-run | grep -q "No version bump needed"; then
-            echo "needs_bump=false" >> $GITHUB_OUTPUT
-            echo "No conventional commits found, skipping version update"
-          else
-            echo "needs_bump=true" >> $GITHUB_OUTPUT
-            echo "Conventional commits detected, version bump needed"
-          fi
-
-      - name: Run version update script
-        if: steps.check.outputs.needs_bump == 'true'
-        id: version
-        run: |
-          ./scripts/update-version-auto.sh
-          NEW_VERSION=$(cat turn-one-backend/VERSION)
-          echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
-          echo "New version: $NEW_VERSION"
-
-      - name: Create version bump branch and commit
-        if: steps.check.outputs.needs_bump == 'true'
-        run: |
-          BRANCH_NAME="version-bump-${{ steps.version.outputs.new_version }}"
-          git checkout -b "$BRANCH_NAME"
-          git add turn-one-backend/VERSION turn-one-client/package.json CHANGELOG.md
-          git commit -m "chore: bump version to ${{ steps.version.outputs.new_version }}"
-          git push -u origin "$BRANCH_NAME"
-
-      - name: Extract changelog for PR body
-        if: steps.check.outputs.needs_bump == 'true'
-        id: changelog
-        run: |
-          VERSION="${{ steps.version.outputs.new_version }}"
-          if [ -f "CHANGELOG.md" ]; then
-            CHANGELOG_CONTENT=$(sed -n "/## \[$VERSION\]/,/## \[/p" CHANGELOG.md | sed '$d' | tail -n +2)
-            [ -z "$CHANGELOG_CONTENT" ] && CHANGELOG_CONTENT="See CHANGELOG.md for details."
-            echo "content<<EOF" >> $GITHUB_OUTPUT
-            echo "$CHANGELOG_CONTENT" >> $GITHUB_OUTPUT
-            echo "EOF" >> $GITHUB_OUTPUT
-          fi
-
-      # Fix: use --body-file with a heredoc to avoid shell quoting issues with changelog content
-      - name: Create Pull Request
-        if: steps.check.outputs.needs_bump == 'true'
+      - name: Open a pull request with the version and the changelog
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh pr create \
-            --base "${{ github.ref_name }}" \
-            --head "version-bump-${{ steps.version.outputs.new_version }}" \
-            --title "chore: bump version to ${{ steps.version.outputs.new_version }}" \
-            --body "$(cat << 'PREOF'
-          ## Version Bump to ${{ steps.version.outputs.new_version }}
+          before=$(cat turn-one-backend/VERSION)
+          ./scripts/update-version-auto.sh
+          version=$(cat turn-one-backend/VERSION)
+          if [ "$version" = "$before" ]; then echo "Nothing to release." && exit 0; fi
 
-          This automated PR bumps the version based on conventional commits since the last release.
-
-          ### Changes
-
-          ${{ steps.changelog.outputs.content }}
-
-          ### Files Updated
-          - \`turn-one-backend/VERSION\`
-          - \`turn-one-client/package.json\`
-          - \`CHANGELOG.md\`
-
-          ### Review Checklist
-          - [ ] Version number is correct
-          - [ ] CHANGELOG.md entries are accurate
-          - [ ] All version files are updated consistently
-
-          ---
-          *Automatically generated by the version bump automation.*
-          PREOF
-          )"
+          branch="version-bump-$version"
+          if git ls-remote --exit-code origin "refs/heads/$branch" >/dev/null; then
+            echo "$branch is already there." && exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "chore: bump version to $version" turn-one-backend/VERSION turn-one-client/package.json CHANGELOG.md
+          git push -u origin "$branch"
+          .github/scripts/changelog-section.sh "$version" > "$RUNNER_TEMP/body.md"
+          gh pr create --base master --head "$branch" --title "chore: bump version to $version" --body-file "$RUNNER_TEMP/body.md"

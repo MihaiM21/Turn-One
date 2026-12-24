@@ -52,7 +52,7 @@ export const PANE_META: Record<string, PaneMeta> = {
 /** Default pane order for the analysis workspace; the first three are on by default. */
 export const DEFAULT_PANES = ["speed", "throttle", "brake", "steer", "gear", "rpm", "gLat"] as const;
 
-export const UPLOT_FONT = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+export const UPLOT_FONT = "11px 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 /** Shared geometry so the ribbon, every pane and the delta chart line up pixel for pixel. */
 export const PANE_LAYOUT = {
@@ -70,6 +70,20 @@ export const PANE_LAYOUT = {
 
 /** Shared cursor-sync key — every pane and the delta chart join this group. */
 export const SYNC_KEY = "t1-lap-distance";
+
+/** Lap time for the x axis: "1:05.2" over a minute, "42.0 s" under. */
+export function formatAxisTime(seconds: number) {
+    if (!Number.isFinite(seconds)) return "";
+    if (seconds < 60) return `${seconds.toFixed(1)} s`;
+    const m = Math.floor(seconds / 60);
+    return `${m}:${(seconds - m * 60).toFixed(1).padStart(4, "0")}`;
+}
+
+/** The x axis for the shared lap grid, labelled in metres or in lap time. */
+export function xAxis(kind: "distance" | "time" = "distance"): uPlot.Axis {
+    const base = distanceAxis();
+    return kind === "time" ? { ...base, values: (_u, splits) => splits.map(v => formatAxisTime(v)) } : base;
+}
 
 export function distanceAxis(): uPlot.Axis {
     return {
@@ -109,7 +123,7 @@ export const CURSOR_BASE: uPlot.Cursor = {
     x: true,
     y: false,
     lock: false,
-    points: { size: 6, width: 1.5, fill: "#0a0a0a" },
+    points: { size: 6, width: 1.5, fill: "#020202" },
     drag: { x: true, y: false, setScale: true, uni: 24 },
     sync: { key: SYNC_KEY, setSeries: false },
 };
@@ -118,9 +132,9 @@ export const CURSOR_BASE: uPlot.Cursor = {
 export const CORNER_BAND = {
     right: "rgba(59,130,246,0.10)",
     left: "rgba(236,72,153,0.10)",
-    label: "#a1a1aa",
-    sector: "rgba(161,161,170,0.45)",
-    sectorLabel: "#71717a",
+    label: "#868686",
+    sector: "rgba(134,134,134,0.45)",
+    sectorLabel: "#868686",
     brakingMarker: "#f97316",
     throttleMarker: "#22c55e",
 } as const;
