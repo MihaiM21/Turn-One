@@ -6,10 +6,18 @@ import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
 import { toolClass } from "./panel";
 
+interface ChoicesProps {
+  label: string;
+  /** An answer in a form: every choice looks like something to press, not only the one you took. */
+  isAnswer?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
 /** One of a few, such as which rows a table shows. */
-export function Choices({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+export function Choices({ label, isAnswer = false, className, children }: ChoicesProps) {
   return (
-    <div role="group" aria-label={label} className={cn("flex flex-wrap gap-1 px-3 pb-2.5", className)}>
+    <div role="group" aria-label={label} className={cn("flex flex-wrap gap-1 px-edge pb-2.5", isAnswer && "gap-1.5 *:h-11 *:bg-panel-raised *:hover:bg-panel-active lg:*:h-8", className)}>
       {children}
     </div>
   );
@@ -38,7 +46,7 @@ export function Pages({ of, page, pageSize, total, onPage }: PagesProps) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const first = (page - 1) * pageSize + 1;
   return (
-    <nav aria-label={`Pages of ${of}`} className="flex items-center justify-between gap-3 border-t border-panel-line px-3 py-2">
+    <nav aria-label={`Pages of ${of}`} className="flex items-center justify-between gap-3 border-t border-panel-line px-edge py-2">
       <p className="text-ink-dim">
         {groupThousands(first)}–{groupThousands(Math.min(total, first + pageSize - 1))} of {groupThousands(total)}
       </p>

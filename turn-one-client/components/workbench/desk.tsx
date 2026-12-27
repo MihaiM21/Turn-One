@@ -37,6 +37,8 @@ interface DeskProps<Id extends string> {
   menu?: ReactNode;
   /** The bar has a lot in it: the levels become a list sooner. */
   isCrowded?: boolean;
+  /** False where there is nothing more or less to show: no levels in the bar. */
+  hasLevels?: boolean;
   /** A line above the panels. */
   notice?: ReactNode;
   /** Stays below the panels. */
@@ -49,7 +51,7 @@ interface DeskProps<Id extends string> {
 }
 
 /** An app page made of panels: every one can be opened, closed and resized at any level, and stays that way. */
-export function Desk<Id extends string>({ page, ids, names, layouts, panel, head = <PageHead isTitle />, menu, isCrowded = menu !== undefined, notice, foot, asked, onKey, style }: DeskProps<Id>) {
+export function Desk<Id extends string>({ page, ids, names, layouts, panel, head = <PageHead isTitle />, menu, isCrowded = menu !== undefined, hasLevels = true, notice, foot, asked, onKey, style }: DeskProps<Id>) {
   const level = useLevel();
   const isWide = useIsWide();
   const panels = usePanels(page, level, layouts[level], ids);
@@ -57,7 +59,7 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
   const toggle = (id: Id) => rearrange(() => panels.toggle(id));
 
   // One listener for the page: it always sees the newest of these.
-  const latest = useLatest({ setLevel, toggle, onKey, open: panels.open });
+  const latest = useLatest({ setLevel, toggle, onKey, open: panels.open, hasLevels });
   useEffect(() => {
     if (asked && !latest.current.open.includes(asked)) latest.current.toggle(asked);
   }, [asked, latest]);
@@ -65,7 +67,7 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
     const listen = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       if ((e.target as HTMLElement).closest("input, select, textarea, [contenteditable], [role=menu], [role=dialog], [role=alertdialog], [role=separator]")) return;
-      const picked = LEVELS[Number(e.key) - 1];
+      const picked = latest.current.hasLevels ? LEVELS[Number(e.key) - 1] : undefined;
       if (picked) latest.current.setLevel(picked.id);
       else if (!latest.current.onKey?.(e)) return;
       e.preventDefault();
@@ -86,10 +88,10 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
             words: "panel",
             run: () => latest.current.toggle(id),
           })),
-          ...LEVELS.map((l, i) => ({ title: `${l.name} level`, hint: `Key ${i + 1}`, words: l.description, run: () => latest.current.setLevel(l.id) })),
+          ...(hasLevels ? LEVELS : []).map((l, i) => ({ title: `${l.name} level`, hint: `Key ${i + 1}`, words: l.description, run: () => latest.current.setLevel(l.id) })),
         ],
       }),
-      [ids, names, open, latest],
+      [ids, names, open, latest, hasLevels],
     ),
   );
 
@@ -108,7 +110,7 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
     <>
       <InBar>
         {isWide ? head : null}
-        <LevelPicker level={level} onChange={setLevel} isCrowded={isCrowded} className={barWell} />
+        {hasLevels ? <LevelPicker level={level} onChange={setLevel} isCrowded={isCrowded} className={barWell} /> : null}
         <PanelsMenu
           className={barKey}
           names={names}
@@ -124,7 +126,7 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
       <div data-desk className="flex flex-col bg-panel text-sm font-medium leading-normal text-ink tabular-nums stage:h-[calc(100dvh-var(--bar))]">
         {isWide ? null : head}
         {notice}
-        <div className={cn("flex min-h-0 flex-1 flex-col gap-[5px] leading-snug", TEXT_SIZE[level])} style={style}>
+        <div className={cn("flex min-h-0 flex-1 flex-col gap-[var(--desk-gap)] p-[var(--desk-gap)] leading-snug", TEXT_SIZE[level])} style={style}>
           {isWide ? <Workspace layout={panels.layout} arrangement={`${level}-${panels.arrangement}`} render={render} onResize={panels.resize} /> : panels.open.map(render)}
         </div>
         {foot}

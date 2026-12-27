@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { useShell } from "@/components/shell/shell-context";
-import { buttonClass, mainButtonClass } from "@/components/workbench/button";
+import { buttonClass, dangerButtonClass, mainButtonClass } from "@/components/workbench/button";
 import { Switch } from "@/components/workbench/setting";
 import { changedLine, dataDate, partLine, partsOf, restoreLines, SOURCE_NAMES, startRestore, stepsOf, when, type Backup, type RestoreJob, type SourceId } from "@/lib/admin/backups";
 import { problemText } from "@/lib/admin/laps";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import type { useRestore, Watched } from "./use-restore";
 
-const dangerClass = cn(mainButtonClass, "bg-crimson text-ink hover:bg-crimson hover:brightness-110");
+const dangerClass = dangerButtonClass;
 const quietClass = cn(buttonClass, "bg-panel-active");
 
 interface RestoreDialogProps {
@@ -53,7 +53,7 @@ export function RestoreDialog({ backup, restore, backups, onClose }: RestoreDial
             e.preventDefault();
             opener.current?.focus();
           }}
-          className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-24px)] w-[min(520px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-[5px] bg-panel-raised p-5 text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
+          className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-24px)] w-[min(520px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-card bg-panel-raised p-5 text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
         >
           {watched ? (
             <Progress watched={watched} backups={backups} onAskAgain={restore.askAgain} onClose={close} />
@@ -105,9 +105,9 @@ function Ask({ backup, isSending, onSending, onStarted }: AskProps) {
 
   return (
     <form onSubmit={submit}>
-      <Dialog.Title className="text-[17px] font-semibold">Restore the backup {dataDate(backup)}?</Dialog.Title>
+      <Dialog.Title className="text-title font-semibold">Restore the backup {dataDate(backup)}?</Dialog.Title>
       <Dialog.Description asChild>
-        <div className="mt-1.5 text-[15px] leading-snug text-ink-mid">
+        <div className="mt-1.5 text-body leading-snug text-ink-mid">
           {restoreLines(parts).map((line) => (
             <p key={line}>{line}</p>
           ))}
@@ -138,7 +138,7 @@ function Ask({ backup, isSending, onSending, onStarted }: AskProps) {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 block h-10 w-full rounded-[3px] bg-panel px-2.5 text-ink lg:h-[34px]"
+          className="mt-1 block h-11 w-full rounded-key bg-panel px-2.5 text-ink lg:h-8"
         />
       </label>
       {refusal ? (
@@ -168,9 +168,9 @@ function Progress({ watched, backups, onAskAgain, onClose }: { watched: Watched;
   if (job.state !== "running") {
     return (
       <>
-        <Dialog.Title className="text-[17px] font-semibold">{title}</Dialog.Title>
+        <Dialog.Title className="text-title font-semibold">{title}</Dialog.Title>
         <Dialog.Description asChild>
-          <div role="status" className="mt-1.5 text-[15px] leading-snug text-ink-mid">
+          <div role="status" className="mt-1.5 text-body leading-snug text-ink-mid">
             {job.state === "failed" ? (
               <>
                 {job.problem ? <p className="text-lost">{job.problem}</p> : null}
@@ -210,8 +210,8 @@ function Progress({ watched, backups, onAskAgain, onClose }: { watched: Watched;
 
   return (
     <>
-      <Dialog.Title className="text-[17px] font-semibold">{title}</Dialog.Title>
-      <Dialog.Description className="mt-1.5 text-[15px] leading-snug text-ink-mid">You can close this page, it goes on by itself.</Dialog.Description>
+      <Dialog.Title className="text-title font-semibold">{title}</Dialog.Title>
+      <Dialog.Description className="mt-1.5 text-body leading-snug text-ink-mid">You can close this page, it goes on by itself.</Dialog.Description>
       <ol aria-live="polite" className="mt-3 border-b border-panel-line">
         {stepsOf(job, hasSafety).map((step) => (
           <li key={step.id} aria-current={step.state === "now" ? "step" : undefined} className={cn("flex justify-between gap-3 border-t border-panel-line py-1.5", step.state === "later" && "text-ink-dim", step.state === "now" && "font-semibold")}>

@@ -26,7 +26,7 @@ export function InputsPanel() {
     const end = trail[trail.length - 1]?.atS ?? 0;
     const x = (atS: number) => width - RIGHT - ((end - atS) / TRAIL_S) * (width - RIGHT - LEFT);
     const middle = height * 0.5;
-    c.fillStyle = "#1c1c1c";
+    c.fillStyle = PALETTE.panelLine;
     for (let s = 0; s <= TRAIL_S; s += 4) c.fillRect(Math.round(x(end - s)), 0, 1, height);
 
     const top = Math.max(TOP_SPEED, ...trail.map((t) => t.speed));
@@ -43,7 +43,7 @@ export function InputsPanel() {
       c.stroke();
     };
     line((t) => t.speed, top, 24, middle - 6, PALETTE.ink);
-    line((t) => t.throttle, 100, middle + 26, height - 10, "#bdbdbd");
+    line((t) => t.throttle, 100, middle + 26, height - 10, PALETTE.inkMid);
     line((t) => t.brake, 100, middle + 26, height - 10, PALETTE.brake);
     c.restore();
 
@@ -53,7 +53,7 @@ export function InputsPanel() {
     if (!now) return;
     const figure = { size: 15, weight: 600, align: "right" as const };
     write(text, inUnit(speed, now.speed), width - 10, 34, { ...figure, colour: PALETTE.ink, size: 24 });
-    write(text, String(Math.round(now.throttle)), width - 10, middle + 38, { ...figure, colour: "#d0d0d0" });
+    write(text, String(Math.round(now.throttle)), width - 10, middle + 38, { ...figure, colour: PALETTE.inkMid });
     write(text, String(Math.round(now.brake)), width - 10, middle + 58, { ...figure, colour: PALETTE.brake });
   });
   useEveryMoment(() => redraw(false));

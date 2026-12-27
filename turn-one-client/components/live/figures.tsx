@@ -18,12 +18,12 @@ function Figure({ name, read, className }: { name: string; read: (live: Live) =>
   return (
     <div>
       <dt className="text-ink-dim">{name}</dt>
-      <dd className={cn("font-figures text-[1.42em] font-semibold leading-tight", className)}>{value}</dd>
+      <dd className={cn("font-figures text-figure font-semibold leading-tight", className)}>{value}</dd>
     </div>
   );
 }
 
-const list = "grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-3 pb-3.5 pt-1";
+const list = "grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-edge pb-3.5 pt-1";
 
 /** This lap's sectors next to the ones of the lap you are measured against. */
 export function ThisLapPanel() {
@@ -39,10 +39,10 @@ export function ThisLapPanel() {
         <Figure name="Lap" read={(l) => (l.now ? String(l.now.lap) : null)} />
         <Figure name="Last lap" read={(l) => (l.lastLap ? formatLapTime(l.lastLap.timeS * 1000, 1) : null)} />
       </dl>
-      <table className="w-full border-collapse font-figures [&_td]:h-[2.15em] [&_td]:border-t [&_td]:border-panel-line [&_td]:pr-3 [&_td]:text-right [&_th]:pr-3 [&_th]:text-right [&_th]:font-medium">
+      <table className="w-full border-collapse font-figures [&_td]:h-[var(--row,32px)] [&_td]:border-t [&_td]:border-panel-line [&_td]:pr-edge [&_td]:text-right [&_th]:pr-edge [&_th]:text-right [&_th]:font-medium">
         <thead>
-          <tr className="text-[0.94em] text-ink-dim">
-            <th scope="col" className="pl-3 !text-left">
+          <tr className="text-note text-ink-dim">
+            <th scope="col" className="pl-edge !text-left">
               Sector
             </th>
             <th scope="col">This lap</th>
@@ -57,7 +57,7 @@ export function ThisLapPanel() {
             const gap = mine !== null && best !== null ? mine - best : null;
             return (
               <tr key={i}>
-                <td className="pl-3 !text-left font-semibold">S{i + 1}</td>
+                <td className="pl-edge !text-left font-semibold">S{i + 1}</td>
                 <td>{mine === null ? <None /> : mine.toFixed(3)}</td>
                 {reference ? <td className="text-best-text">{best === null ? <None /> : best.toFixed(3)}</td> : null}
                 {reference ? <td className={gap === null ? undefined : gap > 0 ? "text-lost" : "text-gained"}>{gap === null ? null : formatSigned(gap, 3)}</td> : null}
@@ -73,7 +73,7 @@ export function ThisLapPanel() {
 
 function InvalidNote() {
   const isOff = useLive((l) => l.now?.isValid === false);
-  return isOff ? <p className="px-3 py-2.5 font-semibold text-lost">This lap won’t count: the sim says it isn’t valid.</p> : null;
+  return isOff ? <p className="px-edge py-2.5 font-semibold text-lost">This lap won’t count: the sim says it isn’t valid.</p> : null;
 }
 
 const whole = (value: number | null | undefined, unit = "") => (value === null || value === undefined ? null : `${Math.round(value)}${unit}`);
@@ -114,10 +114,10 @@ export function TyresPanel() {
       {rows.length ? (
         <table className="w-full border-collapse font-figures">
           <thead>
-            <tr className="text-[0.94em] text-ink-dim">
+            <tr className="text-note text-ink-dim">
               <td />
               {WHEELS.map((w) => (
-                <th key={w} scope="col" className="pb-1 pr-3 text-right font-medium">
+                <th key={w} scope="col" className="pb-1 pr-edge text-right font-medium">
                   {w}
                 </th>
               ))}
@@ -126,11 +126,11 @@ export function TyresPanel() {
           <tbody>
             {rows.map((row) => (
               <tr key={row.name}>
-                <th scope="row" className="h-[2.15em] border-t border-panel-line pl-3 text-left font-medium text-ink-dim">
+                <th scope="row" className="h-[var(--row,32px)] border-t border-panel-line pl-edge text-left font-medium text-ink-dim">
                   {row.name}
                 </th>
                 {row.values.map((value, i) => (
-                  <td key={WHEELS[i]} className="border-t border-panel-line pr-3 text-right font-semibold">
+                  <td key={WHEELS[i]} className="border-t border-panel-line pr-edge text-right font-semibold">
                     {value}
                   </td>
                 ))}

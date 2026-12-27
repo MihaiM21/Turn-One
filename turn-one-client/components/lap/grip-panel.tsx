@@ -10,7 +10,7 @@ import { drawingClass, Panel, PanelNote } from "@/components/workbench/panel";
 import { useSurface, write } from "@/components/workbench/surface";
 import { useLapChange, useLapStore } from "./use-lap";
 
-const FAINT = "#7d7d7d";
+const FAINT = PALETTE.faint;
 
 export function GripPanel({ className }: { className?: string }) {
   const { lap } = useLapStore();
@@ -34,13 +34,13 @@ function GripCircle({ className }: { className?: string }) {
     c.clearRect(0, 0, width, height);
     c.lineWidth = 1;
     for (const g of [0.5, 1, 1.5]) {
-      c.strokeStyle = g === 1.5 ? "#4a4a4a" : "#2a2a2a";
+      c.strokeStyle = g === 1.5 ? PALETTE.panelEdge : PALETTE.panelLine;
       c.beginPath();
       c.arc(cx, cy, g * k, 0, 7);
       c.stroke();
       if (g > 0.5 && k > 46) write(s, `${g} g`, cx + g * k * 0.72 + 3, cy - g * k * 0.72, { colour: FAINT, size: 12 });
     }
-    c.fillStyle = "#2a2a2a";
+    c.fillStyle = PALETTE.panelLine;
     c.fillRect(cx - 1.8 * k, cy, 3.6 * k, 1);
     c.fillRect(cx, cy - k, 1, 2.95 * k);
 
@@ -49,7 +49,7 @@ function GripCircle({ className }: { className?: string }) {
       const metres = i * lap.stepM;
       const isIn = !corner || (metres >= corner.fromM && metres <= corner.toM);
       c.globalAlpha = isIn ? 0.75 : 0.16;
-      c.fillStyle = lap.brake[i] >= BRAKING ? PALETTE.brake : "#d8d8d8";
+      c.fillStyle = lap.brake[i] >= BRAKING ? PALETTE.brake : PALETTE.inkMid;
       c.beginPath();
       c.arc(cx + lap.lateralG[i] * k, cy - lap.longitudinalG[i] * k, isIn && corner ? 2.6 : 1.7, 0, 7);
       c.fill();

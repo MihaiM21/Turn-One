@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList, Legend } from 'recharts'
+import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList } from 'recharts'
 import { TopSpeedData, AdvancedPlotSettings } from '@/types/plot-types'
 
 interface TopSpeedGraphProps {
@@ -41,7 +41,7 @@ export function TopSpeedGraph({ data, speedDomain, height = 400, advancedSetting
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} layout="vertical" margin={{ right: marginRight }}>
           {settings.showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#374151" horizontal={false} />}
-          <XAxis type="number" domain={speedDomain} stroke="#9CA3AF" tick={{ fontSize: tickFontSize }} />
+          <XAxis type="number" domain={speedDomain} stroke="#9CA3AF" tick={{ fontSize: tickFontSize }} tickFormatter={(v) => `${v} km/h`} />
           <YAxis
             dataKey="team"
             type="category"
@@ -67,7 +67,6 @@ export function TopSpeedGraph({ data, speedDomain, height = 400, advancedSetting
               return <span style={{ color: entry?.color || "#F9FAFB" }}>{label}</span>
             }}
           />
-          {settings.showLegend && <Legend />}
           <Bar dataKey="speed" radius={[0, 4, 4, 0]} isAnimationActive={settings.animateChart}>
             {data.map((entry, index) => (
               <Cell key={index} fill={entry.color} />

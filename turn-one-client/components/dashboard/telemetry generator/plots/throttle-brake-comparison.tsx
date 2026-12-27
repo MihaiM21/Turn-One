@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Legend, ReferenceArea } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceArea } from 'recharts'
 import type { ThrottleBrakeComparisonData, AdvancedPlotSettings } from '@/types/plot-types'
 import { useDragZoom } from '@/components/plot-viewport/use-drag-zoom'
+import { pairColours } from '@/lib/plots/track-lay'
 
 interface Props {
   data: ThrottleBrakeComparisonData
@@ -70,12 +70,16 @@ export function ThrottleBrakeComparisonGraph({ data, advancedSettings }: Props) 
     return null
   }
 
+  // On or off: the API says it as 0 and 1, or as 0 and 100.
+  const hardest = sortedTelemetry.reduce((most, p) => Math.max(most, p.brake), 0)
+  const isBraking = (value: number | null) => (value === null ? null : value > hardest / 2 ? 1 : 0)
+
   const raw = allDistances.map(distance => ({
     distance,
     [`${data.driver1}_throttle`]: interpolate(d1Data, distance, 'throttle'),
-    [`${data.driver1}_brake`]: interpolate(d1Data, distance, 'brake'),
+    [`${data.driver1}_brake`]: isBraking(interpolate(d1Data, distance, 'brake')),
     [`${data.driver2}_throttle`]: interpolate(d2Data, distance, 'throttle'),
-    [`${data.driver2}_brake`]: interpolate(d2Data, distance, 'brake'),
+    [`${data.driver2}_brake`]: isBraking(interpolate(d2Data, distance, 'brake')),
   }))
 
   // Trim leading and trailing entries where both drivers have no data,
@@ -99,123 +103,80 @@ export function ThrottleBrakeComparisonGraph({ data, advancedSettings }: Props) 
     chartData[0]?.distance ?? 0,
     chartData[chartData.length - 1]?.distance ?? 0,
   ]
-  // The throttle chart (below) is the primary chart of this pair — it owns the
-  // drag-to-zoom interaction. The brake chart keeps its own unzoomed axisDomain.
+  // Dragging over the throttle zooms both, so a lift and the braking after it stay under each other.
   const xDomain: [number | string, number | string] = zoomDomain ?? axisDomain
 
-  // Fit both charts + chrome within totalHeight
-  // Chrome: legend row ~44px + two section headers ~60px + spacing ~20px = 124px
-  const CHROME = 124
-  const subHeight = Math.max(Math.floor((totalHeight - CHROME) / 2), 150)
+  const colours = pairColours(data.driver1_color, data.driver2_color)
+  const drivers = [data.driver1, data.driver2]
+  // The names, then the throttle, then the brake at half its height with the distance under it.
+  const legendHeight = settings.showLegend ? Math.round(36 * textScale) : 0
+  const axisHeight = Math.round(26 * textScale)
+  const room = Math.max(300, totalHeight - legendHeight - axisHeight)
+  const throttleHeight = Math.round(room * 0.66)
+  const brakeHeight = room - throttleHeight + axisHeight
 
-  const gridColor = '#374151'
-  const axisColor = '#6B7280'
-  const axisStyle = { fontSize, fill: axisColor }
-  // left margin must accommodate the rotated Y-axis label at any textScale
-  const leftMargin = Math.round(40 + 20 * textScale)
-  const rightMargin = Math.round(40 + 20 * textScale)
-  const margin = { top: 8, right: rightMargin, left: leftMargin, bottom: 6 }
+  const margin = { top: Math.round(10 * textScale), right: Math.round(12 * textScale), left: 0, bottom: 0 }
+  const tick = { fontSize, fill: '#a8a49a' }
+  const side = { width: Math.round(76 * textScale), tick, tickLine: false, axisLine: false }
+  const lines = (what: 'throttle' | 'brake') =>
+    drivers.map((driver, i) => (
+      <Line
+        key={driver}
+        type={what === 'throttle' ? 'monotone' : 'stepAfter'}
+        dataKey={`${driver}_${what}`}
+        name={driver}
+        stroke={colours[i]}
+        strokeWidth={settings.lineThickness}
+        dot={false}
+        connectNulls
+        isAnimationActive={settings.animateChart}
+      />
+    ))
+  const grid = settings.showGrid ? <CartesianGrid vertical={false} stroke="#f2efe8" strokeOpacity={0.12} /> : null
 
   return (
-    <div style={{ height: `${totalHeight}px`, display: 'flex', flexDirection: 'column' }}>
-      {/* Legend row */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '24px', marginBottom: '8px', padding: '0 4px', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div style={{ width: 12, height: 12, borderRadius: '50%', backgroundColor: data.driver1_color }} />
-          <span style={{ fontSize, color: '#e4e4e7', fontWeight: 500 }}>{data.driver1}</span>
+    <div style={{ height: totalHeight }}>
+      {settings.showLegend ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 24 * textScale, height: legendHeight, paddingLeft: side.width, fontSize: 15 * textScale }}>
+          {drivers.map((driver, i) => (
+            <span key={driver} style={{ display: 'flex', alignItems: 'center', gap: 9 * textScale, color: '#f2efe8', fontWeight: 600 }}>
+              <span style={{ width: 22 * textScale, height: 4 * textScale, borderRadius: 2 * textScale, background: colours[i] }} />
+              {driver}
+            </span>
+          ))}
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div style={{ width: 12, height: 12, borderRadius: '50%', backgroundColor: data.driver2_color }} />
-          <span style={{ fontSize, color: '#e4e4e7', fontWeight: 500 }}>{data.driver2}</span>
-        </div>
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '16px', fontSize: Math.round(10 * textScale), color: axisColor }}>
-          <span>—&nbsp;Throttle</span>
-          <span>- - &nbsp;Brake</span>
-        </div>
+      ) : null}
+      <div style={{ height: throttleHeight }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={chartData} margin={{ ...margin, bottom: Math.round(8 * textScale) }} {...dragHandlers}>
+            {grid}
+            <XAxis type="number" dataKey="distance" domain={xDomain} allowDataOverflow hide />
+            <YAxis {...side} domain={[0, 100]} allowDataOverflow ticks={[0, 50, 100]} tickFormatter={(v) => (v === 100 ? 'Throttle' : v ? '50%' : 'Off')} />
+            {lines('throttle')}
+            {selection && <ReferenceArea x1={selection.x1} x2={selection.x2} fill="#F9FAFB" fillOpacity={0.12} />}
+          </LineChart>
+        </ResponsiveContainer>
       </div>
-
-      {/* Throttle chart */}
-      <div style={{ flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#22c55e' }} />
-          <span style={{ fontSize, color: '#e4e4e7', fontWeight: 500 }}>Throttle Application</span>
-          <span style={{ fontSize: Math.round(10 * textScale), color: axisColor, backgroundColor: 'rgba(34,197,94,0.1)', padding: '1px 6px', borderRadius: 3 }}>0-100%</span>
-        </div>
-        <div style={{ height: `${subHeight}px` }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart
-              data={chartData}
-              margin={margin}
-              {...dragHandlers}
-            >
-              {settings.showGrid && <CartesianGrid strokeDasharray="2 2" stroke={gridColor} opacity={0.3} />}
-              <XAxis
-                type="number"
-                dataKey="distance"
-                domain={xDomain}
-                allowDataOverflow
-                tickCount={10}
-                stroke={axisColor}
-                tick={axisStyle}
-                tickFormatter={v => `${Math.round(v / 100) * 100}m`}
-                axisLine={{ stroke: axisColor, strokeWidth: 1 }}
-              />
-              <YAxis
-                stroke={axisColor}
-                domain={[0, 100]}
-                tick={axisStyle}
-                tickFormatter={v => `${v}%`}
-                axisLine={{ stroke: axisColor, strokeWidth: 1 }}
-                label={{ value: 'Throttle %', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: axisColor, fontSize } }}
-              />
-              <Line type="monotone" dataKey={`${data.driver1}_throttle`} stroke={data.driver1_color} strokeWidth={settings.lineThickness} dot={false} connectNulls name={data.driver1} isAnimationActive={settings.animateChart} />
-              <Line type="monotone" dataKey={`${data.driver2}_throttle`} stroke={data.driver2_color} strokeWidth={settings.lineThickness} dot={false} connectNulls name={data.driver2} isAnimationActive={settings.animateChart} />
-              {settings.showLegend && <Legend wrapperStyle={{ fontSize: `${Math.round(11 * textScale)}px` }} iconType="line" />}
-              {selection && (
-                <ReferenceArea x1={selection.x1} x2={selection.x2} fill="#F9FAFB" fillOpacity={0.12} />
-              )}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Brake chart */}
-      <div style={{ flexShrink: 0, marginTop: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-          <div style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#ef4444' }} />
-          <span style={{ fontSize, color: '#e4e4e7', fontWeight: 500 }}>Brake Application</span>
-          <span style={{ fontSize: Math.round(10 * textScale), color: axisColor, backgroundColor: 'rgba(239,68,68,0.1)', padding: '1px 6px', borderRadius: 3 }}>ON / OFF</span>
-        </div>
-        <div style={{ height: `${subHeight}px` }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ ...margin, bottom: 24 }}>
-              {settings.showGrid && <CartesianGrid strokeDasharray="2 2" stroke={gridColor} opacity={0.3} />}
-              <XAxis
-                type="number"
-                dataKey="distance"
-                domain={axisDomain}
-                tickCount={10}
-                stroke={axisColor}
-                tick={axisStyle}
-                tickFormatter={v => `${Math.round(v / 100) * 100}m`}
-                axisLine={{ stroke: axisColor, strokeWidth: 1 }}
-                label={{ value: 'Track Distance (m)', position: 'insideBottom', offset: -8, style: { textAnchor: 'middle', fill: axisColor, fontSize } }}
-              />
-              <YAxis
-                stroke={axisColor}
-                domain={[0, 1]}
-                ticks={[0, 1]}
-                tick={axisStyle}
-                tickFormatter={v => (v === 1 ? 'ON' : 'OFF')}
-                axisLine={{ stroke: axisColor, strokeWidth: 1 }}
-                label={{ value: 'Brake Status', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fill: axisColor, fontSize } }}
-              />
-              <Line type="stepAfter" dataKey={`${data.driver1}_brake`} stroke={data.driver1_color} strokeWidth={settings.lineThickness} strokeDasharray="10,5" dot={false} connectNulls name={data.driver1} isAnimationActive={settings.animateChart} />
-              <Line type="stepAfter" dataKey={`${data.driver2}_brake`} stroke={data.driver2_color} strokeWidth={settings.lineThickness} strokeDasharray="10,5" dot={false} connectNulls name={data.driver2} isAnimationActive={settings.animateChart} />
-              {settings.showLegend && <Legend wrapperStyle={{ fontSize: `${Math.round(11 * textScale)}px` }} iconType="line" />}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+      <div style={{ height: brakeHeight }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={chartData} margin={margin}>
+            {grid}
+            <XAxis
+              type="number"
+              dataKey="distance"
+              domain={xDomain}
+              allowDataOverflow
+              tickCount={8}
+              height={axisHeight}
+              tick={tick}
+              tickLine={false}
+              axisLine={{ stroke: '#f2efe8', strokeOpacity: 0.3 }}
+              tickFormatter={(v) => `${(v / 1000).toFixed(1)} km`}
+            />
+            <YAxis {...side} domain={[0, 1]} ticks={[0, 1]} tickFormatter={(v) => (v ? 'Brake' : 'Off')} />
+            {lines('brake')}
+          </LineChart>
+        </ResponsiveContainer>
       </div>
     </div>
   )

@@ -9,6 +9,19 @@ interface CornerDuelGraphProps {
   advancedSettings?: AdvancedPlotSettings
 }
 
+/** Metres either side of a point that its value is the average of. */
+const REACH = 75
+
+/** The cars are measured a few times a second, which alone makes the gap jump by a tenth and back from one point to the next. */
+function smooth(series: { distance: number; delta_s: number }[]) {
+  let [from, to, sum] = [0, 0, 0]
+  return series.map(({ distance }) => {
+    while (to < series.length && series[to].distance <= distance + REACH) sum += series[to++].delta_s
+    while (series[from].distance < distance - REACH) sum -= series[from++].delta_s
+    return { distance, delta_s: sum / (to - from) }
+  })
+}
+
 export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps) {
   const settings = advancedSettings || {
     showGrid: true,
@@ -37,7 +50,7 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
   // reports their (often much larger) distance — left in, that stretches
   // the X axis far past where the line actually stops drawing. Trim to the
   // span that actually has data.
-  const deltaSeries = data.delta_series.filter((p) => typeof p.delta_s === 'number')
+  const deltaSeries = smooth(data.delta_series.filter((p): p is { distance: number; delta_s: number } => typeof p.delta_s === 'number'))
 
   const apexData = data.corners.map((c) => {
     const v1 = c.min_speed_kmh?.[data.driver1]
@@ -58,22 +71,11 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 border border-border px-4 py-3">
-        <p className="text-sm font-semibold">
-          <span style={{ color: d1Color }}>{data.driver1}</span> vs <span style={{ color: d2Color }}>{data.driver2}</span>
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {data.session_info?.event_name} — {data.session_info?.session_name}
-          {data.same_team && <span className="ml-2 text-yellow-400">(teammates)</span>}
-        </p>
-      </div>
-
       {deltaSeries.length > 0 && (
         <div>
-          <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Running time delta over lap distance</p>
-          <p className="text-[11px] text-muted-foreground mb-2">
-            Cumulative time gap as the lap unfolds. Above zero = <span style={{ color: d2Color }}>{data.driver2}</span> is
-            ahead so far; below zero = <span style={{ color: d1Color }}>{data.driver1}</span> is ahead.
+          <p className="text-title font-semibold text-ink">The gap through the lap</p>
+          <p className="mb-2 text-body text-ink-mid">
+            Above the line <span style={{ color: d2Color }}>{data.driver2}</span> is ahead so far, below it <span style={{ color: d1Color }}>{data.driver1}</span>. Averaged over 150 m.
           </p>
           <div style={{ height: `${Math.round(settings.chartHeight * 0.35)}px` }}>
             <ResponsiveContainer width="100%" height="100%">
@@ -85,8 +87,7 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
                   domain={['dataMin', 'dataMax']}
                   stroke="#9CA3AF"
                   tick={{ fontSize: tickFontSize }}
-                  tickFormatter={(v) => `${Math.round(Number(v))}m`}
-                  label={{ value: 'Distance', position: 'insideBottom', offset: -5, fill: '#9CA3AF' }}
+                  tickFormatter={(v) => `${(Number(v) / 1000).toFixed(1)} km`}
                 />
                 <YAxis stroke="#9CA3AF" tick={{ fontSize: tickFontSize }} tickFormatter={(v) => `${Number(v).toFixed(2)}s`} />
                 <Tooltip
@@ -115,11 +116,9 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
       )}
 
       <div>
-        <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Apex speed delta per corner</p>
-        <p className="text-[11px] text-muted-foreground mb-2">
-          How much faster each driver was through the corner's slowest point. Bars above zero (
-          <span style={{ color: d1Color }}>{data.driver1}</span>) or below zero (
-          <span style={{ color: d2Color }}>{data.driver2}</span>) show who carried more min-corner speed.
+        <p className="text-title font-semibold text-ink">Speed at the slowest point of each corner</p>
+        <p className="mb-2 text-body text-ink-mid">
+          Bars up: <span style={{ color: d1Color }}>{data.driver1}</span> carried more speed. Bars down: <span style={{ color: d2Color }}>{data.driver2}</span> did.
         </p>
         <div style={{ height: `${Math.round(settings.chartHeight * 0.3)}px` }}>
           <ResponsiveContainer width="100%" height="100%">
@@ -130,7 +129,6 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
                 stroke="#9CA3AF"
                 tick={{ fontSize: tickFontSize }}
                 tickFormatter={(v) => `${Number(v).toFixed(0)} km/h`}
-                label={{ value: 'Apex speed delta', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
               />
               <Tooltip
                 content={({ active, payload, label }) => {
@@ -167,9 +165,9 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
       </div>
 
       <div>
-        <p className="text-xs uppercase tracking-wider text-muted-foreground mb-1">Time gained/lost per corner</p>
-        <p className="text-[11px] text-muted-foreground mb-2">
-          Time each driver gained or lost relative to their rival through that corner (colored by who benefited).
+        <p className="text-title font-semibold text-ink">Time won in each corner</p>
+        <p className="mb-2 text-body text-ink-mid">
+          Each bar has the colour of who came out of the corner better.
         </p>
         <div style={{ height: `${Math.round(settings.chartHeight * 0.3)}px` }}>
           <ResponsiveContainer width="100%" height="100%">
@@ -180,7 +178,6 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
                 stroke="#9CA3AF"
                 tick={{ fontSize: tickFontSize }}
                 tickFormatter={(v) => `${Number(v).toFixed(2)}s`}
-                label={{ value: 'Time gained/lost', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
               />
               <Tooltip
                 content={({ active, payload, label }) => {

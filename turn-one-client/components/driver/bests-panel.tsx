@@ -73,12 +73,12 @@ export function BestsPanel({ username, isMe }: { username: string; isMe: boolean
             return gap === undefined ? <None /> : <span className={gap > 0 ? "text-lost" : "text-gained"}>{formatSigned(gap, 3)}</span>;
           },
         },
-    { title: "Car", isName: true, value: (b) => carName(b.carName), cell: (b) => carName(b.carName) || <None />, className: "hidden max-w-[230px] truncate pl-3 @[560px]:table-cell" },
+    { title: "Car", isName: true, value: (b) => carName(b.carName), cell: (b) => carName(b.carName) || <None />, className: "hidden max-w-[230px] truncate pl-edge @[560px]:table-cell" },
     { title: "Sim", isName: true, value: (b) => simLabel(b.source), cell: (b) => simLabel(b.source), className: "hidden @[700px]:table-cell" },
   ];
   return (
     <Panel title={DRIVER_PANELS.bests} className="flex-1">
-      <p className="px-3 pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
+      <p className="px-edge pb-3 pt-0.5 text-lead leading-snug text-ink-mid">
         <strong className="font-semibold text-ink">{inBoards(shown)}</strong> {isMe ? "Open a row to read that lap." : gaps.size ? "“You” is your own best there, next to this one." : null}
       </p>
       <DataTable

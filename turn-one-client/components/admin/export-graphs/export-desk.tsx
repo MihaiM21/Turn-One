@@ -29,12 +29,6 @@ import { useExport } from "./use-export";
 const IDS = Object.keys(GENERATOR_PANELS) as GeneratorPanelId[];
 const YEARS = ["2026", "2025", "2024", "2023"];
 
-// The image-mode track comparison is not tuned for export, so admins get the drawn one.
-const optionsFor = (def: PlotDefinition): Record<string, unknown> => ({
-  ...defaultOptionsFor(def),
-  ...(def.key === "track_comparison" ? { experimental: true } : {}),
-});
-
 /** The plot generator for admins: a queue of charts, drawn at social sizes and downloaded. */
 export function ExportDesk() {
   return (
@@ -58,7 +52,7 @@ function Export() {
   const year = Number(core.selectedYear);
   const grid = year === 2026 ? drivers_2026 : drivers_2025;
   const first = PLOT_BY_KEY.get("session_results") ?? EXPORTABLE_PLOTS[0];
-  const setup = usePlotSetup(PLOT_BY_KEY, first, grid, optionsFor, { ...DEFAULT_CHART_SETTINGS, showDataLabels: true });
+  const setup = usePlotSetup(PLOT_BY_KEY, first, grid, defaultOptionsFor, { ...DEFAULT_CHART_SETTINGS, showDataLabels: true });
   const { plot, settings } = setup;
 
   const [queued, setQueued] = useState<string[]>([]);
@@ -96,7 +90,7 @@ function Export() {
       driver1: setup.driver1 === ALL_DRIVERS_VALUE ? undefined : setup.driver1,
       driver2: setup.driver2,
       multiDrivers: setup.multiDrivers,
-      options: def.key === plot.key ? setup.options : optionsFor(def),
+      options: def.key === plot.key ? setup.options : defaultOptionsFor(def),
       token: localStorage.getItem("token") || "",
     };
   };
@@ -207,17 +201,17 @@ function Export() {
         ) : null
       }
     >
-      <p className="px-3 pb-1 text-ink-mid">
+      <p className="px-edge pb-1 text-ink-mid">
         {plot.title} · {core.selectedEventName || "no race yet"} · {core.selectedSession}
       </p>
       {!shown ? (
         <PanelNote>No preview yet. Press Preview to draw this chart.</PanelNote>
       ) : shown.isLoading ? (
-        <p role="status" className="px-3 text-ink-mid">
+        <p role="status" className="px-edge text-ink-mid">
           Loading the data …
         </p>
       ) : shown.error !== null ? (
-        <p role="alert" className="px-3 leading-snug text-lost">
+        <p role="alert" className="px-edge leading-snug text-lost">
           No data. {/404/.test(shown.error) ? "This session hasn’t been recorded yet." : shown.error}
         </p>
       ) : !shown.data || isPlotDataEmpty(plot, shown.data) || !ctx ? (

@@ -56,15 +56,15 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <ShellContext value={shell}>
       <div
-        className="group/app scheme-dark min-h-dvh [--bar:50px] stage:[--bar:58px] bg-panel font-sans text-sm font-medium leading-normal text-ink stage:grid stage:grid-cols-[212px_minmax(0,1fr)]"
+        className="group/app scheme-dark min-h-dvh [--bar:56px] stage:[--bar:58px] bg-panel font-sans text-sm font-medium leading-normal text-ink stage:grid stage:grid-cols-[212px_minmax(0,1fr)]"
       >
-        <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-[3px] focus:bg-ink focus:px-3 focus:py-2 focus:text-black">
+        <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-key focus:bg-ink focus:px-3 focus:py-2 focus:text-black">
           Skip to the page
         </a>
         <SideMenu />
         <div className="flex min-h-dvh min-w-0 flex-col max-stage:pb-[calc(54px+env(safe-area-inset-bottom))]">
           <TopBar barRef={setBar} />
-          <div id="content" tabIndex={-1} className="flex-1 bg-background text-base font-normal text-foreground outline-none">
+          <div id="content" tabIndex={-1} className="flex-1 bg-panel text-base font-normal text-foreground outline-none">
             <ClosedLine />
             {children}
           </div>
@@ -83,7 +83,7 @@ const footerLink = "transition-colors hover:text-ink";
 /** Left out on pages that fill the screen with panels (`data-desk`). */
 function AppFooter() {
   return (
-    <footer className="bg-background px-4 pb-6 pt-10 text-[13px] text-ink-dim group-has-[[data-desk]]/app:hidden sm:px-6 lg:px-8">
+    <footer className="bg-panel px-4 pb-6 pt-6 text-fine text-ink-dim group-has-[[data-desk]]/app:hidden sm:px-6 lg:px-8">
       <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
         <li>
           <Link href="/contact" className={footerLink}>
@@ -104,7 +104,7 @@ function AppFooter() {
           <CookieSettingsButton className={footerLink} />
         </li>
       </ul>
-      <LegalDisclaimer className="mt-3 max-w-[90ch] !text-[13px] !text-ink-dim" />
+      <LegalDisclaimer className="mt-3 max-w-[90ch] !text-fine !text-ink-dim" />
     </footer>
   );
 }

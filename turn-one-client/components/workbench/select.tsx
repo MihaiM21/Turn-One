@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 
+import { keyClass } from "./button";
+
 interface SelectProps<T extends string | number> {
   label: string;
   /** The label is only read out: what is picked says enough. */
@@ -16,16 +18,16 @@ export function Select<T extends string | number>({ label, hideLabel = false, co
   return (
     <label
       className={cn(
-        "relative inline-flex shrink-0 items-center rounded-[3px] bg-panel-raised font-semibold text-ink transition-colors hover:bg-panel-active",
-        compact ? "h-7 text-[13px] font-medium lg:h-6" : "h-[34px] text-sm lg:h-[30px]",
+        `relative inline-flex shrink-0 items-center rounded-key font-semibold text-ink ${keyClass}`,
+        compact ? "h-9 text-fine font-medium max-lg:[&>select]:-my-1 max-lg:[&>select]:h-11 lg:h-[var(--tool,28px)]" : "h-11 text-sm lg:h-8",
         className,
       )}
     >
-      <span className={hideLabel ? "sr-only" : "pl-2.5 font-medium text-ink-dim"}>{label}</span>
+      <span className={hideLabel ? "sr-only" : cn("whitespace-nowrap pl-3 font-medium text-ink-dim", compact && "@max-[400px]:sr-only")}>{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(options[e.target.selectedIndex].value)}
-        className="h-full cursor-pointer appearance-none rounded-[3px] bg-transparent pl-2.5 pr-6 [&>option]:bg-panel-raised"
+        className="h-full w-full cursor-pointer appearance-none rounded-key bg-transparent pl-3 pr-7 pt-px [&>option]:bg-panel-raised"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -33,7 +35,9 @@ export function Select<T extends string | number>({ label, hideLabel = false, co
           </option>
         ))}
       </select>
-      <span aria-hidden="true" className="pointer-events-none absolute right-2.5 size-0 translate-y-0.5 border-x-4 border-t-[5px] border-x-transparent border-t-ink-dim" />
+      <svg viewBox="0 0 10 10" aria-hidden="true" className="pointer-events-none absolute right-2.5 size-2.5 fill-none stroke-ink-mid stroke-[1.6]">
+        <path d="M1.5 3.5L5 7l3.5-3.5" />
+      </svg>
     </label>
   );
 }

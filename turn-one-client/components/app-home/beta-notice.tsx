@@ -9,7 +9,7 @@ export function BetaNotice() {
   const status = useBetaStatus();
   if (status !== "none" && status !== "pending") return null;
   return (
-    <p className="mb-[5px] flex flex-wrap items-center gap-x-3 gap-y-1 bg-background px-3 py-2.5 text-ink-mid">
+    <p className="mx-[var(--desk-gap)] mt-[var(--desk-gap)] screen flex flex-wrap items-center gap-x-3 gap-y-1 px-edge py-2.5 text-ink-mid">
       <span>
         {status === "pending" ? (
           <>

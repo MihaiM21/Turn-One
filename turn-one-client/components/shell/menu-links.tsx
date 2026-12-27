@@ -12,7 +12,7 @@ import { Icon } from "./icons";
 import { useShell } from "./shell-context";
 
 export const rowClass =
-  "flex w-full items-center gap-2.5 rounded-[3px] px-2 text-left font-medium text-ink-mid transition-colors hover:bg-panel-raised hover:text-ink aria-[current=page]:bg-panel-active aria-[current=page]:font-semibold aria-[current=page]:text-ink";
+  "flex w-full items-center gap-2.5 rounded-key px-2 text-left font-medium text-ink-mid transition-colors hover:bg-panel-raised hover:text-ink aria-[current=page]:bg-panel-active aria-[current=page]:font-semibold aria-[current=page]:text-ink";
 
 /** A list of sections, as in the menu on the left and behind "More" on a phone. */
 export function MenuLinks({ sections, rowHeight, onNavigate }: { sections: AppSection[]; rowHeight: string; onNavigate?: () => void }) {
@@ -52,14 +52,14 @@ export function LinkCard({ onNavigate }: { onNavigate?: () => void }) {
       href={link.kind === "none" ? "/simracing/download" : "/link"}
       aria-current={isCurrent ? "page" : undefined}
       onClick={onNavigate}
-      className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 rounded-[3px] bg-panel-raised px-2 py-2 leading-tight transition-colors hover:bg-panel-active aria-[current=page]:bg-panel-active"
+      className="grid w-full grid-cols-[auto_minmax(0,1fr)] gap-x-2.5 rounded-key bg-panel-raised px-2 py-2 leading-tight transition-colors hover:bg-panel-active aria-[current=page]:bg-panel-active"
     >
       <span
         aria-hidden="true"
         className={cn("mt-1.5 size-[7px] rounded-full", link.kind === "online" ? "bg-gained" : link.kind === "none" ? "bg-crimson" : "bg-ink-dim")}
       />
       <span className="truncate font-semibold text-ink">{title}</span>
-      <span className="col-start-2 truncate text-[13px] text-ink-dim">{text}</span>
+      <span className="col-start-2 truncate text-fine text-ink-dim">{text}</span>
     </Link>
   );
 }

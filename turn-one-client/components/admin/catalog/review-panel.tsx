@@ -65,7 +65,7 @@ export function ReviewPanel({ kind, sim, onSim, review, curated, picked, onPick,
         </>
       }
     >
-      <p className="max-w-[70ch] text-pretty px-3 pb-2 leading-snug text-ink-mid">
+      <p className="max-w-[70ch] text-pretty px-edge pb-2 leading-snug text-ink-mid">
         Seen for the first time in a session. Approve it as it is, or merge it into a curated {kind} so its laps join that leaderboard.
       </p>
       <OutcomeLine outcome={outcome} />
@@ -157,7 +157,7 @@ function EntryForm({ kind, entry, targets, classes, onDone, onClose }: EntryForm
     }, "It wasn’t merged. Try again.");
 
   return (
-    <div className="border-y border-panel-line px-3 py-3">
+    <div className="border-y border-panel-line px-edge py-3">
       <p className="font-semibold leading-snug text-ink">{entry.name}</p>
       <p className="leading-snug text-ink-dim [overflow-wrap:anywhere]">
         {entry.slug} · {simIds(entry)}

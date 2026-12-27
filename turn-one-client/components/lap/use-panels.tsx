@@ -24,8 +24,8 @@ export function PedalsPanel({ className }: { className?: string }) {
   const total = pedals.full + pedals.part + pedals.coast + pedals.brake;
   const uses = [
     { name: "Full throttle", seconds: pedals.full, colour: PALETTE.ink },
-    { name: "Part throttle", seconds: pedals.part, colour: "#8a8a8a" },
-    { name: "No pedal", seconds: pedals.coast, colour: "#4a4a4a" },
+    { name: "Part throttle", seconds: pedals.part, colour: PALETTE.inkDim },
+    { name: "No pedal", seconds: pedals.coast, colour: PALETTE.panelStrong },
     { name: "Braking", seconds: pedals.brake, colour: PALETTE.brake },
   ];
   return (
@@ -35,7 +35,7 @@ export function PedalsPanel({ className }: { className?: string }) {
           <span key={u.name} style={{ background: u.colour, flex: u.seconds }} />
         ))}
       </div>
-      <dl className="px-3 pb-2.5 font-figures">
+      <dl className="px-edge pb-2.5 font-figures">
         {uses.map((u) => (
           <div key={u.name} className="grid h-[1.55em] grid-cols-[12px_minmax(0,1fr)_auto_46px] items-center gap-2 whitespace-nowrap @max-[210px]:grid-cols-[12px_minmax(0,1fr)_auto]">
             <span className="size-2.5" style={{ background: u.colour }} aria-hidden="true" />
@@ -62,12 +62,12 @@ export function GearsPanel({ className }: { className?: string }) {
   const most = Math.max(...gears.map((g) => g.seconds));
   return (
     <Panel title={PANEL_NAMES.gears} className={className}>
-      <dl className="px-3 pb-2.5 font-figures">
+      <dl className="px-edge pb-2.5 font-figures">
         {gears.map(({ gear, seconds }) => (
           <div key={gear} className="grid h-[1.55em] grid-cols-[14px_minmax(0,1fr)_50px] items-center gap-2">
             <dt className="font-semibold">{gearName(gear)}</dt>
             <dd aria-hidden="true">
-              <span className="block h-[9px] bg-[#8f8f8f]" style={{ width: `${(seconds / most) * 100}%` }} />
+              <span className="block h-[9px] bg-ink-dim" style={{ width: `${(seconds / most) * 100}%` }} />
             </dd>
             <dd className="text-right font-semibold">{seconds.toFixed(1)} s</dd>
           </div>

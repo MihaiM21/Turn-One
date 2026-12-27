@@ -6,8 +6,8 @@ import type { ResultRow, ThrottleRow, TopSpeedRow } from "@/lib/plots/server-fet
 // readers). The charts below them are the visual layer, not the only copy.
 
 // The look of the app's tables (components/workbench/data-table), with a caption and a row header.
-const th = "px-2 pb-1.5 text-left align-bottom text-[0.94em] font-medium leading-tight text-ink-dim first:pl-0 last:pr-0"
-const td = "h-9 border-t border-[#2e2e2e] px-2 py-1 text-ink first:pl-0 last:pr-0"
+const th = "px-2 pb-1.5 text-left align-bottom text-note font-medium leading-tight text-ink-dim first:pl-0 last:pr-0"
+const td = "h-9 border-t border-bone/15 px-2 py-1 text-ink first:pl-0 last:pr-0"
 const num = `${td} whitespace-nowrap text-right`
 const table = "w-full border-collapse font-figures text-base tabular-nums"
 

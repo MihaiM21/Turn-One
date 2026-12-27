@@ -16,6 +16,7 @@ import type {
   TopSpeedData,
 } from "@/types/plot-types"
 import { getDriverColors } from "../helpers"
+import { perDriver } from "../per-driver"
 import type { PlotDefinition } from "../types"
 
 const CATEGORY = "Speed & Pace"
@@ -207,7 +208,7 @@ export const SPEED_PACE_PLOTS: PlotDefinition[] = [
       kind: "multi",
       max: 3,
       optional: true,
-      emptyHint: "Leave empty to use the first three drivers.",
+      emptyHint: "Nobody picked means the first three.",
     },
     options: [
       {
@@ -222,11 +223,9 @@ export const SPEED_PACE_PLOTS: PlotDefinition[] = [
     fetch: async ({ token, year, eventName, sessionName, multiDrivers, allDrivers }) => {
       const drivers = multiDrivers && multiDrivers.length ? multiDrivers : allDrivers.slice(0, 3)
       if (!drivers.length) return { drivers: [], points: [] as SpeedDistributionPoint[] }
-      const [colorMap, ...rawResponses] = await Promise.all([
+      const [colorMap, rawResponses] = await Promise.all([
         getDriverColors(),
-        ...drivers.map((d) =>
-          fetchSpeedDistributionData(token, year, eventName, sessionName, d, "v2").catch(() => [])
-        ),
+        perDriver(drivers, (d) => fetchSpeedDistributionData(token, year, eventName, sessionName, d, "v2")),
       ])
       const merged = rawResponses.flatMap((raw) =>
         Array.isArray(raw) ? raw : Object.values((raw as object) || {})

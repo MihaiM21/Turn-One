@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { focusOf } from "@/lib/focus";
 import { findPage, hrefFor, tabsOf } from "@/lib/navigation/app-nav";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ export function PageHead({ isTitle = false }: { /** The page has no other headin
                 aria-current={tab === page ? "page" : undefined}
                 className={cn("group/tab flex flex-none items-center outline-none stage:pb-2", tab === page && barMark)}
               >
-                <span className="flex h-[34px] items-center rounded-[3px] px-2.5 font-medium text-ink-mid max-stage:px-2 outline-ring transition-colors group-hover/tab:text-ink group-focus-visible/tab:-outline-offset-2 group-focus-visible/tab:outline-2 group-focus-visible/tab:outline-solid group-aria-[current=page]/tab:font-semibold group-aria-[current=page]/tab:text-ink lg:h-[30px]">
+                <span className="flex h-[34px] items-center rounded-key px-2.5 font-medium text-ink-mid max-stage:px-2 outline-ring transition-colors group-hover/tab:text-ink group-focus-visible/tab:-outline-offset-2 group-focus-visible/tab:outline-2 group-focus-visible/tab:outline-solid group-aria-[current=page]/tab:font-semibold group-aria-[current=page]/tab:text-ink lg:h-8">
                   {tab.title}
                 </span>
               </Link>
@@ -43,7 +44,7 @@ export function PageHead({ isTitle = false }: { /** The page has no other headin
       ) : (
         <>
           <Name className={cn("flex-none px-1.5", barCell, barMark, barTitle)}>{section.title}</Name>
-          {section.id === "home" ? <FourWeeks /> : null}
+          {section.id === "home" && focusOf(user) !== "f1" ? <FourWeeks /> : null}
         </>
       )}
     </div>

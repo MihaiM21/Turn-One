@@ -15,8 +15,8 @@ const TOP = 50;
 const LEFT = 40;
 const RIGHT = 58;
 
-const LINE = "#cfcfcf";
-const FAINT = "#7d7d7d";
+const LINE = PALETTE.inkMid;
+const FAINT = PALETTE.faint;
 
 export interface TraceRow {
   channel: Channel;
@@ -64,7 +64,7 @@ export function traceRows(height: number, lap: LapView, shown: readonly ChannelI
 const rowY = (row: TraceRow, low: number, high: number) => (value: number) =>
   row.top + row.height - 3 - ((value - low) / (high - low)) * (row.height - 6);
 
-const cornerColour = (lossS: number) => (lossS > LEVEL_S ? PALETTE.lost : lossS < -LEVEL_S ? PALETTE.gained : "#777");
+const cornerColour = (lossS: number) => (lossS > LEVEL_S ? PALETTE.lost : lossS < -LEVEL_S ? PALETTE.gained : PALETTE.panelStrong);
 
 /** Everything except the cursor. */
 export function drawTraces(s: Surface, lap: LapView, state: LapState, speed: Unit) {
@@ -80,7 +80,7 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState, speed: Uni
   const step = ruler.steps.find((v) => (v / span) * (right - left) > 64) ?? ruler.steps[ruler.steps.length - 1];
   const start = Math.ceil(axis.start / step) * step;
   for (let v = start; v <= axis.end; v += step) {
-    c.fillStyle = "#4a4a4a";
+    c.fillStyle = PALETTE.panelEdge;
     c.fillRect(axis.place(v), 14, 1, 6);
     write(s, ruler.write(v, v === start), axis.place(v), 11, { colour: PALETTE.inkDim, size: 12, align: v === 0 ? "left" : "center" });
   }
@@ -104,14 +104,14 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState, speed: Uni
     const room = visibleB - visibleA;
     if (room > 18) {
       write(s, room > 66 && lap.refNumber !== null ? `${corner.name}  ${formatSigned(corner.lossS)}` : corner.name, (visibleA + visibleB) / 2, 39.5, {
-        colour: "#fff",
+        colour: PALETTE.ink,
         weight: 600,
         align: "center",
       });
     }
   }
   lap.sectorsM.forEach((m, i) => {
-    c.strokeStyle = "#5a5a5a";
+    c.strokeStyle = PALETTE.panelStrong;
     c.setLineDash([3, 4]);
     c.beginPath();
     c.moveTo(x(m), 22);
@@ -131,7 +131,7 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState, speed: Uni
     for (const rule of rules) {
       const at = Math.round(y(rule.at));
       if (at < top + 7 || at > top + row.height - 3) continue;
-      c.fillStyle = channel.id === "gap" && rule.at === 0 ? "#555" : "#1d1d1d";
+      c.fillStyle = channel.id === "gap" && rule.at === 0 ? PALETTE.panelStrong : PALETTE.panelLine;
       c.fillRect(left, at, right - left, 1);
       write(s, rule.label, left - 7, at + 4, { colour: FAINT, size: 12, align: "right" });
     }
@@ -171,7 +171,7 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState, speed: Uni
       }
       line(values, PALETTE.ink, 1.8);
     } else if (channel.id === "gap") {
-      area(values, "#777", 0.16);
+      area(values, PALETTE.panelStrong, 0.16);
       line(values, PALETTE.ink, 1.8);
       line(values, PALETTE.lost, 2.4, (i) => lap.trend[i] > 0);
       line(values, PALETTE.gained, 2.4, (i) => lap.trend[i] < 0);
@@ -179,16 +179,16 @@ export function drawTraces(s: Surface, lap: LapView, state: LapState, speed: Uni
       area(values, PALETTE.brake, 0.3);
       line(values, PALETTE.brake, 1.4);
     } else {
-      if (channel.id === "throttle") area(values, "#bbb", 0.2);
+      if (channel.id === "throttle") area(values, PALETTE.inkMid, 0.2);
       line(values, LINE, 1.4);
     }
     c.restore();
 
     const label = channel.unit ? `${channel.name}, ${channel.unit}` : channel.name;
     c.font = `500 13px ${s.family}`;
-    c.fillStyle = "#020202cc";
+    c.fillStyle = `${PALETTE.background}cc`;
     c.fillRect(left + 1, top + 2, c.measureText(label).width + 11, 19);
-    write(s, label, left + 7, top + 16, { colour: "#a8a8a8" });
+    write(s, label, left + 7, top + 16, { colour: PALETTE.inkDim });
   }
 }
 
@@ -246,7 +246,7 @@ export function drawTraceCursor(s: Surface, lap: LapView, state: LapState, drag:
     c.font = `600 12px ${s.family}`;
     const box = c.measureText(text).width + 10;
     const boxX = Math.max(left, Math.min(right - box, at - box / 2));
-    c.fillStyle = "#020202";
+    c.fillStyle = PALETTE.background;
     c.fillRect(boxX - 9, 0, box + 18, 20);
     c.fillStyle = PALETTE.ink;
     c.fillRect(boxX, 1, box, 17);

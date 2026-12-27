@@ -40,10 +40,10 @@ export function FormPanel() {
     <Panel title={BETA_PANELS.form} className="flex-1">
       {answer.error ? (
         <>
-          <p role="alert" className="px-3 pb-2 leading-snug text-lost">
+          <p role="alert" className="px-edge pb-2 leading-snug text-lost">
             {answer.error instanceof Error ? answer.error.message : "Your application didn’t load."}
           </p>
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <button type="button" onClick={answer.reload} className={buttonClass}>
               Try again
             </button>
@@ -64,7 +64,7 @@ export function FormPanel() {
             />
           ) : null}
           {said ? (
-            <p role="status" className="px-3 pb-3 font-semibold">
+            <p role="status" className="px-edge pb-3 font-semibold">
               {said}
             </p>
           ) : null}
@@ -96,19 +96,19 @@ function Sent({ application, isEditing, onEdit }: { application: BetaApplication
   ];
   return (
     <div className="pb-3">
-      <div className="px-3 pb-2">
+      <div className="px-edge pb-2">
         <p className="font-semibold">{status.title}</p>
         <p className="mt-0.5 max-w-[56ch] text-pretty leading-snug text-ink-mid">{status.text}</p>
       </div>
       <dl>
         {answers.map(([name, value]) => (
-          <div key={name} className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 border-t border-panel-line px-3 py-2">
+          <div key={name} className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 border-t border-panel-line px-edge py-2">
             <dt className="text-ink-dim">{name}</dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="flex flex-wrap gap-1.5 border-t border-panel-line px-3 pt-3">
+      <div className="flex flex-wrap gap-1.5 border-t border-panel-line px-edge pt-3">
         {application.status === "accepted" ? (
           <Link href="/simracing/download" className={mainButtonClass}>
             Get Turn One Link
@@ -149,12 +149,12 @@ function Form({ application, onSave, onCancel }: { application: BetaApplication 
     }
   }
 
-  const question = "px-3 pb-1 font-medium text-ink-mid";
+  const question = "px-edge pb-1 font-medium text-ink-mid";
   return (
     <form onSubmit={submit} className={application ? "border-t border-panel-line pt-3" : undefined}>
       {application ? <PanelNote>Your status doesn’t change when you edit.</PanelNote> : null}
       <p className={question}>Which sims do you drive?</p>
-      <Choices label="Which sims do you drive?">
+      <Choices isAnswer label="Which sims do you drive?">
         {BETA_SIMS.map((o) => (
           <Choice
             key={o.value}
@@ -165,18 +165,18 @@ function Form({ application, onSave, onCancel }: { application: BetaApplication 
         ))}
       </Choices>
       <p className={question}>Platform</p>
-      <Choices label="Platform">
+      <Choices isAnswer label="Platform">
         {BETA_PLATFORMS.map((o) => (
           <Choice key={o.value} name={o.label} isOn={input.platform === o.value} onClick={() => setInput({ ...input, platform: o.value })} />
         ))}
       </Choices>
       <p className={question}>Input</p>
-      <Choices label="Input">
+      <Choices isAnswer label="Input">
         {BETA_INPUTS.map((o) => (
           <Choice key={o.value} name={o.label} isOn={input.input === o.value} onClick={() => setInput({ ...input, input: o.value })} />
         ))}
       </Choices>
-      <div className="max-w-[620px] space-y-2.5 px-3 pb-3">
+      <div className="max-w-[620px] space-y-2.5 px-edge pb-3">
         <TextArea
           label="Anything else? (optional)"
           value={note}

@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { SharePicture } from "./share-picture";
 
 const item =
-  "flex h-9 cursor-pointer items-center gap-2.5 rounded-[3px] px-2 font-medium outline-none data-[disabled]:cursor-default data-[highlighted]:bg-[#383838] data-[disabled]:text-ink-dim lg:h-[30px]";
+  "flex h-11 cursor-pointer items-center gap-2.5 rounded-key px-2 font-medium outline-none data-[disabled]:cursor-default data-[highlighted]:bg-panel-edge data-[disabled]:text-ink-dim lg:h-8";
 const isPublic = (session: SimSession) => session.visibility === 1;
 
 interface LapMenuProps {
@@ -56,8 +56,8 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
         <Dropdown.Trigger
           aria-label="More for this session"
           className={cn(
-            "grid flex-none place-items-center rounded-[3px] bg-panel-raised transition-colors hover:bg-panel-active data-[state=open]:bg-panel-active",
-            isSmall ? "size-7 lg:size-6" : cn("size-[34px] lg:size-[30px]", barKey),
+            "grid flex-none place-items-center rounded-key bg-panel-raised transition-colors hover:bg-panel-active data-[state=open]:bg-panel-active",
+            isSmall ? "size-7 lg:size-6" : cn("size-11 lg:size-8", barKey),
           )}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
@@ -67,7 +67,7 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
           </svg>
         </Dropdown.Trigger>
         <Dropdown.Portal container={layers}>
-          <Dropdown.Content align="end" sideOffset={5} className="z-50 min-w-[226px] rounded bg-[#232323] p-1.5 text-sm text-ink shadow-[0_14px_44px_#000c]">
+          <Dropdown.Content align="end" sideOffset={5} className="z-50 min-w-[226px] rounded-card bg-panel-raised p-1.5 ring-1 ring-panel-active text-sm text-ink shadow-[0_14px_44px_#000c]">
             <Dropdown.Item onSelect={() => setSharing(true)} className={item}>
               Save as a picture
             </Dropdown.Item>
@@ -79,15 +79,15 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
                 <Dropdown.Item onSelect={onReprocess} className={item}>
                   Work the laps out again
                 </Dropdown.Item>
-                <Dropdown.Separator className="mx-1 my-1.5 border-t border-[#3a3a3a]" />
-                <Dropdown.Label className="px-2 pb-1 pt-0.5 text-[13px] text-ink-dim">Who can see it</Dropdown.Label>
+                <Dropdown.Separator className="mx-1 my-1.5 border-t border-panel-edge" />
+                <Dropdown.Label className="px-2 pb-1 pt-0.5 text-fine text-ink-dim">Who can see it</Dropdown.Label>
                 <Dropdown.RadioGroup value={isPublic(session) ? "others" : "me"} onValueChange={(to) => void show(to as "me" | "others")}>
                   {[
                     ["me", "Only me"],
                     ["others", "Drivers on Pro too"],
                   ].map(([value, label]) => (
                     <Dropdown.RadioItem key={value} value={value} className={item}>
-                      <span aria-hidden="true" className="grid size-[15px] flex-none place-items-center rounded-full ring-1 ring-inset ring-[#7a7a7a]">
+                      <span aria-hidden="true" className="grid size-[15px] flex-none place-items-center rounded-full ring-1 ring-inset ring-panel-strong">
                         <Dropdown.ItemIndicator className="size-[7px] rounded-full bg-ink" />
                       </span>
                       {label}
@@ -96,7 +96,7 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
                 </Dropdown.RadioGroup>
                 {onDelete ? (
                   <>
-                    <Dropdown.Separator className="mx-1 my-1.5 border-t border-[#3a3a3a]" />
+                    <Dropdown.Separator className="mx-1 my-1.5 border-t border-panel-edge" />
                     <Dropdown.Item onSelect={() => setAsking(true)} className={`${item} text-lost`}>
                       Delete the session
                     </Dropdown.Item>

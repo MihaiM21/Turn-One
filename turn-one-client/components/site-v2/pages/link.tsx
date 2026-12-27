@@ -24,7 +24,7 @@ export function LinkPage() {
           {WORKS_WITH.title}
         </Display>
         <Rows className="mt-7" rows={WORKS_WITH.rows} />
-        <p className="mt-5 max-w-[66ch] text-[#cfcfcf]">{LINK_SIMS_NOTE}</p>
+        <p className="mt-5 max-w-[66ch] text-bone-mid">{LINK_SIMS_NOTE}</p>
       </Plain>
       <Phone />
       <Plain>

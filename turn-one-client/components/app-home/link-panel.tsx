@@ -27,7 +27,7 @@ export function LinkPanel() {
       }
     >
       {device ? (
-        <dl className="px-3 pb-3">
+        <dl className="px-edge pb-3">
           {figures.map(([name, value]) =>
             value ? (
               <div key={name} className="flex min-h-[2em] items-baseline justify-between gap-4">

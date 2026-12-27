@@ -8,6 +8,8 @@ export interface RegisterData {
     username: string;
     password: string;
     confirmPassword: string;
+    /** What they come for: "sim", "f1" or "both". */
+    focus?: string;
     /** Cloudflare Turnstile response (H-17). */
     turnstileToken?: string;
 }

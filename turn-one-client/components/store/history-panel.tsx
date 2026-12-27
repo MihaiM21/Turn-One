@@ -53,7 +53,7 @@ export function HistoryPanel({ history }: { history: ReturnType<typeof useAnswer
           ) : (
             <PanelNote>{filter === "spent" ? "You haven’t spent any coins yet." : "Nothing here yet."}</PanelNote>
           )}
-          {all.length === 50 ? <p className="border-t border-panel-line px-3 py-2.5 text-[13px] text-ink-dim">From the last 50.</p> : null}
+          {all.length === 50 ? <p className="border-t border-panel-line px-edge py-2.5 text-fine text-ink-dim">From the last 50.</p> : null}
         </>
       )}
     </Panel>

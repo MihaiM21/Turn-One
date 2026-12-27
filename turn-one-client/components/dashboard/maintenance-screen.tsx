@@ -18,7 +18,7 @@ export function MaintenanceScreen({ slug, message }: { slug: string; message?: s
       <InBar>
         <PageHead isTitle />
       </InBar>
-      <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
+      <div data-desk className="flex flex-col bg-panel p-[var(--desk-gap)] text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
         <Panel title={PAGE_LABELS[slug] ?? slug} className="flex-1">
           <PanelNote>{message?.trim() || "This page is closed while we work on it. Try again later."}</PanelNote>
         </Panel>

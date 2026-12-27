@@ -165,6 +165,7 @@ namespace Infrastructure.Services
                 Password = passwordHash,
                 // The first admin comes from the server's settings (Admin:BootstrapEmail), others from an admin.
                 Role = Domain.Enums.Role.USER,
+                Focus = Enum.TryParse<Domain.Enums.Focus>(registerDto.Focus, ignoreCase: true, out var focus) && Enum.IsDefined(focus) ? focus : null,
                 CreatedAt = DateTime.UtcNow,
                 IsEmailConfirmed = false,
                 EmailConfirmationToken = emailConfirmationToken,

@@ -25,14 +25,14 @@ export function AboutPanel({ coach }: { coach: Coach }) {
       ) : !sessions.data.length ? (
         <>
           <PanelNote>The coach reads your laps. Install Turn One Link, drive a few, then come back.</PanelNote>
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <Link href="/simracing/download" className={mainButtonClass}>
               Get Turn One Link
             </Link>
           </div>
         </>
       ) : (
-        <div className="space-y-2 px-3 pb-3">
+        <div className="space-y-2 px-edge pb-3">
           <Select
             label="Session"
             value={sessionId}

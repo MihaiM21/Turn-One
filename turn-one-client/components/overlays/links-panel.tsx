@@ -23,7 +23,7 @@ export function LinksPanel({ links, isIncluded }: { links: OverlayLinks; /** The
       <PanelNote>Whoever has a link can watch your car live, and nothing else. If one got out, switch it off.</PanelNote>
       {isIncluded ? (
         <form
-          className="flex flex-wrap gap-1.5 px-3 pb-4"
+          className="flex flex-wrap gap-1.5 px-edge pb-4"
           onSubmit={(e) => {
             e.preventDefault();
             void make(label).then((isMade) => isMade && setLabel(""));
@@ -35,7 +35,7 @@ export function LinksPanel({ links, isIncluded }: { links: OverlayLinks; /** The
             maxLength={60}
             placeholder="Name, such as Friday stream"
             aria-label="Name of the new link"
-            className="h-10 min-w-0 flex-1 basis-[180px] rounded-[3px] bg-panel-raised px-2.5 text-ink placeholder:text-ink-dim lg:h-[30px]"
+            className="h-11 min-w-0 flex-1 basis-[180px] rounded-key bg-panel-raised px-2.5 text-ink placeholder:text-ink-dim lg:h-8"
           />
           <button type="submit" disabled={isMaking} className={all?.length ? buttonClass : mainButtonClass}>
             {isMaking ? "Making it…" : "Make a link"}

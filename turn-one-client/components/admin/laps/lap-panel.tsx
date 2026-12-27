@@ -164,8 +164,8 @@ function Details({ lap, raw, repair, onPut, onDeleted }: DetailsProps) {
   ];
 
   return (
-    <div className="px-3 pb-3">
-      <p className="text-[1.15em] font-semibold leading-snug text-ink">
+    <div className="px-edge pb-3">
+      <p className="text-lead font-semibold leading-snug text-ink">
         Lap {lap.lapNumber}, {lap.track}
       </p>
       <p className="leading-snug text-ink-mid">
@@ -191,7 +191,7 @@ function Details({ lap, raw, repair, onPut, onDeleted }: DetailsProps) {
               const figures = problemFigures(problem, lap, speed);
               return (
                 <li key={problem} className="border-t border-panel-line py-1.5 leading-snug">
-                  <p className="text-lost">{PROBLEMS[problem].sentence}</p>
+                  <p className="font-semibold text-ink">{PROBLEMS[problem].sentence}</p>
                   {figures ? <p className="text-ink-mid [overflow-wrap:anywhere]">{figures}</p> : null}
                 </li>
               );

@@ -24,7 +24,8 @@ export function getSessionCode(name: string, type: string, number: number | null
   if (normalizedName === "qualifying") return "Q"
   if (normalizedName === "race") return "R"
 
-  if (normalizedType === "practice") return `FP${number}`
+  // The API doesn't always number a practice, but its name has the number.
+  if (normalizedType === "practice") return `FP${number ?? /\d/.exec(name)?.[0] ?? 1}`
   if (normalizedType === "sprint shootout" || normalizedType === "sprint qualifying") return "SQ"
   if (normalizedType === "sprint") return "S"
   if (normalizedType === "qualifying") return "Q"

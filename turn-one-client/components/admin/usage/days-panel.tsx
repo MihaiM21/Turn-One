@@ -40,7 +40,7 @@ export function DaysPanel({ series, range, userId, users, write }: DaysPanelProp
   return (
     <Panel title={TITLES[range.bucket]} drawing className="flex-1" tools={isWide ? controls : undefined}>
       <div className="absolute inset-0 flex flex-col">
-        {isWide ? null : <div className="flex flex-wrap gap-1.5 px-3 pb-2">{controls}</div>}
+        {isWide ? null : <div className="flex flex-wrap gap-1.5 px-edge pb-2">{controls}</div>}
         <LoadProblem error={series.error} otherwise="The usage didn’t load." onRetry={series.reload} />
         {!points ? (
           series.error ? null : <PanelNote>Loading usage…</PanelNote>

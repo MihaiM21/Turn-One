@@ -36,7 +36,7 @@ export function GetPanel({ sessions, hasFailed }: { sessions: SimSession[] | und
         <PanelNote>We couldn’t check for the download. Open the page again in a minute.</PanelNote>
       ) : release?.available && release.downloadUrl ? (
         <>
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <a href={release.downloadUrl} className={mainButtonClass}>
               Download for Windows
             </a>
@@ -44,7 +44,7 @@ export function GetPanel({ sessions, hasFailed }: { sessions: SimSession[] | und
           {isWindows === false ? <PanelNote>You’re not on Windows. Turn One Link only runs on Windows 10 or 11.</PanelNote> : null}
           <dl className="pb-2">
             {facts.map(([name, value]) => (
-              <div key={name} className="grid grid-cols-[90px_minmax(0,1fr)] gap-3 px-3 py-0.5">
+              <div key={name} className="grid grid-cols-[90px_minmax(0,1fr)] gap-3 px-edge py-0.5">
                 <dt className="text-ink-dim">{name}</dt>
                 <dd className="break-all font-figures">{value}</dd>
               </div>
@@ -54,7 +54,7 @@ export function GetPanel({ sessions, hasFailed }: { sessions: SimSession[] | und
       ) : (
         <>
           <PanelNote>Coming soon: Turn One Link is in final testing. Join our Discord and we’ll say when the installer is out.</PanelNote>
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <a href={SOCIAL_LINKS.discord} target="_blank" rel="noopener noreferrer" className={buttonClass}>
               Open our Discord
             </a>

@@ -181,9 +181,9 @@ export function LapTimeCandlestickGraph({ data, advancedSettings }: LapTimeCandl
           {settings.showGrid && (
             <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
           )}
-          <XAxis dataKey="driver" stroke="#52525b" tick={{ fontSize: tickFontSize, fontFamily: 'monospace' }} />
+          <XAxis dataKey="driver" stroke="#a8a49a" tick={{ fontSize: tickFontSize, fontFamily: 'monospace' }} />
           <YAxis
-            stroke="#52525b"
+            stroke="#a8a49a"
             tickFormatter={formatLapTime}
             domain={yDomain}
             allowDataOverflow

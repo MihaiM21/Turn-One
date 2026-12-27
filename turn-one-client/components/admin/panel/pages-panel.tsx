@@ -56,14 +56,14 @@ function Page({ page, onPut }: { page: PageStatusData; onPut: (page: PageStatusD
 
   return (
     <li className="border-t border-panel-line py-2 first:border-t-0 first:pt-0">
-      <div className="flex items-center justify-between gap-3 px-3">
+      <div className="flex items-center justify-between gap-3 px-edge">
         <p className="min-w-0">
           <span className="font-semibold text-ink">{name}</span>{" "}
           <span className={page.isDisabled ? "text-lost" : "text-ink-dim"}>{page.isDisabled ? "Closed for maintenance" : "Open"}</span>
         </p>
         <Switch label={`Close ${name} for maintenance`} isOn={page.isDisabled} onChange={(isOn) => !isWorking && void save(isOn)} />
       </div>
-      <div className="flex items-end gap-1.5 px-3">
+      <div className="flex items-end gap-1.5 px-edge">
         <TextField label={<span className="sr-only">Maintenance message for {name}</span>} placeholder="Message while closed (optional)" value={message} onChange={(e) => setMessage(e.target.value)} className="flex-1 [&>label]:mb-0" />
         {page.isDisabled && message !== stored ? (
           <button type="button" disabled={isWorking} onClick={() => void save(true)} className={buttonClass}>

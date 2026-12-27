@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/site-v2/site-header";
  */
 export function SiteShell({ children }: { children: ReactNode }) {
   return (
-    <div className="scheme-dark min-h-screen bg-background font-sans text-[17px] font-medium leading-normal text-bone">
+    <div className="scheme-dark min-h-screen bg-background font-sans text-title font-medium leading-normal text-bone">
       <RigStage />
       <SiteHeader />
       <div id="content" tabIndex={-1} className="relative z-1 outline-none">

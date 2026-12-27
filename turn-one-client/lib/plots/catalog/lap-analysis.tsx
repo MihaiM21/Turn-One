@@ -16,6 +16,7 @@ import type { LapTimeData } from "@/types/plot-types"
 import type { TheoreticalBestData, TrackEvolutionData } from "@/types/plot-types-v2"
 import type { LapTimeDistributionPoint } from "@/types/news-types"
 import { columnarToRows, formatSecs, getDriverColors } from "../helpers"
+import { perDriver } from "../per-driver"
 import type { PlotDefinition, PlotFetchContext, StatItem } from "../types"
 
 const CATEGORY = "Lap Analysis"
@@ -26,12 +27,10 @@ async function fetchLapDistribution(ctx: PlotFetchContext): Promise<LapTimeDistr
   const { token, year, eventName, sessionCode, multiDrivers, allDrivers } = ctx
   const drivers = multiDrivers && multiDrivers.length ? multiDrivers : allDrivers
   if (!drivers.length) return []
-  const [colorMap, ...lists] = await Promise.all([
+  const [colorMap, lists] = await Promise.all([
     getDriverColors(),
-    ...drivers.map((d) =>
-      // NOTE: laptimes-distribution-data expects the session CODE (R/Q/FP1), not the name.
-      fetchLapDistributionData(token, year, eventName, sessionCode, d, "v2").catch(() => [])
-    ),
+    // NOTE: laptimes-distribution-data expects the session CODE (R/Q/FP1), not the name.
+    perDriver(drivers, (d) => fetchLapDistributionData(token, year, eventName, sessionCode, d, "v2")),
   ])
   return (lists as LapTimeDistributionPoint[][])
     .flat()
@@ -212,7 +211,7 @@ export const LAP_ANALYSIS_PLOTS: PlotDefinition[] = [
     sessionCodes: ["FP1", "FP2", "FP3", "Q"],
     sessionRestrictionNote:
       "Track Evolution is only available for Practice (FP1-FP3) and Qualifying sessions. Please select one above.",
-    driverRequirement: { kind: "multi", optional: true, emptyMeansAll: true },
+    driverRequirement: { kind: "multi", optional: true, emptyMeansAll: true, emptyHint: "Nobody picked means the five quickest." },
     emptyMessage: "No track evolution data returned for the selected session",
     fetch: async ({ year, eventName, sessionName, multiDrivers }) =>
       (await fetchTrackEvolution(

@@ -23,7 +23,7 @@ function YearRangeOption({ opt, value, onChange }: { opt: PlotOptionDef; value: 
   const list = value.mode === "list" ? value : { mode: "list" as const, years: [] }
 
   return (
-    <div role="group" aria-label={opt.label} className="px-3 pb-3">
+    <div role="group" aria-label={opt.label} className="px-edge pb-3">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <p className="font-medium text-ink-mid">{opt.label}</p>
         <div className="flex gap-1">
@@ -57,7 +57,7 @@ export function PlotOptionsPanel({ options, values, onChange }: PlotOptionsPanel
 
     if (opt.type === "select") {
       return (
-        <div key={opt.id} className="px-3 pb-3">
+        <div key={opt.id} className="px-edge pb-3">
           <Select label={opt.label} value={String(value)} options={opt.choices ?? []} onChange={(v) => onChange(opt.id, v)} className={wideSelect} />
           {opt.help ? <p className="mt-1 leading-snug text-ink-dim">{opt.help}</p> : null}
         </div>
@@ -72,7 +72,7 @@ export function PlotOptionsPanel({ options, values, onChange }: PlotOptionsPanel
     }
     if (opt.type === "number") {
       return (
-        <TextField key={opt.id} label={opt.label} note={opt.help} type="number" min={opt.min} max={opt.max} value={String(value)} onChange={(e) => onChange(opt.id, e.target.value)} className="px-3 pb-3" />
+        <TextField key={opt.id} label={opt.label} note={opt.help} type="number" min={opt.min} max={opt.max} value={String(value)} onChange={(e) => onChange(opt.id, e.target.value)} className="px-edge pb-3" />
       )
     }
     return <YearRangeOption key={opt.id} opt={opt} value={(value as YearRangeValue) ?? FIRST_SPAN} onChange={(v) => onChange(opt.id, v)} />

@@ -253,7 +253,9 @@ export function brakingPointDeltas(a: LapCornerDto[], b: LapCornerDto[]): Brakin
 // Colours
 // ---------------------------------------------------------------------------
 
-export const LAP_COLORS = ["#DC2626", "#3B82F6", "#22C55E", "#F59E0B", "#A855F7", "#06B6D4", "#EC4899", "#84CC16"];
+// None of them is close to red, green, purple or yellow: those mean lost, gained, best and braking. The first four stay
+// apart for colour-blind drivers too.
+export const LAP_COLORS = ["#f5f4f2", "#4da3ff", "#ff8a3d", "#2fd0c8", "#a16184", "#b5fa2e", "#5664f9", "#a0741d"];
 
 export function lapColor(i: number): string {
     return LAP_COLORS[i % LAP_COLORS.length];

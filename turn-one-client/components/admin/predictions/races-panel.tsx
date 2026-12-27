@@ -38,7 +38,7 @@ export function RacesPanel({ races, waiting, isAll, picked, write }: RacesPanelP
         waiting.error ? null : <PanelNote>Loading races…</PanelNote>
       ) : (
         <>
-          <p className="px-3 pb-2 text-[1.07em] leading-snug text-ink">
+          <p className="px-edge pb-2 text-lead leading-snug text-ink">
             {all.length
               ? `${count(all.length, "prediction")} waiting from ${count(new Set(all.map((p) => p.username)).size, "driver")}, with ${count(coinTotals(all).wagered, "coin")} on them.`
               : `No prediction is waiting in the ${SEASON} season.`}

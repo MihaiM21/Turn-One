@@ -24,7 +24,7 @@ interface LapTimesPanelProps {
 export function LapTimesPanel({ rows, name, onRead }: LapTimesPanelProps) {
   const times = useMemo(() => lapTimes(rows), [rows]);
   return (
-    <Panel title={LAPS_PANELS.times} drawing={times !== null} className="flex-1" tools={<span className="truncate pr-1.5 text-[13px] text-ink-dim">{name}</span>}>
+    <Panel title={LAPS_PANELS.times} drawing={times !== null} className="flex-1" tools={<span className="truncate pr-1.5 text-fine text-ink-dim">{name}</span>}>
       {times ? <Chart times={times} read={rows.find((r) => r.isShown)?.number} name={name} onRead={onRead} /> : <PanelNote>No timed laps here yet.</PanelNote>}
     </Panel>
   );
@@ -49,7 +49,7 @@ function Chart({ times, read, name, onRead }: ChartProps) {
       write(text, formatLapTime(ms, 1), LEFT - 12, at + 4, { colour: PALETTE.inkDim, size: 12, align: "right" });
     }
     const place = (i: number) => [x(i), laps[i].isOff ? height - FOOT : y(laps[i].timeMs)] as const;
-    c.strokeStyle = "#5a5a5a";
+    c.strokeStyle = PALETTE.panelStrong;
     c.lineWidth = 1.5;
     c.beginPath();
     let isDown = false;
@@ -71,9 +71,9 @@ function Chart({ times, read, name, onRead }: ChartProps) {
         c.fillStyle = lap.isBest ? PALETTE.best : PALETTE.ink;
         c.fill();
       } else {
-        c.fillStyle = "#020202";
+        c.fillStyle = PALETTE.background;
         c.fill();
-        c.strokeStyle = "#8a8a8a";
+        c.strokeStyle = PALETTE.inkDim;
         c.lineWidth = 1.5;
         c.stroke();
       }

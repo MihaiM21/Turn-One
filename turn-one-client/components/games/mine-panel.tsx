@@ -32,7 +32,7 @@ export function MinePanel({ predictions, onPredict }: { predictions: ReturnType<
       ) : all.length === 0 ? (
         <>
           <PanelNote>You haven’t predicted a race yet.</PanelNote>
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <button type="button" onClick={onPredict} className={buttonClass}>
               Predict a race
             </button>
@@ -40,7 +40,7 @@ export function MinePanel({ predictions, onPredict }: { predictions: ReturnType<
         </>
       ) : (
         <>
-          <p className="px-3 pb-2 text-ink-mid">
+          <p className="px-edge pb-2 text-ink-mid">
             {count(PredictionStatus.WON)} won, {count(PredictionStatus.PARTIAL)} partly right, {count(PredictionStatus.LOST)} lost.
           </p>
           <Choices label="Which predictions">
@@ -51,7 +51,7 @@ export function MinePanel({ predictions, onPredict }: { predictions: ReturnType<
           {shown.length === 0 ? <PanelNote>None here.</PanelNote> : null}
           <ul>
             {shown.map((p) => (
-              <li key={p.id} className="border-t border-panel-line px-3 py-2.5">
+              <li key={p.id} className="border-t border-panel-line px-edge py-2.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <h4 className="font-semibold">{p.raceName}</h4>
                   <span className="text-ink-mid">{STATUS_WORDS[p.status]}</span>

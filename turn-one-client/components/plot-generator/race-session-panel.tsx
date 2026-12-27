@@ -77,7 +77,7 @@ export function RaceSessionPanel({
   const hasRace = scope === "session"
 
   return (
-    <div className="flex flex-col gap-1.5 px-3 pb-3 pt-0.5">
+    <div className="flex flex-col gap-1.5 px-edge pb-3 pt-0.5">
       {scope === "season" ? <p className="leading-snug text-ink-mid">This plot covers a whole season, so there is no race to pick.</p> : null}
       {scope === "career" ? <p className="leading-snug text-ink-mid">This plot covers several seasons. Pick them below.</p> : null}
       {scope === "career" ? null : (

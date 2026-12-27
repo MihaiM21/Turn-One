@@ -43,7 +43,7 @@ export function ControlPanel({ messages = [] }: { messages: MappedF1Data["raceCo
       {messages.length ? (
         <ul>
           {messages.map((m, i) => (
-            <li key={i} className="border-t border-panel-line px-3 py-1.5 first:border-t-0 first:pt-0.5">
+            <li key={i} className="border-t border-panel-line px-edge py-1.5 first:border-t-0 first:pt-0.5">
               <p className="flex justify-between gap-3 text-ink-dim">
                 <span className={cn(m.severity === "critical" && "text-lost")}>
                   {m.category}
@@ -79,7 +79,7 @@ export function RadioPanel({ radio = [], drivers = [], path }: RadioPanelProps) 
             const name = driver?.driverName ?? `Car ${r.driverNumber}`;
             const at = new Date(r.timestamp);
             return (
-              <li key={r.path} className="border-t border-panel-line px-3 py-1.5 first:border-t-0 first:pt-0.5">
+              <li key={r.path} className="border-t border-panel-line px-edge py-1.5 first:border-t-0 first:pt-0.5">
                 <p className="flex justify-between gap-3">
                   <span>
                     <b className="font-semibold">{name}</b> {driver ? <span className="text-ink-dim">{driver.team}</span> : null}

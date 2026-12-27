@@ -48,7 +48,7 @@ export function PicksPanel({ predictions, stats }: { predictions: ReturnType<typ
       ) : all.length === 0 ? (
         <>
           <PanelNote>You haven’t predicted a race yet.</PanelNote>
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <Link href="/games?tab=predictions" className={buttonClass}>
               Make your first prediction
             </Link>

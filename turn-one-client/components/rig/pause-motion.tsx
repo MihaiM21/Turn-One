@@ -1,6 +1,7 @@
 "use client";
 
 import { motionPaused, rigMode } from "@/lib/rig/controls";
+import { cn } from "@/lib/utils";
 
 import { useStore } from "./use-store";
 
@@ -10,7 +11,7 @@ export function PauseMotion({ className }: { className?: string }) {
   const mode = useStore(rigMode);
   if (mode !== "live") return null;
   return (
-    <button type="button" onClick={() => motionPaused.set(!paused)} className={className}>
+    <button type="button" onClick={() => motionPaused.set(!paused)} className={cn("min-h-11 lg:min-h-6", className)}>
       {paused ? "Resume motion" : "Pause motion"}
     </button>
   );

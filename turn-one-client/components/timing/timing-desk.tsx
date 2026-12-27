@@ -47,12 +47,12 @@ function Nothing({ status, onConnect, onDisconnect }: { status: Live["status"]; 
       <InBar>
         <PageHead isTitle />
       </InBar>
-      <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
+      <div data-desk className="flex flex-col bg-panel p-[var(--desk-gap)] text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
         <Panel title={TIMING_PANELS.timing} className="flex-1">
           <div role={status === "error" ? "alert" : "status"}>
             <PanelNote>{EMPTY_WORDS[status]}</PanelNote>
           </div>
-          <div className="flex flex-wrap gap-1.5 px-3 pb-3">
+          <div className="flex flex-wrap gap-1.5 px-edge pb-3">
             {status === "connecting" || status === "connected" ? (
               <button type="button" onClick={onDisconnect} className={buttonClass}>
                 Disconnect
@@ -103,7 +103,7 @@ function Panels({ live, data }: { live: Live; data: MappedF1Data }) {
         </>
       }
     >
-      <p className="flex flex-wrap items-baseline gap-x-4 px-3 pb-2 text-ink-mid">
+      <p className="flex flex-wrap items-baseline gap-x-4 px-edge pb-2 text-ink-mid">
         {session ? (
           <>
             <b className="font-semibold text-ink">
@@ -158,7 +158,7 @@ function Panels({ live, data }: { live: Live; data: MappedF1Data }) {
       panel={panel}
       notice={
         isConnected || status === "connecting" ? null : (
-          <p className="bg-background px-3 py-2 leading-snug text-ink-mid">{STATUS_WORD[status]}. What you see is the last data we got, not what is happening now.</p>
+          <p className="bg-background px-edge py-2 leading-snug text-ink-mid">{STATUS_WORD[status]}. What you see is the last data we got, not what is happening now.</p>
         )
       }
     />

@@ -10,7 +10,7 @@ export function Toggle({ isOn, className, ...rest }: { isOn?: boolean } & Compon
       type="button"
       aria-pressed={isOn}
       className={cn(
-        "min-h-10 rounded-md bg-white/10 px-3.5 text-base font-medium text-[#d2d2d2] transition-colors enabled:hover:bg-white/20 disabled:opacity-40 aria-pressed:bg-bone aria-pressed:text-background",
+        "min-h-11 rounded-md lg:min-h-10 bg-white/10 px-3.5 text-base font-medium text-bone-mid transition-colors enabled:hover:bg-white/20 disabled:opacity-40 aria-pressed:bg-bone aria-pressed:text-background",
         className,
       )}
       {...rest}
@@ -39,7 +39,7 @@ export function Picker({
       <select
         value={options.some((o) => o.value === value) ? value : ""}
         onChange={(e) => onChange(e.target.value)}
-        className="h-[46px] w-full min-w-0 rounded-md bg-[#161616] px-3 text-base font-normal text-white ring-1 ring-inset ring-white/10 focus:outline-2 focus:outline-offset-1 focus:outline-bone"
+        className="h-[46px] w-full min-w-0 rounded-md bg-panel px-edge text-base font-normal text-white ring-1 ring-inset ring-white/10 focus:outline-2 focus:outline-offset-1 focus:outline-bone"
       >
         {options.some((o) => o.value === value) ? null : (
           <option value="" disabled>
@@ -115,7 +115,7 @@ export function DriverPicker({ requirement, allDrivers, driver1, driver2, multiD
         <button type="button" onClick={() => onMultiDriversChange([])} className="min-h-8 text-bone underline underline-offset-4 hover:text-white">
           Clear
         </button>
-        {hint && <p className="text-[#a59f94]">{hint}</p>}
+        {hint && <p className="text-bone-dim">{hint}</p>}
       </div>
     </fieldset>
   )

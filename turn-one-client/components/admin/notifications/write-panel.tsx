@@ -56,7 +56,7 @@ export function WritePanel({ onSent }: { onSent: () => void }) {
         }}
         className="pb-3"
       >
-        <div className="space-y-2.5 px-3">
+        <div className="space-y-2.5 px-edge">
           <TextField label="Title" value={draft.title} onChange={(e) => change({ title: e.target.value })} />
           <TextArea label="Message" rows={5} value={draft.message} onChange={(e) => change({ message: e.target.value })} />
           <div className="flex flex-wrap gap-2">
@@ -65,14 +65,14 @@ export function WritePanel({ onSent }: { onSent: () => void }) {
           </div>
         </div>
         {picks ? (
-          <Choices label={picks === "plans" ? "Which plans" : "Which roles"} className="pb-0 pt-2.5">
+          <Choices isAnswer label={picks === "plans" ? "Which plans" : "Which roles"} className="pb-0 pt-2.5">
             {(picks === "plans" ? PLAN_KEYS : ROLE_KEYS).map((k) => {
               const isOn = draft[picks].includes(k.value);
               return <Choice key={k.value} isOn={isOn} name={k.label} onClick={() => change({ [picks]: isOn ? draft[picks].filter((v) => v !== k.value) : [...draft[picks], k.value] })} />;
             })}
           </Choices>
         ) : null}
-        <div className="px-3 pt-3">
+        <div className="px-edge pt-3">
           <button type="submit" disabled={isSending} className={mainButtonClass}>
             {isSending ? "Sending…" : "Send it"}
           </button>

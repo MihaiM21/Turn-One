@@ -56,15 +56,17 @@ export function RaceStoryGraph({ data, advancedSettings }: RaceStoryGraphProps) 
 
   return (
     <div className="space-y-4">
-      <div style={{ height: `${settings.chartHeight}px` }}>
+      <div style={{ height: `${settings.chartHeight - (moments.length > 0 ? 170 : 0)}px` }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ right: 30, top: 10 }}>
             {settings.showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#374151" />}
-            <XAxis dataKey="lap" stroke="#9CA3AF" tick={{ fontSize: tickFontSize }} label={{ value: 'Lap', position: 'insideBottom', offset: -5, fill: '#9CA3AF' }} />
+            <XAxis dataKey="lap" stroke="#9CA3AF" tick={{ fontSize: tickFontSize }} tickFormatter={(lap) => `Lap ${lap}`} minTickGap={28} />
             <YAxis
               stroke="#9CA3AF"
               tick={{ fontSize: tickFontSize }}
-              label={{ value: 'Gap to leader (s)', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
+              reversed
+              width={Math.round(64 * s)}
+              tickFormatter={(gap) => (gap ? `+${gap} s` : 'Leader')}
             />
             <Tooltip
               content={({ active, payload, label }) => {
@@ -89,15 +91,8 @@ export function RaceStoryGraph({ data, advancedSettings }: RaceStoryGraphProps) 
               <ReferenceLine
                 key={`moment-${i}`}
                 x={m.lap}
-                stroke="#ef4444"
-                strokeWidth={1.5}
-                label={{
-                  value: m.caption,
-                  position: 'top',
-                  fill: '#ef4444',
-                  fontSize: Math.round(10 * s),
-                  offset: 10 + (i % 3) * (Math.round(10 * s) + 6),
-                }}
+                stroke="#f2efe8"
+                strokeOpacity={0.45}
               />
             ))}
             {(() => {
@@ -140,11 +135,11 @@ export function RaceStoryGraph({ data, advancedSettings }: RaceStoryGraphProps) 
         </ResponsiveContainer>
       </div>
       {moments.length > 0 && (
-        <div className="max-h-48 overflow-y-auto border border-border divide-y divide-border">
+        <div className="max-h-[154px] divide-y divide-panel-line overflow-y-auto border-y border-panel-line">
           {moments.map((m, i) => (
-            <div key={i} className="flex items-start gap-3 px-4 py-2 text-sm">
-              <span className="font-mono text-xs text-muted-foreground mt-0.5 shrink-0">Lap {m.lap}</span>
-              <span className={MAJOR_KINDS.has(m.kind) ? 'font-semibold text-red-400' : 'text-foreground/85'}>{m.caption}</span>
+            <div key={i} className="flex items-baseline gap-4 py-2 text-body">
+              <span className="w-14 shrink-0 text-ink-dim">Lap {m.lap}</span>
+              <span className={MAJOR_KINDS.has(m.kind) ? 'font-semibold text-ink' : 'text-ink-mid'}>{m.caption}</span>
             </div>
           ))}
         </div>

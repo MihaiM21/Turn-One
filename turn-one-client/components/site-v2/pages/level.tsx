@@ -17,7 +17,7 @@ export function LevelPage({ next }: { next: string }) {
             id,
             name,
             description,
-            sketch: <LevelSketch layout={layout} className="block w-full bg-[#262626]" />,
+            sketch: <LevelSketch layout={layout} className="block w-full bg-panel-raised" />,
           }))}
         />
       </Scene>

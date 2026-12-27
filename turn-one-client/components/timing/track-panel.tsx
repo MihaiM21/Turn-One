@@ -51,7 +51,7 @@ export function TrackPanel({ drivers, session, teamColors }: { drivers: Driver[]
           </div>
         )}
         {away.length ? (
-          <p className="flex-none px-3 pb-2 font-figures text-ink-dim">
+          <p className="flex-none px-edge pb-2 font-figures text-ink-dim">
             Not on track:{" "}
             {away.map((d, i) => (
               <span key={d.driverNumber} className={cn(!d.retired && "text-ink-mid")}>

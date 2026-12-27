@@ -30,7 +30,7 @@ export function PlotPanel({ plots, picked, onPick, mark }: PlotPanelProps) {
       {groups.length ? null : <PanelNote>No plot by that name.</PanelNote>}
       {groups.map((group) => (
         <section key={group.category} aria-label={group.category} className="pb-2">
-          <h4 className="px-3 py-1 font-medium text-ink-dim">{group.category}</h4>
+          <h4 className="px-edge py-1 font-medium text-ink-dim">{group.category}</h4>
           <ul>
             {group.plots.map((plot) => {
               const isPicked = plot.key === picked;
@@ -42,7 +42,7 @@ export function PlotPanel({ plots, picked, onPick, mark }: PlotPanelProps) {
                     aria-pressed={isPicked}
                     title={plot.description}
                     onClick={() => onPick(plot.key)}
-                    className={cn("block w-full px-3 py-1.5 text-left -outline-offset-2 lg:py-1", isPicked ? "bg-[#242424]" : "hover:bg-[#151515]")}
+                    className={cn("block w-full px-edge min-h-11 py-1.5 text-left -outline-offset-2 lg:min-h-7 lg:py-1", isPicked ? "bg-panel-raised" : "hover:bg-panel")}
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <span className={cn(isPicked ? "font-semibold text-ink" : "text-ink-mid")}>{plot.title}</span>

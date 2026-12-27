@@ -23,7 +23,7 @@ export function UploadsPanel({ uploads }: { uploads: ReturnType<typeof useAnswer
         <>
           <ul>
             {data.items.map((u) => (
-              <li key={u.id} className="border-t border-panel-line px-3 py-2 leading-snug first:border-t-0 first:pt-0.5">
+              <li key={u.id} className="border-t border-panel-line px-edge py-2 leading-snug first:border-t-0 first:pt-0.5">
                 <p className="font-semibold text-ink">
                   {u.driver?.username ?? "Deleted account"}, lap {u.lapNumber}
                 </p>
@@ -35,7 +35,7 @@ export function UploadsPanel({ uploads }: { uploads: ReturnType<typeof useAnswer
             ))}
           </ul>
           {data.total > data.items.length ? (
-            <p className="border-t border-panel-line px-3 py-2 text-ink-dim">
+            <p className="border-t border-panel-line px-edge py-2 text-ink-dim">
               The newest {data.items.length} of {groupThousands(data.total)}.
             </p>
           ) : null}

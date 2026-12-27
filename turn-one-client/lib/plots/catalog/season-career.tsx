@@ -30,7 +30,7 @@ export const SEASON_CAREER_PLOTS: PlotDefinition[] = [
     isPro: true,
     scope: "season",
     sessionTypes: ["RACE", "QUALIFYING", "PRACTICE"],
-    driverRequirement: { kind: "multi", optional: true, emptyMeansAll: true },
+    driverRequirement: { kind: "multi", optional: true, emptyMeansAll: true, emptyHint: "Nobody picked means the ten with the best results." },
     options: [
       {
         id: "window",
@@ -70,7 +70,7 @@ export const SEASON_CAREER_PLOTS: PlotDefinition[] = [
       kind: "multi",
       max: 3,
       optional: true,
-      emptyHint: "Leave empty to let the API pick the best 3 by race pace.",
+      emptyHint: "Nobody picked means the three with the best race pace.",
     },
     emptyMessage: "No season driver radar data returned",
     fetch: async ({ year, multiDrivers }) =>
@@ -102,7 +102,7 @@ export const SEASON_CAREER_PLOTS: PlotDefinition[] = [
       kind: "multi",
       max: 3,
       optional: true,
-      emptyHint: "Leave empty to let the API pick the best 3 by race pace.",
+      emptyHint: "Nobody picked means the three with the best race pace.",
     },
     options: [
       {
@@ -159,7 +159,7 @@ export const SEASON_CAREER_PLOTS: PlotDefinition[] = [
       kind: "multi",
       max: 3,
       optional: true,
-      emptyHint: "Leave empty to let the API pick the best 3 by race pace.",
+      emptyHint: "Nobody picked means the three with the best race pace.",
     },
     emptyMessage: "No session driver radar data returned",
     fetch: async ({ year, eventName, sessionName, multiDrivers }) =>

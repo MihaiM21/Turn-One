@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import styles from "./rig.module.css";
 import { useStore } from "./use-store";
 
-const button = "grid h-10 w-11 place-items-center border border-bone/35 text-bone transition-colors hover:bg-bone/15 stage:h-[30px] stage:w-[34px]";
+const button = "grid h-11 w-11 place-items-center border border-bone/35 text-bone transition-colors hover:bg-bone/15 stage:h-[30px] stage:w-[34px]";
 const icon = "size-[15px] fill-none stroke-current stroke-2";
 
 /** The exploded car's labels and its caption: one part is lit and explained at a time. */
@@ -24,8 +24,8 @@ export function AnatomyTour() {
 
   return (
     <div className="grid min-h-[168px] grid-cols-[1fr_auto] content-start gap-x-5 border-t border-bone/20 pt-3.5 stage:min-h-[148px]">
-      <p className="font-display text-[26px] leading-none tracking-normal text-bone stage:text-3xl">{part.name}</p>
-      <div className="flex items-center gap-1.5 text-[15px] text-[#a59f94]">
+      <p className="font-display text-2xl leading-none tracking-normal text-bone stage:text-3xl">{part.name}</p>
+      <div className="flex items-center gap-1.5 text-body text-bone-dim">
         <span className="mr-1.5 tabular-nums">
           {index + 1} of {ANATOMY.length}
         </span>
@@ -55,8 +55,8 @@ export function AnatomyTour() {
       </div>
       {/* Read out only when the visitor picks a part, not every few seconds. */}
       <div aria-live={playing && mode !== "still" ? "off" : "polite"} className="col-span-full">
-        <p className="mt-2 text-[16.5px] leading-snug text-[#d2d2d2] stage:text-lg">{part.text}</p>
-        {part.recorded ? <p className="mt-2 text-base leading-snug text-[#a59f94]">Link records {part.recorded}.</p> : null}
+        <p className="mt-2 text-base leading-snug text-bone-mid stage:text-title">{part.text}</p>
+        {part.recorded ? <p className="mt-2 text-base leading-snug text-bone-dim">Link records {part.recorded}.</p> : null}
       </div>
 
       {ANATOMY.map((a, i) => (
@@ -72,8 +72,8 @@ export function AnatomyTour() {
           onPointerEnter={(e) => e.pointerType === "mouse" && pickPart(i)}
           className={cn(
             styles.label,
-            "font-display whitespace-nowrap border px-1.5 pb-1 pt-[3px] text-[13px] leading-none tracking-[0.07em] transition-[background-color,color] stage:px-[9px] stage:pb-[5px] stage:pt-1 stage:text-base",
-            i === index ? "border-bone bg-bone text-background shadow-[0_0_22px_#ede8de59]" : "border-bone/35 bg-background/90 text-[#c9c2b6]",
+            "font-display whitespace-nowrap border px-1.5 pb-1 pt-[3px] text-fine leading-none tracking-[0.07em] transition-[background-color,color] stage:px-[9px] stage:pb-[5px] stage:pt-1 stage:text-base",
+            i === index ? "border-bone bg-bone text-background shadow-[0_0_22px_#ede8de59]" : "border-bone/35 bg-background/90 text-bone-mid",
           )}
         >
           {a.name}

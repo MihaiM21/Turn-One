@@ -43,12 +43,12 @@ export function ProfilePanel({ profile, onSaved }: { profile: Profile; onSaved: 
 
   return (
     <Panel title={ACCOUNT_PANELS.profile} className="flex-1">
-      <div className="flex items-center gap-3 px-3 pb-3.5 pt-1">
+      <div className="flex items-center gap-3 px-edge pb-3.5 pt-1">
         {profile.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- an address the driver's account holds, from anywhere
-          <img src={profile.avatarUrl} alt="Your picture" className="size-14 flex-none rounded-[3px] object-cover" />
+          <img src={profile.avatarUrl} alt="Your picture" className="size-14 flex-none rounded-key object-cover" />
         ) : (
-          <span aria-hidden="true" className="grid size-14 flex-none place-items-center rounded-[3px] bg-panel-raised text-xl font-semibold">
+          <span aria-hidden="true" className="grid size-14 flex-none place-items-center rounded-key bg-panel-raised text-xl font-semibold">
             {profile.username.charAt(0).toUpperCase()}
           </span>
         )}
@@ -61,7 +61,7 @@ export function ProfilePanel({ profile, onSaved }: { profile: Profile; onSaved: 
           </p>
         </div>
       </div>
-      <form onSubmit={save} className="max-w-[440px] space-y-3 px-3 pb-4">
+      <form onSubmit={save} className="max-w-[440px] space-y-3 px-edge pb-4">
         <TextField label="Username" autoComplete="nickname" value={username} onChange={(e) => setTyped({ ...typed, username: e.target.value })} />
         <TextField
           label="Email"

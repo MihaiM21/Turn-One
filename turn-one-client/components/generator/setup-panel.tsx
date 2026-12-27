@@ -73,7 +73,7 @@ export function SetupPanel({ core, setup, years, grid, filterToFinished, note, a
           {advanced}
         </AdvancedSettingsPanel>
         {children}
-        <div className="sticky bottom-0 mt-auto border-t border-panel-line bg-background px-3 py-2.5">{foot}</div>
+        <div className="sticky bottom-0 mt-auto border-t border-panel-line bg-background px-edge py-2.5">{foot}</div>
       </div>
     </Panel>
   );
@@ -82,7 +82,7 @@ export function SetupPanel({ core, setup, years, grid, filterToFinished, note, a
 /** A line in the setup panel about what just happened. */
 export function Line({ isProblem = false, children }: { isProblem?: boolean; children: ReactNode }) {
   return (
-    <p role={isProblem ? "alert" : "status"} className={`max-w-[46ch] text-pretty px-3 pb-2.5 leading-snug ${isProblem ? "text-lost" : "text-ink-mid"}`}>
+    <p role={isProblem ? "alert" : "status"} className={`max-w-[46ch] text-pretty px-edge pb-2.5 leading-snug ${isProblem ? "text-lost" : "text-ink-mid"}`}>
       {children}
     </p>
   );

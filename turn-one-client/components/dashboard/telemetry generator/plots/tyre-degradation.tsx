@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react'
-import { ComposedChart, Scatter, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ZAxis, ReferenceArea } from 'recharts'
+import { ComposedChart, Scatter, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ZAxis, ReferenceArea } from 'recharts'
 import { TyreDegradationData } from '@/types/plot-types-v2'
 import { AdvancedPlotSettings } from '@/types/plot-types'
 import { useDragZoom } from '@/components/plot-viewport/use-drag-zoom'
@@ -57,7 +57,7 @@ export function TyreDegradationGraph({ data, advancedSettings }: TyreDegradation
 
   return (
     <div className="space-y-4">
-      <div style={{ height: `${settings.chartHeight}px` }}>
+      <div style={{ height: `${settings.chartHeight - 40}px` }}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             margin={{ right: 30, top: 10 }}
@@ -71,7 +71,7 @@ export function TyreDegradationGraph({ data, advancedSettings }: TyreDegradation
               allowDataOverflow
               stroke="#9CA3AF"
               tick={{ fontSize: tickFontSize }}
-              label={{ value: 'Tyre age (laps)', position: 'insideBottom', offset: -5, fill: '#9CA3AF' }}
+              tickFormatter={(v) => (v ? `${v} laps` : 'New')}
             />
             <YAxis
               dataKey="lap_time_s"
@@ -80,7 +80,6 @@ export function TyreDegradationGraph({ data, advancedSettings }: TyreDegradation
               tick={{ fontSize: tickFontSize }}
               domain={['auto', 'auto']}
               tickFormatter={(v) => `${Number(v).toFixed(1)}s`}
-              label={{ value: 'Lap time (s)', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
             />
             <ZAxis range={[40, 40]} />
             <Tooltip
@@ -106,7 +105,6 @@ export function TyreDegradationGraph({ data, advancedSettings }: TyreDegradation
                 )
               }}
             />
-            {settings.showLegend && <Legend />}
             {data.map((compound) => (
               <Scatter
                 key={compound.compound}
@@ -136,11 +134,14 @@ export function TyreDegradationGraph({ data, advancedSettings }: TyreDegradation
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+      <div className="flex flex-wrap gap-x-6 gap-y-1 pl-2 text-body text-ink-mid">
         {data.map((c) => (
           <span key={c.compound} className="flex items-center gap-1.5">
             <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
-            {c.compound}: {c.deg_rate_s_per_lap.toFixed(3)}s/lap (R²={c.r_squared.toFixed(2)}, n={c.n_points})
+            <span title={`How well a straight line fits: ${c.r_squared.toFixed(2)} of 1`}>
+              {c.compound.charAt(0) + c.compound.slice(1).toLowerCase()} {c.deg_rate_s_per_lap < 0 ? "−" : "+"}
+              {Math.abs(c.deg_rate_s_per_lap).toFixed(3)} s a lap, from {c.n_points} laps
+            </span>
           </span>
         ))}
       </div>

@@ -83,11 +83,11 @@ export const RACE_STRATEGY_PLOTS: PlotDefinition[] = [
       const driverCount = [...new Set(d.map((s) => s.driver))].length
       const totalLaps = Math.max(...d.map((s) => s.end_lap))
       const compounds = [...new Set(d.map((s) => s.compound.toUpperCase()))]
-      const avgStops = (d.reduce((acc, s) => acc + s.stint_number, 0) / driverCount / driverCount).toFixed(1)
+      const avgStops = ((d.length - driverCount) / driverCount).toFixed(1)
       return [
         { label: "Drivers", value: driverCount },
         { label: "Total Laps", value: totalLaps },
-        { label: "Compounds Used", value: compounds.join(", ") },
+        { label: "Compounds Used", value: compounds.map((c) => c.charAt(0) + c.slice(1).toLowerCase()).join(", ") },
         { label: "Avg Pit Stops", value: avgStops },
       ]
     },
@@ -171,12 +171,15 @@ export const RACE_STRATEGY_PLOTS: PlotDefinition[] = [
       if (!d.length) return null
       const finalGaps = d.map((x) => {
         const laps = x.laps.filter((l) => l.gap_s !== null)
-        return { driver: x.driver, gap: laps.length > 0 ? laps[laps.length - 1].gap_s! : 0 }
+        return { driver: x.driver, lap: laps[laps.length - 1]?.lap ?? 0, gap: laps.length > 0 ? laps[laps.length - 1].gap_s! : 0 }
       })
+      // Who crossed the line first. Penalties can still give the win to somebody else.
+      const lastLap = Math.max(...finalGaps.map((x) => x.lap))
+      const first = finalGaps.filter((x) => x.lap === lastLap).sort((a, b) => a.gap - b.gap)[0]
       const largest = [...finalGaps].sort((a, b) => b.gap - a.gap)[0]
       const avg = finalGaps.reduce((a, c) => a + c.gap, 0) / (finalGaps.length || 1)
       return [
-        { label: "Winner", value: d[0]?.driver || "-" },
+        { label: "First over the line", value: first?.driver ?? "-", sub: "before penalties" },
         { label: "Largest Gap", value: largest ? `+${largest.gap.toFixed(3)}s` : "-", sub: largest?.driver },
         { label: "Average Gap", value: `${avg.toFixed(3)}s` },
         { label: "Drivers", value: d.length },
@@ -243,13 +246,12 @@ export const RACE_STRATEGY_PLOTS: PlotDefinition[] = [
       const d = data as PitStrategyData | null
       if (!d) return null
       const undercuts = d.undercuts ?? []
-      const bestUndercut = [...undercuts].sort((a, b) => (b.gain_s ?? -Infinity) - (a.gain_s ?? -Infinity))[0]
+      const worked = undercuts.filter((u) => u.worked)
       const fastest = d.summary?.fastest_stop
       return [
         { label: "Fastest Stop", value: fastest ? `${fastest.pit_lane_time_s.toFixed(3)}s` : "-", sub: fastest?.driver || "-" },
         { label: "Total Stops", value: d.stops.length },
-        { label: "Best Undercut", value: bestUndercut && typeof bestUndercut.gain_s === "number" ? `+${bestUndercut.gain_s.toFixed(3)}s` : "-", sub: bestUndercut ? `${bestUndercut.attacker ?? "-"} vs ${bestUndercut.attacked ?? "-"}` : "-" },
-        { label: "Undercuts Tried", value: undercuts.length },
+        { label: "Undercuts that worked", value: `${worked.length} of ${undercuts.length}`, sub: worked.map((u) => u.attacker).join(", ") },
       ]
     },
   },

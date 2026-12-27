@@ -25,7 +25,7 @@ export function TipsPanel({ coach }: { coach: Coach }) {
           </Link>
         </PanelNote>
       ) : tipsStatus === "error" ? (
-        <p role="alert" className="px-3 pb-3 leading-snug text-lost">
+        <p role="alert" className="px-edge pb-3 leading-snug text-lost">
           The tips didn’t load. Open the page again in a minute.
         </p>
       ) : tipsStatus !== "ok" ? (
@@ -35,7 +35,7 @@ export function TipsPanel({ coach }: { coach: Coach }) {
       ) : (
         <ul>
           {tips.map((tip) => (
-            <li key={tip.id} className="border-t border-panel-line px-3 py-2.5 first:border-0 first:pt-0.5">
+            <li key={tip.id} className="border-t border-panel-line px-edge py-2.5 first:border-0 first:pt-0.5">
               <p className="font-semibold text-ink">{tip.title}</p>
               <p className="mt-0.5 text-pretty leading-snug text-ink-mid">{tip.detail}</p>
               <p className="mt-0.5 text-ink-dim">{[tip.lapNumber != null ? `Lap ${tip.lapNumber}` : null, tip.category].filter(Boolean).join(", ")}</p>
@@ -54,7 +54,7 @@ function Losses({ coach }: { coach: Coach }) {
   const found = losses.isStale ? undefined : losses.data;
   return (
     <section aria-label={`Lap ${lapNumber} against your best`} className="border-b border-panel-line pb-1">
-      <p className="px-3 pb-1 font-semibold">
+      <p className="px-edge pb-1 font-semibold">
         Lap {lapNumber} against lap {best}
         {found?.length ? <span className="ml-2 font-figures text-lost">+{found.reduce((sum, l) => sum + l.lostSeconds, 0).toFixed(3)} s</span> : null}
       </p>
@@ -68,7 +68,7 @@ function Losses({ coach }: { coach: Coach }) {
         <>
           <ol>
             {found.map((loss) => (
-              <li key={loss.startM} className="border-t border-panel-line px-3 py-2">
+              <li key={loss.startM} className="border-t border-panel-line px-edge py-2">
                 <p className="font-figures">
                   <span className="font-semibold text-lost">+{loss.lostSeconds.toFixed(3)} s</span>
                   <span className="ml-2.5 text-ink-dim">

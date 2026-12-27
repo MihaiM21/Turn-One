@@ -19,7 +19,7 @@ function Gap({ gapS, className }: { gapS: number | null; className?: string }) {
 
 function Pedal({ percent, colour }: { percent: number; colour: string }) {
   return (
-    <span className="relative h-12 w-3 bg-[#2b2b2b]">
+    <span className="relative h-12 w-3 bg-panel-active">
       <span className="absolute inset-x-0 bottom-0" style={{ height: `${Math.max(0, Math.min(100, percent))}%`, backgroundColor: colour }} />
     </span>
   );
@@ -39,7 +39,7 @@ export function CockpitPlate({ speed, gear, throttle, brake, gapS, unit }: Cockp
     <div className={cn(figures, "flex h-[72px] w-[420px] items-center gap-5 px-5")}>
       <span className="flex w-[118px] flex-none items-baseline justify-end gap-1.5">
         <span className="text-[42px]">{inUnit(unit, speed)}</span>
-        <span className="text-[15px] text-ink-dim">{unit.name}</span>
+        <span className="text-body text-ink-dim">{unit.name}</span>
       </span>
       <span className="grid h-12 w-11 flex-none place-items-center bg-ink text-[34px] text-black">{gearName(gear)}</span>
       <span className="flex flex-none gap-1.5">
@@ -65,7 +65,7 @@ export function LapPlate({ timeS, gapS, lastMs, bestMs }: LapFigures) {
         {formatLapTime(timeS * 1000, 1)}
         <Gap gapS={gapS} className="text-[30px]" />
       </span>
-      <span className="flex justify-between text-[17px]">
+      <span className="flex justify-between text-title">
         <span>
           <span className="text-ink-dim">Last </span>
           {lastMs ? formatLapTime(lastMs) : "–"}
@@ -85,7 +85,7 @@ export const BOARD_ROOM = 5;
 export function BoardPlate({ title, rows }: { title: string; rows: BoardRow[] }) {
   return (
     <div className={cn(figures, "h-60 w-[360px] px-5 pt-4")}>
-      <p className="truncate pb-2.5 text-[17px] text-ink-dim">{title}</p>
+      <p className="truncate pb-2.5 text-title text-ink-dim">{title}</p>
       {rows.length ? null : <p className="text-[20px] leading-snug">Nobody is on this board yet.</p>}
       <ol>
         {rows.map((r) => (
@@ -101,4 +101,4 @@ export function BoardPlate({ title, rows }: { title: string; rows: BoardRow[] })
 }
 
 /** When there is nothing to show yet, or no more. */
-export const NotePlate = ({ children }: { children: ReactNode }) => <p className={cn(plate, "inline-block max-w-[420px] px-5 py-4 text-[17px] leading-snug")}>{children}</p>;
+export const NotePlate = ({ children }: { children: ReactNode }) => <p className={cn(plate, "inline-block max-w-[420px] px-5 py-4 text-title leading-snug")}>{children}</p>;

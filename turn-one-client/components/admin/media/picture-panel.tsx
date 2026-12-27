@@ -71,7 +71,7 @@ function Details({ picture, onChanged, onDeleted }: { picture: Picture; onChange
   }
 
   return (
-    <div className="px-3 pb-3">
+    <div className="px-edge pb-3">
       <div className="relative h-[240px] bg-panel-raised">
         <Image src={url} alt={picture.altText || picture.originalFileName} fill unoptimized sizes="420px" className="object-contain" />
       </div>

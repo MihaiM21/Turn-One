@@ -6,6 +6,7 @@ import { analysisHref, lapHref } from "@/components/lap/session/hrefs";
 import { LapMenu, removeSession, startReprocess } from "@/components/lap/session/lap-menu";
 import type { SessionData } from "@/components/lap/session/use-session";
 import { useShell } from "@/components/shell/shell-context";
+import { mainButtonClass } from "@/components/workbench/button";
 import { DataTable, None, type Column } from "@/components/workbench/data-table";
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -34,16 +35,17 @@ export function SessionLapsPanel({ data, rows, picked, onRead, onCompare }: Sess
   const radio = (name: string, isOn: (r: LapRow) => boolean, isOff: (r: LapRow) => boolean, label: string, change: (lap: number) => void) =>
     function Radio(r: LapRow) {
       return (
-        <input
-          type="radio"
-          name={name}
-          aria-label={`${label} lap ${r.number}`}
-          checked={isOn(r)}
-          disabled={isOff(r)}
-          onClick={(e) => e.stopPropagation()}
-          onChange={() => change(r.number)}
-          className="size-4 accent-ink align-middle"
-        />
+        <label onClick={(e) => e.stopPropagation()} className="inline-grid size-7 place-items-center align-middle max-lg:size-9">
+          <input
+            type="radio"
+            name={name}
+            aria-label={`${label} lap ${r.number}`}
+            checked={isOn(r)}
+            disabled={isOff(r)}
+            onChange={() => change(r.number)}
+            className="size-4 accent-ink"
+          />
+        </label>
       );
     };
   const columns: Column<LapRow>[] = [
@@ -78,7 +80,7 @@ export function SessionLapsPanel({ data, rows, picked, onRead, onCompare }: Sess
       tools={
         session && picked ? (
           <>
-            <Link href={lapHref(session.id, picked)} className="flex h-7 flex-none items-center rounded-[3px] bg-ink px-2.5 text-[13px] font-semibold text-black transition-colors hover:bg-white lg:h-6">
+            <Link href={lapHref(session.id, picked)} className={cn(mainButtonClass, "h-9 px-2.5 text-fine lg:h-7")}>
               {picked.ref === null ? "Open the lap" : "Compare"}
             </Link>
             <LapMenu

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { getCurrentUser } from "@/lib/auth";
 import { accountProblem, afterSignIn, forgetBetaAnswers, keepBetaAnswers, keptBetaAnswers } from "@/lib/join";
 import { chooseLevel, chosenLevel } from "@/lib/level";
 import { getMyBetaApplication, saveMyBetaApplication } from "@/lib/simracing/api";
@@ -10,6 +11,9 @@ vi.mock("@/lib/simracing/api", async (original) => ({
   saveMyBetaApplication: vi.fn(),
 }));
 
+vi.mock("@/lib/auth", () => ({ getCurrentUser: vi.fn() }));
+
+const me = vi.mocked(getCurrentUser);
 const mine = vi.mocked(getMyBetaApplication);
 const save = vi.mocked(saveMyBetaApplication);
 const answers = { sims: ["acc", "iracing"], platform: "pc", input: "wheel" } as const;
@@ -24,6 +28,7 @@ beforeEach(() => {
   };
   vi.stubGlobal("localStorage", storage);
   vi.stubGlobal("window", { localStorage: storage });
+  me.mockReset().mockResolvedValue({ focus: "sim" });
   mine.mockReset().mockResolvedValue(null);
   save.mockReset().mockResolvedValue({} as never);
 });
@@ -47,6 +52,13 @@ describe("answers given before there is an account", () => {
 });
 
 describe("after signing in", () => {
+  it("asks who comes for the races nothing about laps", async () => {
+    me.mockResolvedValue({ focus: "f1" });
+    expect(await afterSignIn("")).toBe("/dashboard");
+    me.mockRejectedValue(new Error("no answer"));
+    expect(await afterSignIn("")).toBe("/auth/level?next=%2Fdashboard");
+  });
+
   it("sends the application, once, and asks for a level", async () => {
     keepBetaAnswers({ ...answers, sims: [...answers.sims] });
     expect(await afterSignIn("")).toBe("/auth/level?next=%2Fsimracing%2Fbeta");

@@ -47,7 +47,7 @@ export function QuestionsPanel({ questions, filters, write, picked, onPick }: Qu
   );
   return (
     <Panel title={ADMIN_TRIVIA_PANELS.questions} className="flex-1" tools={isWide ? controls : undefined}>
-      {isWide ? null : <div className="flex flex-wrap gap-1.5 px-3 pb-2">{controls}</div>}
+      {isWide ? null : <div className="flex flex-wrap gap-1.5 px-edge pb-2">{controls}</div>}
       <LoadProblem error={questions.error} otherwise="The questions didn’t load." onRetry={questions.reload} />
       {!all ? (
         questions.error ? null : <PanelNote>Loading questions…</PanelNote>
@@ -55,7 +55,7 @@ export function QuestionsPanel({ questions, filters, write, picked, onPick }: Qu
         <PanelNote>There is no question yet.</PanelNote>
       ) : (
         <>
-          <p className="px-3 pb-2 text-[1.07em] leading-snug text-ink">
+          <p className="px-edge pb-2 text-lead leading-snug text-ink">
             {count(all.length, "question")}, worth {count(totals.coins, "coin")} and {groupThousands(totals.experience)} XP in all.
           </p>
           <Choices label="How hard">
@@ -67,7 +67,7 @@ export function QuestionsPanel({ questions, filters, write, picked, onPick }: Qu
           {found.length ? (
             <DataTable columns={COLUMNS} rows={found} rowKey={(q) => q.id} isPicked={(q) => q.id === picked} onPick={(q) => onPick(q.id)} pickLabel={(q) => `Change: ${q.question}`} />
           ) : (
-            <div className="px-3 pb-3">
+            <div className="px-edge pb-3">
               <p className="text-ink-mid">No question matches this.</p>
               <button type="button" onClick={() => write({ search: null, category: null, difficulty: null })} className={cn(buttonClass, "mt-2")}>
                 Show all questions

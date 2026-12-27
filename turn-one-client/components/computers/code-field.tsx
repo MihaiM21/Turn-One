@@ -13,7 +13,7 @@ export const readCode = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/
 export function CodeField({ code, onChange, isBusy }: { code: string; onChange: (code: string) => void; isBusy: boolean }) {
   const [isFocused, setFocused] = useState(false);
   return (
-    <div className="relative inline-flex gap-[5px] font-figures text-[26px] font-semibold">
+    <div className="relative inline-flex gap-[5px] font-figures text-2xl font-semibold">
       {Array.from({ length: LENGTH }, (_, i) => (
         <span
           key={i}

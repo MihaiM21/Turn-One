@@ -55,10 +55,10 @@ export function PlanPanel({ account: { profile, tokenStatus }, onChanged }: { ac
           { name: "Days to the next tokens", value: tokenStatus?.daysUntilRefill ?? "–" },
         ]}
       />
-      <Said answer={answer} className="px-3 pb-3" />
+      <Said answer={answer} className="px-edge pb-3" />
       <ul>
         {PLANS.map((plan) => (
-          <li key={plan.type} className="border-t border-panel-line px-3 py-2.5">
+          <li key={plan.type} className="border-t border-panel-line px-edge py-2.5">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h4 className="font-semibold">
                 {plan.name} <span className="font-figures font-medium text-ink-dim">${plan.price} a month</span>

@@ -57,7 +57,7 @@ export function AnalyticsConsent() {
 
   if (isOverlay(pathname)) return null;
 
-  const button = "h-11 flex-1 rounded-md bg-white/10 px-5 text-[15px] font-semibold text-white transition-colors hover:bg-white/20";
+  const button = "h-11 flex-1 rounded-md bg-white/10 px-5 text-body font-semibold text-white transition-colors hover:bg-white/20";
 
   return (
     <>
@@ -65,9 +65,9 @@ export function AnalyticsConsent() {
       {status === "unset" || settingsOpen ? (
         <section
           aria-label="Cookie settings"
-          className="fixed inset-x-3 bottom-3 z-[60] rounded-xl border border-white/15 bg-[#0c0c0c] p-5 text-[15px] leading-normal text-[#d2d2d2] shadow-[0_18px_50px_-12px_#000] sm:right-auto sm:max-w-[400px]"
+          className="fixed inset-x-3 bottom-3 z-[60] rounded-xl border border-white/15 bg-background p-5 text-body leading-normal text-bone-mid shadow-[0_18px_50px_-12px_#000] sm:right-auto sm:max-w-[400px]"
         >
-          <h2 className="text-lg font-semibold text-white">Can we count your visit?</h2>
+          <h2 className="text-title font-semibold text-white">Can we count your visit?</h2>
           <p className="mt-1.5">
             Google Analytics tells us which pages help. It stays off unless you allow it. We don&apos;t run ads.{" "}
             <Link href="/cookies" className="text-white underline underline-offset-4">

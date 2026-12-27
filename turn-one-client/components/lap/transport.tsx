@@ -11,6 +11,7 @@ import type { LapView } from "@/lib/lap/view";
 import { inUnit, type Unit } from "@/lib/units";
 import { cn } from "@/lib/utils";
 
+import { buttonClass, keyClass } from "@/components/workbench/button";
 import { Select } from "@/components/workbench/select";
 import { useLapChange, useLapState, useLapStore } from "./use-lap";
 
@@ -63,11 +64,11 @@ export function Transport({ className, hasSteps = false }: { className?: string;
 
   const initial = store.get();
   return (
-    <div className={cn("flex h-12 flex-none items-center gap-2.5 px-2.5 font-figures text-[15px] lg:h-11 lg:gap-3.5 lg:px-3", className)}>
+    <div className={cn("flex h-14 flex-none items-center gap-2.5 px-2.5 font-figures text-body lg:h-12 lg:gap-3 lg:px-edge", className)}>
       <button
         type="button"
         onClick={store.togglePlay}
-        className="inline-flex h-[34px] items-center gap-1.5 rounded-[3px] bg-panel-raised px-3 text-sm font-semibold transition-colors hover:bg-panel-active lg:h-[30px]"
+        className={buttonClass}
       >
         <svg viewBox="0 0 14 14" className="size-3.5 fill-current" aria-hidden="true">
           <path d={playing ? "M1 0h4v14H1zM9 0h4v14H9z" : "M2 0l11 7-11 7z"} />
@@ -75,7 +76,7 @@ export function Transport({ className, hasSteps = false }: { className?: string;
         <span className={hasSteps ? "max-stage:sr-only" : undefined}>{playing ? "Pause" : "Play"}</span>
       </button>
       {hasSteps && lap.corners.length ? (
-        <div className="flex gap-0.5">
+        <div className="flex gap-1">
           {[
             { by: -1, label: "Corner before", path: "M9 2L4 7l5 5" },
             { by: 1, label: "Next corner", path: "M5 2l5 5-5 5" },
@@ -86,7 +87,7 @@ export function Transport({ className, hasSteps = false }: { className?: string;
               aria-label={label}
               title={label}
               onClick={() => store.step(by)}
-              className="grid h-[34px] w-8 place-items-center rounded-[3px] bg-panel-raised transition-colors hover:bg-panel-active lg:h-[30px] lg:w-7"
+              className={`${keyClass} press reach grid h-11 w-9 place-items-center rounded-key lg:size-8`}
             >
               <svg viewBox="0 0 14 14" aria-hidden="true" className="size-3.5 fill-none stroke-current stroke-2">
                 <path d={path} />
@@ -97,12 +98,12 @@ export function Transport({ className, hasSteps = false }: { className?: string;
       ) : null}
       <Select label="Playback speed" hideLabel value={rate} options={RATES} onChange={(value) => store.set({ rate: value })} />
 
-      <div className="relative h-7 min-w-16 flex-1 rounded-[3px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
-        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 bg-[#2b2b2b]" />
+      <div className="relative h-7 min-w-16 flex-1 rounded-key has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
+        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 bg-panel-active" />
         {lap.corners.map((c) => (
           <span
             key={c.number}
-            className={cn("absolute top-1/2 h-1.5 -translate-y-1/2", c.lossS > LEVEL_S ? "bg-lost" : c.lossS < -LEVEL_S ? "bg-gained" : "bg-[#6a6a6a]")}
+            className={cn("absolute top-1/2 h-1.5 -translate-y-1/2", c.lossS > LEVEL_S ? "bg-lost" : c.lossS < -LEVEL_S ? "bg-gained" : "bg-panel-strong")}
             style={{ left: share(c.fromM), width: `calc(${share(c.toM - c.fromM)} - 1px)` }}
           />
         ))}

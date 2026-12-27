@@ -33,9 +33,9 @@ export function Chapters({ chapters }: { chapters: Chapter[] }) {
 /** Questions that open; the first one is open already. */
 export function Questions({ items, className }: { items: Question[]; className?: string }) {
   return (
-    <div className={cn("border-b border-[#2e2e2e]", className)}>
+    <div className={cn("border-b border-bone/15", className)}>
       {items.map((item, i) => (
-        <details key={item.question} open={i === 0} className="group border-t border-[#2e2e2e]">
+        <details key={item.question} open={i === 0} className="group border-t border-bone/15">
           <summary className="font-display flex cursor-pointer list-none justify-between gap-5 py-4 text-[clamp(1.5rem,2.1vw,1.95rem)] leading-tight tracking-normal text-bone [&::-webkit-details-marker]:hidden">
             <h3>{item.question}</h3>
             <span aria-hidden="true" className="text-lost">
@@ -43,7 +43,7 @@ export function Questions({ items, className }: { items: Question[]; className?:
               <span className="hidden group-open:inline">−</span>
             </span>
           </summary>
-          <p className="max-w-[66ch] pb-5 pr-10 text-[#cfcfcf]">{item.answer}</p>
+          <p className="max-w-[66ch] pb-5 pr-10 text-bone-mid">{item.answer}</p>
         </details>
       ))}
     </div>

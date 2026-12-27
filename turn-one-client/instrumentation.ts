@@ -7,5 +7,7 @@ export async function register() {
   if (process.env.NEXT_PHASE === "phase-production-build") return
   const { warmCatalogs } = await import("@/lib/f1/catalog")
   const { supportedYears } = await import("@/lib/f1/session-manifest")
-  void warmCatalogs(supportedYears())
+  const { getLatestSession } = await import("@/lib/f1/latest")
+  // The last session first: it is a handful of requests, and three pages show it.
+  void getLatestSession().finally(() => warmCatalogs(supportedYears()))
 }

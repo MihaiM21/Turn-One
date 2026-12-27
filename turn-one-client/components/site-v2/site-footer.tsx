@@ -16,7 +16,7 @@ const link = "inline-flex min-h-11 items-center text-ink-mid transition-colors h
 
 export function SiteFooter() {
   return (
-    <footer className="gutter relative z-[1] border-t border-[#2e2e2e] bg-background py-10 text-base">
+    <footer className="gutter relative z-[1] border-t border-bone/15 bg-background py-10 text-base">
       <ul className="flex flex-wrap gap-x-7">
         {SITE_FOOTER.map((item) => (
           <li key={item.href}>

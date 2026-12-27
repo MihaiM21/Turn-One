@@ -60,34 +60,34 @@ export function Presets({ sessionType, chartKeys, outputSizes, onApply }: Preset
 
   return (
     <div className="border-t border-panel-line">
-      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="flex h-10 w-full items-center justify-between px-3 text-left font-semibold hover:bg-[#151515] lg:h-9">
+      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="flex h-11 w-full items-center justify-between px-edge text-left font-semibold hover:bg-panel lg:h-9">
         Presets for {kind}
         <span aria-hidden="true" className="text-ink-dim">{isOpen ? "▴" : "▾"}</span>
       </button>
       {isOpen ? (
         <div className="pb-2.5">
           <form
-            className="flex flex-wrap gap-1.5 px-3 pb-2"
+            className="flex flex-wrap gap-1.5 px-edge pb-2"
             onSubmit={(e) => {
               e.preventDefault();
               void save();
             }}
           >
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the preset" aria-label="Name of the preset" className={cn(fieldClass, "h-10 flex-1 basis-[140px] lg:h-[30px]")} />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the preset" aria-label="Name of the preset" className={cn(fieldClass, "h-11 flex-1 basis-[140px] lg:h-8")} />
             <button type="submit" disabled={isSaving || !name.trim()} className={buttonClass}>
               {isSaving ? "Saving …" : "Save"}
             </button>
           </form>
-          <p className="px-3 pb-2 text-ink-dim">
+          <p className="px-edge pb-2 text-ink-dim">
             Keeps {plural(chartKeys.length, "queued chart")} and {plural(outputSizes.length, "size")}.
           </p>
           {status ? (
-            <p role={status.isProblem ? "alert" : "status"} className={cn("px-3 pb-2 leading-snug", status.isProblem ? "text-lost" : "text-ink-mid")}>
+            <p role={status.isProblem ? "alert" : "status"} className={cn("px-edge pb-2 leading-snug", status.isProblem ? "text-lost" : "text-ink-mid")}>
               {status.text}
             </p>
           ) : null}
           {error ? (
-            <p role="alert" className="px-3 leading-snug text-lost">
+            <p role="alert" className="px-edge leading-snug text-lost">
               The presets didn’t load. Close this and open it again.
             </p>
           ) : isStale || !data ? (
@@ -95,7 +95,7 @@ export function Presets({ sessionType, chartKeys, outputSizes, onApply }: Preset
           ) : data.length ? (
             <ul>
               {data.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-panel-line px-3 py-1.5">
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-panel-line px-edge py-1.5">
                   <span className="min-w-0 flex-1 basis-[120px]">
                     <span className="block font-semibold">{p.name}</span>
                     <span className="block text-ink-dim">

@@ -31,7 +31,7 @@ export function QuestionPanel({ id, question, isListed, said, onSaved, onNew }: 
         {id === "new" || question ? (
           <Form question={question} onSaved={onSaved} />
         ) : !id ? (
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <p className="text-ink-mid">Pick a question to change it, or write a new one.</p>
             <button type="button" onClick={onNew} className={`${buttonClass} mt-2`}>
               New question
@@ -82,7 +82,7 @@ function Form({ question, onSaved }: { question: Question | undefined; onSaved: 
   }
 
   return (
-    <div className="px-3 pb-3">
+    <div className="px-edge pb-3">
       <form
         className="space-y-2.5"
         onSubmit={(e) => {

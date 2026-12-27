@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { lapHref } from "@/components/lap/session/hrefs";
 import type { Pair, SessionData } from "@/components/lap/session/use-session";
+import { buttonClass, mainButtonClass } from "@/components/workbench/button";
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import { useUnits } from "@/hooks/use-units";
 import { formatLapTime } from "@/lib/lap/format";
@@ -12,8 +13,6 @@ import { firstToLook } from "@/lib/lap/words";
 import { withUnit } from "@/lib/units";
 import { cn } from "@/lib/utils";
 import { HOME_PANELS } from "@/lib/workbench/levels";
-
-const button = "flex h-10 items-center rounded-[3px] px-3 text-sm font-semibold transition-colors lg:h-[30px]";
 
 interface LastSessionPanelProps {
   data: SessionData;
@@ -45,34 +44,34 @@ export function LastSessionPanel({ data, picked, pair, view }: LastSessionPanelP
   const corner = view?.corners.find((c) => c.number === look?.corner);
   return (
     <Panel title={session.isActive ? "On track now" : HOME_PANELS.last} className="flex-1">
-      <dl className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-3 pb-3.5 pt-1">
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-edge pb-3.5 pt-1">
         {figures.map(([name, value, className]) => (
           <div key={name}>
             <dt className="text-ink-dim">{name}</dt>
-            <dd className={cn("font-figures text-[1.42em] font-semibold leading-tight", className)}>{value}</dd>
+            <dd className={cn("font-figures text-figure font-semibold leading-tight", className)}>{value}</dd>
           </div>
         ))}
       </dl>
       {look ? (
-        <p className="px-3 pb-3 text-pretty text-[1.07em] leading-snug text-ink-mid">
+        <p className="px-edge pb-3 text-pretty text-lead leading-snug text-ink-mid">
           <strong className="font-semibold text-ink">{look.lead}</strong> {look.rest}
         </p>
       ) : picked && pair ? (
-        <p className="px-3 pb-3 text-[1.07em] leading-snug text-ink-mid">There is nothing to draw for lap {picked.lap} yet.</p>
+        <p className="px-edge pb-3 text-lead leading-snug text-ink-mid">There is nothing to draw for lap {picked.lap} yet.</p>
       ) : null}
-      <div className="flex flex-wrap gap-1.5 px-3 pb-3.5">
+      <div className="flex flex-wrap gap-2 px-edge pb-edge">
         {session.isActive ? (
-          <Link href="/simracing/live" className={`${button} bg-ink text-black hover:bg-white`}>
+          <Link href="/simracing/live" className={mainButtonClass}>
             Open the live cockpit
           </Link>
         ) : null}
         {corner ? (
-          <Link href={lapHref(session.id, picked, corner.apexM)} className={cn(button, session.isActive ? "bg-panel-raised hover:bg-panel-active" : "bg-ink text-black hover:bg-white")}>
+          <Link href={lapHref(session.id, picked, corner.apexM)} className={session.isActive ? buttonClass : mainButtonClass}>
             Open {corner.name}
           </Link>
         ) : null}
         {picked ? (
-          <Link href={lapHref(session.id, picked)} className={cn(button, corner || session.isActive ? "bg-panel-raised hover:bg-panel-active" : "bg-ink text-black hover:bg-white")}>
+          <Link href={lapHref(session.id, picked)} className={corner || session.isActive ? buttonClass : mainButtonClass}>
             Open lap {picked.lap}
           </Link>
         ) : null}

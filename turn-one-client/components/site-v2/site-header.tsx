@@ -53,7 +53,7 @@ export function SiteHeader() {
           "mx-auto flex items-center border transition-[width,max-width,height,border-radius,background-color,border-color,box-shadow]",
           EASE,
           island
-            ? "h-[58px] w-[calc(100%-1.5rem)] max-w-[1080px] rounded-2xl border-white/12 bg-[#070707]/85 px-4 shadow-[0_18px_50px_-18px_#000] backdrop-blur-xl lg:px-6"
+            ? "h-[58px] w-[calc(100%-1.5rem)] max-w-[1080px] rounded-2xl border-white/12 bg-background/85 px-4 shadow-[0_18px_50px_-18px_#000] backdrop-blur-xl lg:px-6"
             : "h-[62px] w-full max-w-[1288px] border-transparent px-4 lg:h-[72px] lg:px-6",
         )}
       >
@@ -70,9 +70,9 @@ export function SiteHeader() {
                   href={item.href}
                   aria-current={current ? "page" : undefined}
                   className={cn(
-                    "font-display relative inline-flex h-11 items-center px-2.5 text-[15px] font-semibold tracking-[0.05em] transition-colors hover:text-white xl:px-3.5 xl:tracking-[0.09em]",
+                    "font-display relative inline-flex h-11 items-center px-2.5 text-body font-semibold tracking-[0.05em] transition-colors hover:text-white xl:px-3.5 xl:tracking-[0.09em]",
                     "after:absolute after:bottom-1.5 after:left-1/2 after:h-0.5 after:w-[18px] after:-translate-x-1/2 after:bg-crimson after:transition-transform after:duration-300",
-                    current ? "text-white after:scale-x-100" : "text-[#b4b4b4] after:scale-x-0",
+                    current ? "text-white after:scale-x-100" : "text-bone-dim after:scale-x-0",
                   )}
                 >
                   {item.label}
@@ -84,11 +84,11 @@ export function SiteHeader() {
 
         <div className="ml-auto flex items-center gap-2">
           {isAuthenticated ? null : (
-            <Link href={SIGN_IN_HREF} className="hidden h-10 items-center px-3 text-[15px] font-semibold text-bone transition-colors hover:text-white lg:inline-flex">
+            <Link href={SIGN_IN_HREF} className="hidden h-10 items-center px-3 text-body font-semibold text-bone transition-colors hover:text-white lg:inline-flex">
               Sign in
             </Link>
           )}
-          <GoLink compact href={action.href}>
+          <GoLink compact tone={island ? "main" : "quiet"} href={action.href}>
             {action.label}
           </GoLink>
           <button
@@ -105,9 +105,9 @@ export function SiteHeader() {
       <dialog
         ref={menu}
         aria-label="Menu"
-        className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-[#070707] p-5 text-white"
+        className="m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto bg-background p-5 text-white"
       >
-        <button type="button" onClick={closeMenu} className="ml-auto block h-11 px-2 text-[17px] font-semibold">
+        <button type="button" onClick={closeMenu} className="ml-auto block h-11 px-2 text-title font-semibold">
           Close
         </button>
         <ul>

@@ -168,8 +168,8 @@ export function SimpleExplorer() {
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        // No upstream data for this session (since 2026-10 that's every session after
-        // F1's timing paywall) — not a failure on our side.
+        // No upstream data for this session, such as one that has just ended:
+        // not a failure on our side.
         const notReady =
           error instanceof ExternalApiError &&
           (error.code === "data_not_available" || error.status === 404 || error.status === 503)
@@ -218,12 +218,12 @@ export function SimpleExplorer() {
   }, [result, plot])
 
   const events = eventOptions(core.availableEvents, now)
-  const linkButton = "min-h-10 text-bone underline underline-offset-4 hover:text-white disabled:opacity-50"
+  const linkButton = "min-h-11 text-bone lg:min-h-10 underline underline-offset-4 hover:text-white disabled:opacity-50"
 
   return (
     // The chart's own buttons have tooltips.
     <TooltipProvider delayDuration={150}>
-      <div role="group" aria-label={EXPLORE.questions} className="mt-10 grid border-t border-[#2e2e2e] sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-5">
+      <div role="group" aria-label={EXPLORE.questions} className="mt-10 grid border-t border-bone/15 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-5">
         {availableQuestions.map((item) => {
           const active = item.id === question?.id
           return (
@@ -237,10 +237,10 @@ export function SimpleExplorer() {
               aria-pressed={active}
               className={cn(
                 "group flex flex-col gap-1.5 border-b-2 py-3.5 text-left transition-colors lg:justify-start",
-                active ? "border-bone" : "border-[#2e2e2e] hover:border-[#8f8f8f]",
+                active ? "border-bone" : "border-bone/15 hover:border-bone-dim",
               )}
             >
-              <span className={cn("font-display text-2xl leading-none tracking-normal group-hover:text-white", active ? "text-bone" : "text-[#b4aea3]")}>
+              <span className={cn("font-display text-2xl leading-none tracking-normal group-hover:text-white", active ? "text-bone" : "text-bone-dim")}>
                 {item.question}
               </span>
               <span className={cn(SMALL, !active && "max-sm:hidden")}>{item.blurb}</span>
@@ -314,7 +314,7 @@ export function SimpleExplorer() {
 
             {headline && <p className="font-figures mb-3 text-xl font-semibold tabular-nums text-bone">{headline}</p>}
 
-            <div className="border-t border-[#2e2e2e] pt-4">
+            <div className="border-t border-bone/15 pt-4">
               {hasMatchingResult && result.status === "ready" ? (
                 <ChartViewport title={plot.title} domainZoomable={plot.domainZoomable}>
                   {({ isExpanded }) =>
@@ -372,14 +372,14 @@ function StatusPanel({
   if (result.status === "loading" || result.status === "idle") {
     return (
       <div className={base} role="status">
-        <p className="text-[#cfcfcf]">{EXPLORE.loading}</p>
+        <p className="text-bone-mid">{EXPLORE.loading}</p>
       </div>
     )
   }
 
   const [title, message] =
     result.status === "not_ready"
-      ? [EXPLORE.noData, EXPLORE.paywall]
+      ? [EXPLORE.noData, EXPLORE.notYet]
       : result.status === "unavailable"
         ? [EXPLORE.unavailable, result.message]
         : [result.status === "empty" ? EXPLORE.empty : EXPLORE.failed, result.message]
@@ -387,7 +387,7 @@ function StatusPanel({
   return (
     <div className={base} role="alert">
       <p className="font-semibold text-bone">{title}</p>
-      <p className="max-w-[60ch] text-[#cfcfcf]">{message}</p>
+      <p className="max-w-[60ch] text-bone-mid">{message}</p>
       {driverHint && (result.status === "empty" || result.status === "error") && <p className={SMALL}>{EXPLORE.otherDriver}</p>}
       <GoButton tone="quiet" compact onClick={onRetry}>
         {EXPLORE.retry}
