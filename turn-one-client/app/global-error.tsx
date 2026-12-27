@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 /** When even the frame around every page fails. It stands alone: no fonts, styles or parts of ours to fail with it. */
-export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   useEffect(() => console.error(error), [error]);
   const button = { border: 0, borderRadius: 6, padding: "14px 22px", font: "600 17px system-ui, sans-serif", color: "#fff", cursor: "pointer", textDecoration: "none" };
   return (
@@ -13,7 +13,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <h1 style={{ margin: 0, color: "#ede8de", fontSize: "clamp(2.4rem, 7vw, 4.5rem)", lineHeight: 1 }}>Turn One didn’t load</h1>
         <p style={{ maxWidth: "50ch" }}>Something went wrong on our side. Your laps are safe: nothing here changes them.</p>
         <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button type="button" onClick={reset} style={{ ...button, background: "#d40924" }}>
+          <button type="button" onClick={retry} style={{ ...button, background: "#d40924" }}>
             Try again
           </button>
           {/* A full load: the app that would follow a link is what failed. */}

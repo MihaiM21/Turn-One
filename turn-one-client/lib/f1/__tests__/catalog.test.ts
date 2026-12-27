@@ -29,6 +29,13 @@ vi.mock("@/lib/f1/api", async (orig) => {
   }
 })
 
+// What the server before this one saved.
+const saved = new Map<string, { at: number; value: unknown }>()
+vi.mock("@/lib/f1/snapshot", () => ({
+  readSnapshot: (name: string) => saved.get(name) ?? null,
+  writeSnapshot: async (name: string, snapshot: { at: number; value: unknown }) => void saved.set(name, structuredClone(snapshot)),
+}))
+
 async function load() {
   vi.resetModules()
   ;(globalThis as { __f1CatalogMemo?: unknown }).__f1CatalogMemo = undefined
@@ -40,6 +47,7 @@ const statuses = (cat: Awaited<ReturnType<Awaited<ReturnType<typeof load>>["getS
 describe("season catalog", () => {
   beforeEach(() => {
     calls = []
+    saved.clear()
     world.cached = { 101: ok(1), 102: ok(2), 103: ok(3) }
     world.fresh = { 101: ok(1), 102: ok(2), 103: ok(3) }
   })
@@ -94,5 +102,93 @@ describe("season catalog", () => {
     const { getSeasonCatalog } = await load()
     await Promise.all([getSeasonCatalog(2026), getSeasonCatalog(2026), getSeasonCatalog(2026)])
     expect(calls.filter((c) => c.endpoint === "seasons/2026/events")).toHaveLength(1)
+  })
+})
+
+describe("a server that has just started", () => {
+  const settle = () => new Promise((r) => setTimeout(r, 20))
+  /** One server runs and stops; what it saved is `minutes` old when the next one starts. */
+  async function restartAfter(minutes: number) {
+    const before = await load()
+    await before.getSeasonCatalog(2026)
+    await settle()
+    for (const snapshot of saved.values()) snapshot.at -= minutes * 60_000
+    calls = []
+    return load()
+  }
+
+  beforeEach(() => {
+    calls = []
+    saved.clear()
+    world.cached = { 101: ok(1), 102: ok(2), 103: { status: 200, body: [] } }
+    world.fresh = { ...world.cached }
+  })
+
+  it("has the seasons of the one before at once, and reads them again behind the page", async () => {
+    const { getSeasonCatalog } = await restartAfter(60)
+    world.cached[103] = world.fresh[103] = ok(3) // published in between
+    const started = getSeasonCatalog(2026)
+    expect(statuses(await started)).toEqual(["final", "final", "pending"])
+    await settle()
+    expect(statuses(await getSeasonCatalog(2026))).toEqual(["final", "final", "final"])
+    expect(statuses(saved.get("catalog-2026")?.value as never)).toEqual(["final", "final", "final"])
+  })
+
+  it("opens although the API doesn't answer", async () => {
+    const { getSeasonCatalog } = await restartAfter(60)
+    world.cached = world.fresh = { 101: { status: 503 }, 102: { status: 503 }, 103: { status: 503 } }
+    expect(statuses(await getSeasonCatalog(2026))).toEqual(["final", "final", "pending"])
+    await settle()
+    expect(statuses(await getSeasonCatalog(2026))).toEqual(["final", "final", "pending"])
+  })
+
+  it("asks for nothing when it was away for a moment", async () => {
+    const { getSeasonCatalog } = await restartAfter(1)
+    await getSeasonCatalog(2026)
+    await settle()
+    expect(calls).toHaveLength(0)
+  })
+
+  it("doesn't answer from what was saved once a session is published", async () => {
+    const { getSeasonCatalog, invalidateCatalog } = await restartAfter(1)
+    world.cached[103] = world.fresh[103] = ok(3)
+    invalidateCatalog(2026)
+    expect(statuses(await getSeasonCatalog(2026))).toEqual(["final", "final", "final"])
+  })
+
+  it("keeps the last whole catalog, not one with holes", async () => {
+    const { getSeasonCatalog } = await load()
+    world.cached[102] = world.fresh[102] = { status: 503 }
+    expect(statuses(await getSeasonCatalog(2026))).toEqual(["final", "error", "pending"])
+    await settle()
+    expect(saved.size).toBe(0)
+  })
+
+  it("waits for a season to be read again before it goes on to the next", async () => {
+    const { warmCatalogs } = await restartAfter(60)
+    await warmCatalogs([2026])
+    expect(calls.filter((c) => c.endpoint.includes("results"))).not.toHaveLength(0)
+    expect(saved.get("catalog-2026")?.at).toBeGreaterThan(Date.now() - 5_000)
+  })
+
+  it("doesn't make every page wait for the same slow build", async () => {
+    vi.useFakeTimers()
+    try {
+      const { getSeasonCatalog } = await load()
+      let answer = () => {}
+      world.cached[101] = new Promise<Answer>((r) => (answer = () => r(ok(1)))) as unknown as Answer
+      const first = expect(getSeasonCatalog(2026)).rejects.toThrow("warming up")
+      await vi.advanceTimersByTimeAsync(10_000)
+      await first
+      const second = expect(getSeasonCatalog(2026)).rejects.toThrow("warming up")
+      await vi.advanceTimersByTimeAsync(500)
+      await second
+      answer()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(statuses(await getSeasonCatalog(2026))[0]).toBe("final")
+      expect(calls.filter((c) => c.endpoint === "seasons/2026/events")).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
