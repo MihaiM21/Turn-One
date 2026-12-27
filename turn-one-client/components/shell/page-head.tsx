@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { focusOf } from "@/lib/focus";
 import { findPage, hrefFor, tabsOf } from "@/lib/navigation/app-nav";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ export function PageHead({ isTitle = false }: { /** The page has no other headin
       ) : (
         <>
           <Name className={cn("flex-none px-1.5", barCell, barMark, barTitle)}>{section.title}</Name>
-          {section.id === "home" ? <FourWeeks /> : null}
+          {section.id === "home" && focusOf(user) !== "f1" ? <FourWeeks /> : null}
         </>
       )}
     </div>

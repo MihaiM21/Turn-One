@@ -7,11 +7,13 @@ export const SIGN_IN = {
 };
 
 export const JOIN_PAGE = {
-  meta: { title: "Join the beta", description: "Tell us what you drive and make your Turn One account. Recording and reading your own laps is free." },
+  meta: { title: "Join the beta", description: "Make your Turn One account: record and read your own laps, or follow the races with F1 telemetry and plots." },
   title: "Take a seat",
+  focus: "What brings you here? It sets what you see first. You can change it whenever you like.",
   drive: "Tell us what you drive. This is your application for the closed beta.",
   account: "Now your account. Your laps stay private until you share them.",
   accountOnly: "Your laps stay private until you share them.",
+  accountF1: "Every race since 2025, with the telemetry. A plot costs one token, and you get 30 a month.",
   pickOne: "Pick at least one, or skip this.",
   problem: "The account wasn’t made. Try again.",
 };

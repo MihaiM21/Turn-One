@@ -8,15 +8,19 @@ import { LapTimesPanel } from "@/components/sessions/lap-times-panel";
 import { NoSessions } from "@/components/sessions/laps-desk";
 import { SessionsPanel } from "@/components/sessions/sessions-panel";
 import { usePickedLaps } from "@/components/sessions/use-picked-laps";
+import { ResultPanel } from "@/components/f1-home/panels";
 import { useShell } from "@/components/shell/shell-context";
 import { Desk } from "@/components/workbench/desk";
 import { Panel, PanelNote } from "@/components/workbench/panel";
+import { useFocus } from "@/hooks/use-focus";
+import { useLatestSession } from "@/hooks/use-latest-session";
 import { useSimFilter } from "@/lib/simracing/sim-filter";
 import { matchesSimFilter } from "@/lib/simracing/sims";
-import { HOME_LAYOUTS, HOME_PANELS, type HomePanelId } from "@/lib/workbench/levels";
+import { HOME_LAYOUTS, HOME_LAYOUTS_BOTH, HOME_PANELS, type HomePanelId } from "@/lib/workbench/levels";
 
 import { BetaNotice } from "./beta-notice";
 import { FirstLap } from "./first-lap";
+import { FocusNotice } from "./focus-notice";
 import { LastSessionPanel } from "./last-session-panel";
 import { LastTrackPanel } from "./last-track-panel";
 import { LinkPanel } from "./link-panel";
@@ -34,6 +38,9 @@ export function HomeDesk() {
   const last = mine?.find((s) => s.isActive) ?? mine?.[0] ?? null;
   const laps = usePickedLaps(last?.id ?? null);
   const { pair, view } = useLapView(laps.data, laps.picked);
+
+  const { focus } = useFocus();
+  const latestF1 = useLatestSession();
 
   if (all?.length === 0) return <FirstLap />;
 
@@ -64,7 +71,9 @@ export function HomeDesk() {
         };
       case "link":
         return { node: <LinkPanel /> };
+      case "f1":
+        return { node: <ResultPanel latest={latestF1} isShort /> };
     }
   };
-  return <Desk page="home" ids={IDS} names={HOME_PANELS} layouts={HOME_LAYOUTS} panel={panel} notice={<BetaNotice />} />;
+  return <Desk page={focus === "both" ? "home-both" : "home"} ids={IDS} names={HOME_PANELS} layouts={focus === "both" ? HOME_LAYOUTS_BOTH : HOME_LAYOUTS} panel={panel} notice={focus === null ? <FocusNotice /> : <BetaNotice />} />;
 }

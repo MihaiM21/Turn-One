@@ -1597,6 +1597,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Experience")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("Focus")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("HasClaimedStarterPack")
                         .HasColumnType("boolean");
 

@@ -1,4 +1,6 @@
 import { AUTH_INTENT_PATHS, currentAuthIntent, postAuthPath } from "@/lib/auth-utils";
+import { getCurrentUser } from "@/lib/auth";
+import { focusOf } from "@/lib/focus";
 import { chosenLevel } from "@/lib/level";
 import {
   BETA_INPUTS,
@@ -63,14 +65,16 @@ const URGENT = ["/link"];
 
 /**
  * Where a driver goes after signing in. Sends their beta application on the way, and asks once how much they
- * want to see.
+ * want to see: a question about laps, so not to who comes for the races.
  */
 export async function afterSignIn(search: string): Promise<string> {
   const params = new URLSearchParams(search);
   const applied = await applyWithKeptAnswers();
   const path = postAuthPath(params.get("next"), currentAuthIntent(params) ?? (applied ? "beta" : null));
   const isUrgent = URGENT.some((p) => path === p || path.startsWith(`${p}?`));
-  return chosenLevel() || isUrgent ? path : `/auth/level?next=${encodeURIComponent(path)}`;
+  if (chosenLevel() || isUrgent) return path;
+  const isFan = await getCurrentUser().then((user) => focusOf(user) === "f1", () => false);
+  return isFan ? path : `/auth/level?next=${encodeURIComponent(path)}`;
 }
 
 export const BETA_PATH = AUTH_INTENT_PATHS.beta;

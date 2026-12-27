@@ -97,6 +97,7 @@ public class AuthController : ControllerBase
             Level = user.Level,
             Experience = user.Experience,
             Role = user.Role.ToString(),
+            Focus = user.Focus?.ToString().ToLowerInvariant(),
             PlanStartDate = user.PlanStartDate.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
             PlanEndDate = user.PlanEndDate?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
             AutoRenew = user.AutoRenew,

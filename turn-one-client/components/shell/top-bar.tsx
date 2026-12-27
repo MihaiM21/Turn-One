@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
 
 import { Select } from "@/components/workbench/select";
+import { useFocus } from "@/hooks/use-focus";
 import { useSimFilter, usesSimFilter } from "@/lib/simracing/sim-filter";
 import { SIM_FILTERS } from "@/lib/simracing/sims";
 import { cn } from "@/lib/utils";
@@ -20,8 +21,11 @@ const isApple = () => /mac|iphone|ipad/i.test(navigator.platform);
 export function TopBar({ barRef }: { barRef: (element: HTMLElement | null) => void }) {
   const { openSearch, unread, sessions } = useShell();
   const path = usePathname();
+  const { focus } = useFocus();
   const { filter, setFilter } = useSimFilter();
-  const hasFilter = usesSimFilter(path) && !path.startsWith("/simracing/sessions/") && sessions.all?.length !== 0;
+  // The home page of who comes for the races has no sims in it.
+  const isRaces = focus === "f1" && path === "/dashboard";
+  const hasFilter = !isRaces && usesSimFilter(path) && !path.startsWith("/simracing/sessions/") && sessions.all?.length !== 0;
   const commandKey = useSyncExternalStore(nothing, isApple, () => false) ? "⌘ K" : "Ctrl K";
   return (
     <header className="group/bar bar-strip sticky top-0 z-30 flex h-[var(--bar)] flex-none items-center gap-2 px-2 stage:pb-2 stage:pl-0 stage:[--bar-x:-212px]">

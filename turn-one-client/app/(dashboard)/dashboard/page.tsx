@@ -1,5 +1,5 @@
-import { HomeDesk } from "@/components/app-home/home-desk";
+import { Home } from "@/components/app-home/home";
 
 export default function Page() {
-  return <HomeDesk />;
+  return <Home />;
 }

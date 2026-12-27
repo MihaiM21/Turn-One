@@ -48,6 +48,7 @@ public class WhoMayChangeThingsTests
         Uploads.EndSession
         Uploads.UploadLap
         User.ChangePassword
+        User.SetFocus
         User.UpdateUsername
         """;
 

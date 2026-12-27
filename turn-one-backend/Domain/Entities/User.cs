@@ -24,6 +24,8 @@ public class User
 
     public string? AvatarUrl { get; set; }
     public Role Role { get; set; } = Role.USER;
+    /// <summary>Null when they were never asked: accounts from before the question.</summary>
+    public Focus? Focus { get; set; }
     public int Coins { get; set; } = 0;
     public int Level { get; set; } = 1;
     public int Experience { get; set; } = 0;

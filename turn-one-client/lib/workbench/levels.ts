@@ -84,7 +84,7 @@ export const LEVELS: Level[] = [
 
 export const levelNamed = (id: LevelId): Level => LEVELS.find((l) => l.id === id)!;
 
-export type HomePanelId = "last" | "track" | "sessions" | "rivals" | "times" | "link";
+export type HomePanelId = "last" | "track" | "sessions" | "rivals" | "times" | "link" | "f1";
 
 export const HOME_PANELS: Record<HomePanelId, string> = {
   last: "Last session",
@@ -93,6 +93,7 @@ export const HOME_PANELS: Record<HomePanelId, string> = {
   rivals: "Next driver ahead",
   times: "Lap times",
   link: "Turn One Link",
+  f1: "Last F1 session",
 };
 
 export const HOME_LAYOUTS: Record<LevelId, Layout<HomePanelId>> = {
@@ -110,6 +111,11 @@ export const HOME_LAYOUTS: Record<LevelId, Layout<HomePanelId>> = {
     [0.73, column<HomePanelId>([0.52, "sessions"], [0.48, row<HomePanelId>([0.55, "times"], [0.45, "rivals"])])],
   ),
 };
+
+/** For who drives and follows the races: the last session beside their own. */
+export const HOME_LAYOUTS_BOTH = Object.fromEntries(
+  Object.entries(HOME_LAYOUTS).map(([level, layout]) => [level, { split: "row", parts: [{ share: 0.74, layout }, { share: 0.26, layout: "f1" }] }]),
+) as Record<LevelId, Layout<HomePanelId>>;
 
 export type LapsPanelId = "sessions" | "laps" | "times";
 
@@ -158,11 +164,13 @@ export const BOARDS_LAYOUTS: Record<LevelId, Layout<BoardsPanelId>> = {
 /** For a page with the same panels at every level: there a level only changes the size of the text. */
 const always = <Id extends string>(layout: Layout<Id>): Record<LevelId, Layout<Id>> => ({ new: layout, intermediate: layout, advanced: layout, expert: layout });
 
-export type SettingsPanelId = "level" | "units" | "privacy";
+export type SettingsPanelId = "level" | "units" | "privacy" | "focus";
 
-export const SETTINGS_PANELS: Record<SettingsPanelId, string> = { level: "How much to show", units: "Units", privacy: "Who can see your laps" };
+export const SETTINGS_PANELS: Record<SettingsPanelId, string> = { focus: "What comes first", level: "How much to show", units: "Units", privacy: "Who can see your laps" };
 
-export const SETTINGS_LAYOUTS = always(row<SettingsPanelId>([0.62, "level"], [0.38, column<SettingsPanelId>([0.3, "units"], [0.7, "privacy"])]));
+export const SETTINGS_LAYOUTS = always(
+  row<SettingsPanelId>([0.62, column<SettingsPanelId>([0.24, "focus"], [0.76, "level"])], [0.38, column<SettingsPanelId>([0.3, "units"], [0.7, "privacy"])]),
+);
 
 export type ComputersPanelId = "computers" | "sims";
 
@@ -273,6 +281,24 @@ export type TimingPanelId = "timing" | "track" | "weather" | "control" | "radio"
 export const TIMING_PANELS: Record<TimingPanelId, string> = { timing: "Timing", track: "Track", weather: "Weather", control: "Race control", radio: "Team radio" };
 
 export const TIMING_LAYOUTS = always(row<TimingPanelId>([0.62, "timing"], [0.38, column<TimingPanelId>([0.36, "track"], [0.16, "weather"], [0.28, "control"], [0.2, "radio"])]));
+
+export type F1PanelId = "result" | "speeds" | "drivers" | "teams" | "best" | "plots";
+
+export const F1_PANELS: Record<F1PanelId, string> = {
+  result: "Result",
+  speeds: "Top speeds, km/h",
+  drivers: "Drivers’ championship",
+  teams: "Constructors’ championship",
+  best: "Best laps",
+  plots: "Make a plot",
+};
+
+export const F1_LAYOUTS = always(
+  row<F1PanelId>(
+    [0.32, "result"],
+    [0.68, column<F1PanelId>([0.52, row<F1PanelId>([0.54, "speeds"], [0.46, "drivers"])], [0.48, row<F1PanelId>([0.54, "plots"], [0.46, "teams"])])],
+  ),
+);
 
 export type GeneratorPanelId = "plot" | "setup" | "chart";
 

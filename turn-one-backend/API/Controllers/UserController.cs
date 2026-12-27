@@ -2,6 +2,7 @@ using System.Security.Claims;
 using API.Security;
 using Application.DTOs;
 using Application.Interfaces;
+using Domain.Enums;
 using Infrastructure;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -51,6 +52,24 @@ public class UserController : ControllerBase
             return BadRequest(new { Message = "Failed to update user profile." });
         }
 
+        return NoContent();
+    }
+
+    public record FocusRequest(string? Focus);
+
+    /// <summary>What they want to see first: "sim", "f1" or "both".</summary>
+    [Authorize]
+    [HttpPut("focus")]
+    public async Task<ActionResult> SetFocus([FromBody] FocusRequest body)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
+        if (!Enum.TryParse<Focus>(body.Focus, ignoreCase: true, out var focus) || !Enum.IsDefined(focus))
+            return BadRequest(new { Message = "focus must be sim, f1 or both." });
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null) return NotFound(new { Message = "There is no such account." });
+        user.Focus = focus;
+        await _context.SaveChangesAsync();
         return NoContent();
     }
 

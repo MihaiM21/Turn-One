@@ -1,3 +1,5 @@
+import type { FocusId } from "@/lib/focus";
+
 import { pathMatches } from "./path-matches";
 
 /**
@@ -60,8 +62,9 @@ export const MENU: AppSection[] = [
   { id: "leaderboards", title: "Leaderboards", pages: [{ title: "Leaderboards", href: "/simracing/leaderboards", words: "ranks times boards" }] },
   {
     id: "archive",
-    title: "F1 Archive",
+    title: "Formula 1",
     pages: [
+      { title: "Latest session", href: "/latest", words: "news race result standings championship" },
       { title: "Seasons", href: "/f1", words: "formula 1 races results" },
       { title: "Plot generator", href: "/generator", words: "charts graphs telemetry" },
       { title: "Live timing", href: "/live", words: "race f1 session" },
@@ -131,7 +134,20 @@ export const ELSEWHERE: AppPage[] = [
 ];
 
 /** On a phone: four sections, and the rest behind "More". */
-export const PHONE_TABS: SectionId[] = ["home", "laps", "live", "leaderboards"];
+const PHONE_TABS: Record<FocusId, SectionId[]> = {
+  sim: ["home", "laps", "live", "leaderboards"],
+  f1: ["home", "archive", "rewards", "laps"],
+  both: ["home", "laps", "archive", "leaderboards"],
+};
+
+export const phoneTabsFor = (focus: FocusId | null): SectionId[] => PHONE_TABS[focus ?? "sim"];
+
+/** What they come for is at the top; the rest keeps its order. */
+export function menuFor(focus: FocusId | null): AppSection[] {
+  if (focus === null || focus === "sim") return MENU;
+  const first: SectionId[] = focus === "f1" ? ["home", "archive", "rewards"] : ["home", "laps", "archive"];
+  return [...first.map((id) => MENU.find((s) => s.id === id)!), ...MENU.filter((s) => !first.includes(s.id))];
+}
 
 export const ALL_SECTIONS: AppSection[] = [...MENU, ...ACCOUNT_MENU, LINK_SECTION, ADMIN_SECTION];
 

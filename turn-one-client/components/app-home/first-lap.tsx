@@ -6,19 +6,22 @@ import { PageHead } from "@/components/shell/page-head";
 import { InBar } from "@/components/shell/shell-context";
 import { SETUP_STEPS } from "@/components/turn-one-link/setup-content";
 import { buttonClass, mainButtonClass } from "@/components/workbench/button";
+import { useFocus } from "@/hooks/use-focus";
 import { useIsWide } from "@/hooks/use-is-wide";
 import { cn } from "@/lib/utils";
 
 import { BetaNotice } from "./beta-notice";
+import { FocusNotice } from "./focus-notice";
 
 /** Home before there is anything to show on it: how to get the first lap. */
 export function FirstLap() {
   const isWide = useIsWide();
+  const { focus } = useFocus();
   return (
     <>
       <InBar>{isWide ? <PageHead /> : <span className="flex-1" />}</InBar>
       <div data-desk className="flex min-h-[calc(100dvh-var(--bar)-54px)] flex-col bg-panel text-body font-medium text-ink stage:min-h-[calc(100dvh-var(--bar))]">
-        <BetaNotice />
+        {focus === null ? <FocusNotice /> : <BetaNotice />}
         <div className="screen m-[var(--desk-gap)] flex-1 px-edge pb-10 pt-5 stage:px-8 stage:pt-9">
           <h1 className="text-2xl font-semibold tracking-[-0.01em] stage:text-3xl">Four steps to your first lap</h1>
           <ol className="mt-5 max-w-[720px]">

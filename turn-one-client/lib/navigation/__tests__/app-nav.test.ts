@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { ACCOUNT_MENU, ALL_SECTIONS, ELSEWHERE, findPage, hrefFor, MENU, PHONE_TABS, tabsOf } from "@/lib/navigation/app-nav";
+import { ACCOUNT_MENU, ALL_SECTIONS, ELSEWHERE, findPage, hrefFor, MENU, menuFor, phoneTabsFor, tabsOf } from "@/lib/navigation/app-nav";
 
 /** Every address the app has, read from its folders. */
 function routes(dir = "app/(dashboard)", path = ""): string[] {
@@ -42,9 +42,20 @@ describe("the app menu", () => {
   });
 
   it("is in the order of the plan", () => {
-    expect(MENU.map((s) => s.title)).toEqual(["Home", "Laps", "Live", "Leaderboards", "F1 Archive", "Overlays", "Rewards"]);
+    expect(MENU.map((s) => s.title)).toEqual(["Home", "Laps", "Live", "Leaderboards", "Formula 1", "Overlays", "Rewards"]);
     expect(ACCOUNT_MENU.map((s) => s.title)).toEqual(["Your page", "Settings"]);
-    for (const id of PHONE_TABS) expect(MENU.map((s) => s.id)).toContain(id);
+  });
+
+  it("puts what somebody comes for first, and loses nothing", () => {
+    const ids = (focus: Parameters<typeof menuFor>[0]) => menuFor(focus).map((s) => s.id);
+    expect(ids("f1").slice(0, 3)).toEqual(["home", "archive", "rewards"]);
+    expect(ids("both").slice(0, 3)).toEqual(["home", "laps", "archive"]);
+    expect(ids(null)).toEqual(ids("sim"));
+    for (const focus of ["sim", "f1", "both"] as const) {
+      expect([...ids(focus)].sort()).toEqual(MENU.map((s) => s.id).sort());
+      expect(phoneTabsFor(focus)).toHaveLength(4);
+      for (const id of phoneTabsFor(focus)) expect(ids(focus)).toContain(id);
+    }
   });
 });
 
@@ -56,6 +67,7 @@ describe("finding the page you are on", () => {
     ["/simracing/drivers/somebody", "you", "Your page"],
     ["/link", "link", "Computers"],
     ["/live", "archive", "Live timing"],
+    ["/latest", "archive", "Latest session"],
     ["/simracing/live", "live", "Your cockpit"],
     ["/admin", "admin", "Panel"],
     ["/admin/beta", "admin", "Beta applications"],
