@@ -78,7 +78,7 @@ function Results({ race, settled, onSettled }: { race: Race; settled: Settled | 
 
   return (
     <div className="pb-3">
-      <div className="px-3">
+      <div className="px-edge">
         <p className="text-[1.15em] font-semibold leading-snug text-ink">{race.name}</p>
         <p className="leading-snug text-ink-mid">
           {race.place}
@@ -87,7 +87,7 @@ function Results({ race, settled, onSettled }: { race: Race; settled: Settled | 
       </div>
       {settled ? (
         <div role="status" className="mt-2.5 border-y border-panel-line py-2">
-          <p className="px-3 pb-1.5 text-ink">Settled {count(settled.settledCount, "prediction")}.</p>
+          <p className="px-edge pb-1.5 text-ink">Settled {count(settled.settledCount, "prediction")}.</p>
           <Figures
             className="pb-1"
             figures={[
@@ -98,7 +98,7 @@ function Results({ race, settled, onSettled }: { race: Race; settled: Settled | 
               { name: "Points given", value: settled.totalPointsAwarded },
             ]}
           />
-          {settled.settledUsernames.length ? <p className="px-3 leading-snug text-ink-dim">{settled.settledUsernames.join(", ")}</p> : null}
+          {settled.settledUsernames.length ? <p className="px-edge leading-snug text-ink-dim">{settled.settledUsernames.join(", ")}</p> : null}
         </div>
       ) : null}
       {race.waiting.length ? (
@@ -106,15 +106,15 @@ function Results({ race, settled, onSettled }: { race: Race; settled: Settled | 
           <div className="overflow-x-auto">
             <DataTable columns={GUESSES} rows={race.waiting} rowKey={(p) => p.id} />
           </div>
-          <p className="border-t border-panel-line px-3 pt-1.5 text-ink-dim">
+          <p className="border-t border-panel-line px-edge pt-1.5 text-ink-dim">
             {count(coins.wagered, "coin")} on this race, {count(coins.payout, "coin")} if everybody wins.
           </p>
         </div>
       ) : (
-        <p className="mt-2.5 px-3 text-ink-mid">No prediction is waiting on this race.</p>
+        <p className="mt-2.5 px-edge text-ink-mid">No prediction is waiting on this race.</p>
       )}
       <form
-        className="mt-3 grid grid-cols-1 gap-2.5 border-t border-panel-line px-3 pt-3 @[420px]:grid-cols-2"
+        className="mt-3 grid grid-cols-1 gap-2.5 border-t border-panel-line px-edge pt-3 @[420px]:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           if (canSettle) setAsking(true);

@@ -38,7 +38,7 @@ export function SessionPage(props: SessionPageProps) {
       </Display>
       <Lead className="mt-4 max-w-[60ch]">{about}</Lead>
       {sentences.length > 0 && (
-        <ul className="mt-4 max-w-[80ch] space-y-1 text-[#cfcfcf]">
+        <ul className="mt-4 max-w-[80ch] space-y-1 text-bone-mid">
           {sentences.map((s) => (
             <li key={s}>{s}</li>
           ))}
@@ -71,19 +71,19 @@ export function SessionPage(props: SessionPageProps) {
         </Part>
       )}
 
-      <div className="mt-16 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-[#2e2e2e] pt-8">
-        <p className="text-[#cfcfcf]">{SESSION.explore}</p>
+      <div className="mt-16 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-bone/15 pt-8">
+        <p className="text-bone-mid">{SESSION.explore}</p>
         <GoLink href={generatorHref} compact>
           {SESSION.generator}
         </GoLink>
       </div>
 
-      <nav aria-label="Related sessions" className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-[#2e2e2e] pt-6 text-base">
+      <nav aria-label="Related sessions" className="mt-10 flex flex-wrap gap-x-7 gap-y-3 border-t border-bone/15 pt-6 text-base">
         {related.map((r) => (
           <PendingLink
             key={r.href}
             href={r.href}
-            className={cn("underline decoration-[#5a5a5a] underline-offset-4 hover:text-white hover:decoration-current", r.isSibling ? "text-bone" : "text-[#a59f94]")}
+            className={cn("underline decoration-[#5a5a5a] underline-offset-4 hover:text-white hover:decoration-current", r.isSibling ? "text-bone" : "text-bone-dim")}
           >
             {r.text}
           </PendingLink>
@@ -107,5 +107,5 @@ function Part({ id, title, caption, children }: { id: string; title: string; cap
 
 /** A chart stands on the page, ruled off from the table it draws. */
 function Chart({ children }: { children: ReactNode }) {
-  return <div className="mt-8 min-w-0 overflow-x-auto border-t border-[#2e2e2e] pt-6">{children}</div>;
+  return <div className="mt-8 min-w-0 overflow-x-auto border-t border-bone/15 pt-6">{children}</div>;
 }

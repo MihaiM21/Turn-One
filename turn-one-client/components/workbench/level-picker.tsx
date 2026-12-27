@@ -16,7 +16,7 @@ interface LevelPickerProps {
 export function LevelPicker({ level, onChange, isCrowded = false, className }: LevelPickerProps) {
   return (
     <>
-      <div role="group" aria-label="How much to show" className={cn("hidden h-[30px] flex-none rounded-[3px] bg-background p-0.5 ring-1 ring-inset ring-panel-active", isCrowded ? "min-[1400px]:inline-flex" : "xl:inline-flex", className)}>
+      <div role="group" aria-label="How much to show" className={cn("hidden h-8 flex-none rounded-well bg-background p-0.5 ring-1 ring-inset ring-panel-active", isCrowded ? "min-[1400px]:inline-flex" : "xl:inline-flex", className)}>
         {LEVELS.map((l) => (
           <button
             key={l.id}
@@ -24,7 +24,7 @@ export function LevelPicker({ level, onChange, isCrowded = false, className }: L
             title={l.description}
             aria-pressed={level === l.id}
             onClick={() => onChange(l.id)}
-            className="rounded-[2px] px-3 font-semibold text-ink-mid transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-black"
+            className="press rounded-key px-3 font-medium text-ink-mid hover:text-ink aria-pressed:bg-panel-active aria-pressed:font-semibold aria-pressed:text-ink"
           >
             {l.name}
           </button>

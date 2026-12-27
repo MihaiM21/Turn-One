@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { SharePicture } from "./share-picture";
 
 const item =
-  "flex h-9 cursor-pointer items-center gap-2.5 rounded-[3px] px-2 font-medium outline-none data-[disabled]:cursor-default data-[highlighted]:bg-[#383838] data-[disabled]:text-ink-dim lg:h-[30px]";
+  "flex h-9 cursor-pointer items-center gap-2.5 rounded-key px-2 font-medium outline-none data-[disabled]:cursor-default data-[highlighted]:bg-[#383838] data-[disabled]:text-ink-dim lg:h-8";
 const isPublic = (session: SimSession) => session.visibility === 1;
 
 interface LapMenuProps {
@@ -56,8 +56,8 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
         <Dropdown.Trigger
           aria-label="More for this session"
           className={cn(
-            "grid flex-none place-items-center rounded-[3px] bg-panel-raised transition-colors hover:bg-panel-active data-[state=open]:bg-panel-active",
-            isSmall ? "size-7 lg:size-6" : cn("size-[34px] lg:size-[30px]", barKey),
+            "grid flex-none place-items-center rounded-key bg-panel-raised transition-colors hover:bg-panel-active data-[state=open]:bg-panel-active",
+            isSmall ? "size-7 lg:size-6" : cn("size-10 lg:size-8", barKey),
           )}
         >
           <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-current">
@@ -67,7 +67,7 @@ export function LapMenu({ session, summary, laps, isOwner, analysisHref, onSessi
           </svg>
         </Dropdown.Trigger>
         <Dropdown.Portal container={layers}>
-          <Dropdown.Content align="end" sideOffset={5} className="z-50 min-w-[226px] rounded bg-[#232323] p-1.5 text-sm text-ink shadow-[0_14px_44px_#000c]">
+          <Dropdown.Content align="end" sideOffset={5} className="z-50 min-w-[226px] rounded-[10px] bg-panel-raised p-1.5 ring-1 ring-panel-active text-sm text-ink shadow-[0_14px_44px_#000c]">
             <Dropdown.Item onSelect={() => setSharing(true)} className={item}>
               Save as a picture
             </Dropdown.Item>

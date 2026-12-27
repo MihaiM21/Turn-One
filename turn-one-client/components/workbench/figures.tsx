@@ -13,7 +13,7 @@ export interface Figure {
 /** Numbers next to each other. They have no colours of their own: red and green mean time in Turn One. */
 export function Figures({ figures, className }: { figures: Figure[]; className?: string }) {
   return (
-    <dl className={cn("grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-3 pb-3.5 pt-1", className)}>
+    <dl className={cn("grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-edge pb-3.5 pt-1", className)}>
       {figures.map(({ name, value, note }) => (
         <div key={name}>
           <dt className="text-ink-dim">{name}</dt>

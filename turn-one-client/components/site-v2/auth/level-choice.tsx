@@ -43,7 +43,7 @@ export function LevelChoice({ levels, next }: { levels: LevelCard[]; next: strin
       <button
         type="button"
         onClick={() => pick(DEFAULT_LEVEL)}
-        className="mt-4 min-h-11 text-base font-semibold text-[#a59f94] underline underline-offset-4 hover:text-white"
+        className="mt-4 min-h-11 text-base font-semibold text-bone-dim underline underline-offset-4 hover:text-white"
       >
         {LEVEL.later}
       </button>

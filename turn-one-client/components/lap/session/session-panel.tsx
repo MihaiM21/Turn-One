@@ -50,7 +50,7 @@ export function SessionPanel({ session, summary, note }: SessionPanelProps) {
 
   return (
     <Panel title={PANEL_NAMES.session} className="flex-1">
-      <dl className="px-3 pb-3">
+      <dl className="px-edge pb-3">
         {figures.map(([name, value]) =>
           value ? (
             <div key={name} className="flex min-h-[2em] items-baseline justify-between gap-4">
@@ -60,11 +60,11 @@ export function SessionPanel({ session, summary, note }: SessionPanelProps) {
           ) : null,
         )}
       </dl>
-      {note ? <p className="border-t border-panel-line px-3 py-2.5 text-pretty leading-snug text-ink-mid">{note}</p> : null}
+      {note ? <p className="border-t border-panel-line px-edge py-2.5 text-pretty leading-snug text-ink-mid">{note}</p> : null}
       {checks.length ? (
         <>
-          <h4 className="border-t border-panel-line px-3 pb-1 pt-2.5 font-semibold">On the leaderboards</h4>
-          <ul className="px-3 pb-3">
+          <h4 className="border-t border-panel-line px-edge pb-1 pt-2.5 font-semibold">On the leaderboards</h4>
+          <ul className="px-edge pb-3">
             {checks.map((c) => (
               <li key={c.lapId} className="flex min-h-[2em] items-baseline gap-3">
                 <span className="w-[3.6em] flex-none text-ink-dim">Lap {c.lapNumber}</span>

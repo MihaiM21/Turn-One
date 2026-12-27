@@ -6,6 +6,7 @@ import { analysisHref, lapHref } from "@/components/lap/session/hrefs";
 import { LapMenu, removeSession, startReprocess } from "@/components/lap/session/lap-menu";
 import type { SessionData } from "@/components/lap/session/use-session";
 import { useShell } from "@/components/shell/shell-context";
+import { mainButtonClass } from "@/components/workbench/button";
 import { DataTable, None, type Column } from "@/components/workbench/data-table";
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import { useAuth } from "@/components/auth/auth-provider";
@@ -78,7 +79,7 @@ export function SessionLapsPanel({ data, rows, picked, onRead, onCompare }: Sess
       tools={
         session && picked ? (
           <>
-            <Link href={lapHref(session.id, picked)} className="flex h-7 flex-none items-center rounded-[3px] bg-ink px-2.5 text-[13px] font-semibold text-black transition-colors hover:bg-white lg:h-6">
+            <Link href={lapHref(session.id, picked)} className={cn(mainButtonClass, "h-9 px-2.5 text-[13px] lg:h-7")}>
               {picked.ref === null ? "Open the lap" : "Compare"}
             </Link>
             <LapMenu

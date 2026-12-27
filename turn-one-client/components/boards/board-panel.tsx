@@ -25,8 +25,8 @@ const PERIODS: { value: BoardPeriod; label: string }[] = [
   { value: "week", label: "Last 7 days" },
 ];
 
-const cell = "h-[2.15em] whitespace-nowrap border-t border-panel-line pr-2.5 first:pl-3 last:pr-3";
-const head = "sticky top-0 z-1 bg-background pb-1.5 pr-2.5 text-right align-bottom text-[0.94em] font-medium leading-tight text-ink-dim first:pl-3 first:text-left last:pr-3";
+const cell = "h-[2.15em] whitespace-nowrap border-t border-panel-line pr-2.5 first:pl-edge last:pr-edge";
+const head = "sticky top-0 z-1 bg-background pb-1.5 pr-2.5 text-right align-bottom text-[0.94em] font-medium leading-tight text-ink-dim first:pl-edge first:text-left last:pr-edge";
 
 /** Drivers who chose not to be named have no page to go to. */
 const isNamed = (entry: BoardEntry) => !entry.driver.startsWith("Anonymous driver");
@@ -136,7 +136,7 @@ export function BoardPanel({ data }: { data: BoardData }) {
             ))}
           </tbody>
         </table>
-        <div className="flex items-center gap-3 border-t border-panel-line px-3 py-2 text-[13px] text-ink-dim">
+        <div className="flex items-center gap-3 border-t border-panel-line px-edge py-2 text-[13px] text-ink-dim">
           <span>
             {board!.total} {board!.total === 1 ? "driver" : "drivers"}
           </span>
@@ -152,7 +152,7 @@ export function BoardPanel({ data }: { data: BoardData }) {
   return (
     <Panel title={BOARDS_PANELS.board} className="flex-1" tools={<div className="hidden gap-1 @[560px]:flex">{choices}</div>}>
       {/* A narrow panel has no room for them next to its name. */}
-      <div className="flex flex-wrap gap-1 px-3 pb-2.5 @[560px]:hidden">{choices}</div>
+      <div className="flex flex-wrap gap-1 px-edge pb-2.5 @[560px]:hidden">{choices}</div>
       {body}
     </Panel>
   );

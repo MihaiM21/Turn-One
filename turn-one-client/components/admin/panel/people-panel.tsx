@@ -123,7 +123,7 @@ export function PeoplePanel({ accounts, filters, write, picked, ticked, onTick }
 
   return (
     <Panel title={ADMIN_PANEL_PANELS.people} className="flex-1" tools={isWide ? controls : undefined}>
-      {isWide ? null : <div className="flex flex-wrap gap-1.5 px-3 pb-2">{controls}</div>}
+      {isWide ? null : <div className="flex flex-wrap gap-1.5 px-edge pb-2">{controls}</div>}
       {all ? (
         <>
           <Choices label="Which accounts">
@@ -131,7 +131,7 @@ export function PeoplePanel({ accounts, filters, write, picked, ticked, onTick }
               <Choice key={show} isOn={filters.show === show} onClick={() => filter({ show: show === "all" ? null : show })} name={SHOW_NAMES[show]} number={all.filter((a) => isShown[show](a, Date.now())).length} />
             ))}
           </Choices>
-          <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2">
+          <div className="flex flex-wrap items-center gap-1.5 px-edge pb-2">
             <button type="button" disabled={!found.length} onClick={download} className={buttonClass}>
               Export CSV
             </button>
@@ -160,7 +160,7 @@ export function PeoplePanel({ accounts, filters, write, picked, ticked, onTick }
       {!all ? (
         accounts.error ? null : <PanelNote>Loading accounts…</PanelNote>
       ) : !found.length ? (
-        <div className="px-3 pb-3">
+        <div className="px-edge pb-3">
           <p className="text-ink-mid">No account matches this.</p>
           <button type="button" onClick={() => write({ page: null, search: null, role: null, plan: null, show: null })} className={cn(buttonClass, "mt-2")}>
             Show all accounts

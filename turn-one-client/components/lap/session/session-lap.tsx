@@ -250,7 +250,7 @@ function Page({ head, children }: { head?: ReactNode; children: ReactNode }) {
   return (
     <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
       {head}
-      <p role="status" className="min-h-[60dvh] flex-1 bg-background px-3 py-2.5 text-[15px] leading-snug text-ink-mid">
+      <p role="status" className="min-h-[60dvh] flex-1 bg-background px-edge py-2.5 text-[15px] leading-snug text-ink-mid">
         {children}
       </p>
     </div>

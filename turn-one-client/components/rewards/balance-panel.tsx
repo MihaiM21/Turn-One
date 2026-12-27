@@ -91,7 +91,7 @@ export function BalancePanel() {
           { name: `XP to level ${progress.currentLevel + 1}`, value: Math.max(0, progress.experienceRequired - progress.currentExperience) },
         ]}
       />
-      <div className="px-3 pb-4">
+      <div className="px-edge pb-4">
         {canClaim ? (
           <button type="button" disabled={isClaiming} onClick={() => void claim()} className={mainButtonClass}>
             {isClaiming ? "Claiming…" : "Claim today’s gift"}
@@ -107,7 +107,7 @@ export function BalancePanel() {
       ) : (
         <PanelNote>Coins you earn and spend show up here.</PanelNote>
       )}
-      {history?.length === SHOWN ? <p className="border-t border-panel-line px-3 py-2.5 text-[13px] text-ink-dim">The last {SHOWN}.</p> : null}
+      {history?.length === SHOWN ? <p className="border-t border-panel-line px-edge py-2.5 text-[13px] text-ink-dim">The last {SHOWN}.</p> : null}
     </Panel>
   );
 }

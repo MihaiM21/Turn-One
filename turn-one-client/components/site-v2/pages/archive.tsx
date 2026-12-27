@@ -24,7 +24,7 @@ export function ArchivePage({ seasons }: { seasons: SeasonCatalog[] }) {
         </Display>
         <Lead className="mt-4 stage:mt-5">{ARCHIVE.text}</Lead>
         <Years years={seasons.map((s) => s.year)} />
-        <p className="mt-5 text-base text-[#cfcfcf]">
+        <p className="mt-5 text-base text-bone-mid">
           {EXPLORE_LINK.text}{" "}
           <Link href="/explore" className="text-bone underline underline-offset-4 hover:text-white">
             {EXPLORE_LINK.link}
@@ -96,16 +96,16 @@ function Races({ year, events, withPole = false }: { year: number; events: Seaso
         const last = sessions.at(-1)?.end;
         const pole = withPole ? sessions.find((s) => s.slug === "qualifying")?.results?.[0] : undefined;
         return (
-          <li key={event.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] content-start items-baseline gap-x-2.5 border-t border-[#2e2e2e] pb-4 pt-3.5">
+          <li key={event.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] content-start items-baseline gap-x-2.5 border-t border-bone/15 pb-4 pt-3.5">
             <span className="font-display text-base text-[#8f8f8f]">{event.round}</span>
             <h3 className="font-display text-[1.75rem] leading-none tracking-normal text-bone">
               <PendingLink href={eventPath(year, event.slug)} className="transition-colors hover:text-lost">
                 {shortName(event.name)}
               </PendingLink>
             </h3>
-            <span className="text-[15px] text-[#a0a0a0]">{last ? DAY.format(new Date(`${last.slice(0, 10)}T12:00:00Z`)) : null}</span>
+            <span className="text-[15px] text-bone-dim">{last ? DAY.format(new Date(`${last.slice(0, 10)}T12:00:00Z`)) : null}</span>
             {pole ? (
-              <p className="col-start-2 col-end-4 mt-1 text-[15px] text-[#cfcfcf]">
+              <p className="col-start-2 col-end-4 mt-1 text-[15px] text-bone-mid">
                 Fastest in qualifying: {driverName(pole.Driver)}, {pole.LapTime}
               </p>
             ) : null}

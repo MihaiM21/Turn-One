@@ -253,7 +253,7 @@ export function brakingPointDeltas(a: LapCornerDto[], b: LapCornerDto[]): Brakin
 // Colours
 // ---------------------------------------------------------------------------
 
-export const LAP_COLORS = ["#DC2626", "#3B82F6", "#22C55E", "#F59E0B", "#A855F7", "#06B6D4", "#EC4899", "#84CC16"];
+export const LAP_COLORS = ["#f5f4f2", "#4da3ff", "#ff8a3d", "#2fd0c8", "#ff7ac3", "#c2a878", "#8f9bff", "#8a8781"];
 
 export function lapColor(i: number): string {
     return LAP_COLORS[i % LAP_COLORS.length];

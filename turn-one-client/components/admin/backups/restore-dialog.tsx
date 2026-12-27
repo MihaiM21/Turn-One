@@ -6,7 +6,7 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { useShell } from "@/components/shell/shell-context";
-import { buttonClass, mainButtonClass } from "@/components/workbench/button";
+import { buttonClass, dangerButtonClass, mainButtonClass } from "@/components/workbench/button";
 import { Switch } from "@/components/workbench/setting";
 import { changedLine, dataDate, partLine, partsOf, restoreLines, SOURCE_NAMES, startRestore, stepsOf, when, type Backup, type RestoreJob, type SourceId } from "@/lib/admin/backups";
 import { problemText } from "@/lib/admin/laps";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 import type { useRestore, Watched } from "./use-restore";
 
-const dangerClass = cn(mainButtonClass, "bg-crimson text-ink hover:bg-crimson hover:brightness-110");
+const dangerClass = dangerButtonClass;
 const quietClass = cn(buttonClass, "bg-panel-active");
 
 interface RestoreDialogProps {
@@ -138,7 +138,7 @@ function Ask({ backup, isSending, onSending, onStarted }: AskProps) {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 block h-10 w-full rounded-[3px] bg-panel px-2.5 text-ink lg:h-[34px]"
+          className="mt-1 block h-10 w-full rounded-key bg-panel px-2.5 text-ink lg:h-8"
         />
       </label>
       {refusal ? (

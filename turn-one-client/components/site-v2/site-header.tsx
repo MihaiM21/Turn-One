@@ -88,7 +88,7 @@ export function SiteHeader() {
               Sign in
             </Link>
           )}
-          <GoLink compact href={action.href}>
+          <GoLink compact tone={island ? "main" : "quiet"} href={action.href}>
             {action.label}
           </GoLink>
           <button

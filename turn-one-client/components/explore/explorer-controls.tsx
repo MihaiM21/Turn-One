@@ -39,7 +39,7 @@ export function Picker({
       <select
         value={options.some((o) => o.value === value) ? value : ""}
         onChange={(e) => onChange(e.target.value)}
-        className="h-[46px] w-full min-w-0 rounded-md bg-[#161616] px-3 text-base font-normal text-white ring-1 ring-inset ring-white/10 focus:outline-2 focus:outline-offset-1 focus:outline-bone"
+        className="h-[46px] w-full min-w-0 rounded-md bg-[#161616] px-edge text-base font-normal text-white ring-1 ring-inset ring-white/10 focus:outline-2 focus:outline-offset-1 focus:outline-bone"
       >
         {options.some((o) => o.value === value) ? null : (
           <option value="" disabled>

@@ -108,7 +108,7 @@ export function SessionsPanel({ current, onOpen, verb, canDelete = false, empty 
           onPick={(s) => (picked ? toggle(s.id) : onOpen(s))}
           pickLabel={(s) => `${picked ? "Pick" : verb} ${s.track || "the session"}, ${format(new Date(s.startedAt), "d MMMM")}`}
         />
-        <p className="border-t border-panel-line px-3 py-2.5 text-[13px] text-ink-dim">
+        <p className="border-t border-panel-line px-edge py-2.5 text-[13px] text-ink-dim">
           {count(shown.length, "session")}, {count(shown.reduce((sum, s) => sum + s.lapCount, 0), "lap")}
         </p>
       </>
@@ -127,7 +127,7 @@ export function SessionsPanel({ current, onOpen, verb, canDelete = false, empty 
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Find a track or car"
               aria-label="Find a track or car"
-              className="h-7 w-[150px] min-w-0 rounded-[3px] bg-panel-raised px-2.5 text-[13px] text-ink placeholder:text-ink-dim lg:h-6"
+              className="h-9 w-[176px] min-w-0 rounded-key bg-panel-raised px-3 text-[13px] text-ink placeholder:text-ink-dim lg:h-7"
             />
             {canDelete ? (
               picked ? (
@@ -166,7 +166,7 @@ const isThisYear = (s: SimSession) => new Date(s.startedAt).getFullYear() === ne
 
 function Tick({ isOn }: { isOn: boolean }) {
   return (
-    <span aria-hidden="true" className={cn("grid size-[15px] flex-none place-items-center rounded-[2px] ring-1 ring-inset ring-[#7a7a7a]", isOn && "bg-ink text-black ring-ink")}>
+    <span aria-hidden="true" className={cn("grid size-[15px] flex-none place-items-center rounded-chip ring-1 ring-inset ring-[#7a7a7a]", isOn && "bg-ink text-black ring-ink")}>
       {isOn ? (
         <svg viewBox="0 0 10 10" className="size-2.5 fill-none stroke-current stroke-2">
           <path d="M1.5 5.5l2.3 2.3 4.7-5.3" />

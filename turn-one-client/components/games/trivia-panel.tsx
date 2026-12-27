@@ -21,10 +21,10 @@ export function TriviaPanel({ trivia }: { trivia: ReturnType<typeof useTrivia> }
           <PanelNote>Loading a question…</PanelNote>
         ) : question.error ? (
           <>
-            <p role="alert" className="px-3 pb-2.5 text-lost">
+            <p role="alert" className="px-edge pb-2.5 text-lost">
               The question didn’t load. Try again.
             </p>
-            <div className="px-3 pb-3">
+            <div className="px-edge pb-3">
               <button type="button" onClick={trivia.next} className={buttonClass}>
                 Try again
               </button>
@@ -39,7 +39,7 @@ export function TriviaPanel({ trivia }: { trivia: ReturnType<typeof useTrivia> }
 
   return (
     <Panel title={GAMES_PANELS.trivia} className="flex-1">
-      <div className="space-y-2.5 px-3 pb-4 pt-1">
+      <div className="space-y-2.5 px-edge pb-4 pt-1">
         <p className="text-ink-dim">
           {asked.category} · {asked.difficulty} · {asked.coinsReward} coins and {asked.experienceReward} XP, a quarter of the XP if you miss
         </p>
@@ -56,7 +56,7 @@ export function TriviaPanel({ trivia }: { trivia: ReturnType<typeof useTrivia> }
                 aria-disabled={result !== null || trivia.isSending}
                 onClick={() => !result && !trivia.isSending && trivia.setPicked(letter)}
                 className={cn(
-                  "flex min-h-10 w-full items-center gap-2.5 rounded-[3px] bg-panel-raised px-2.5 py-1.5 text-left transition-colors lg:min-h-[34px]",
+                  "flex min-h-10 w-full items-center gap-2.5 rounded-key bg-panel-raised px-2.5 py-1.5 text-left transition-colors lg:min-h-8",
                   !result && "hover:bg-panel-active",
                   isMine && !result && "bg-panel-active shadow-[inset_0_0_0_2px_var(--color-ink)]",
                   isRight && "shadow-[inset_0_0_0_2px_var(--color-ink)]",

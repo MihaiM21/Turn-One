@@ -58,7 +58,7 @@ export function SignInForm() {
         autoComplete="current-password"
         required
         aside={
-          <Link href="/auth/forgot-password" className="text-[15px] font-medium text-[#a59f94] underline underline-offset-4 hover:text-white">
+          <Link href="/auth/forgot-password" className="text-[15px] font-medium text-bone-dim underline underline-offset-4 hover:text-white">
             Lost it?
           </Link>
         }
@@ -67,7 +67,7 @@ export function SignInForm() {
         {isBusy ? "Signing in…" : "Sign in"}
       </GoButton>
       <FormNote problem={problem} />
-      <p className="text-base text-[#cfcfcf]">
+      <p className="text-base text-bone-mid">
         New here?{" "}
         <Link href={`/auth/signup${intentQuery(intent ?? "beta")}`} className={quietLink}>
           Join the beta

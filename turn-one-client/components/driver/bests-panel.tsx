@@ -78,7 +78,7 @@ export function BestsPanel({ username, isMe }: { username: string; isMe: boolean
   ];
   return (
     <Panel title={DRIVER_PANELS.bests} className="flex-1">
-      <p className="px-3 pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
+      <p className="px-edge pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
         <strong className="font-semibold text-ink">{inBoards(shown)}</strong> {isMe ? "Open a row to read that lap." : gaps.size ? "“You” is your own best there, next to this one." : null}
       </p>
       <DataTable

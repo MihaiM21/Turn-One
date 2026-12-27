@@ -67,13 +67,13 @@ export function JoinForm() {
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <GoButton type="submit">Continue</GoButton>
-          <button type="button" onClick={() => toAccount(false)} className="min-h-11 text-base font-semibold text-[#a59f94] underline underline-offset-4 hover:text-white">
+          <button type="button" onClick={() => toAccount(false)} className="min-h-11 text-base font-semibold text-bone-dim underline underline-offset-4 hover:text-white">
             Skip this
           </button>
         </div>
         <FormNote problem={problem} />
       </form>
-      <p className="text-base text-[#cfcfcf]">
+      <p className="text-base text-bone-mid">
         Have an account?{" "}
         <Link href={`/auth/login${intentQuery("beta")}`} className={quietLink}>
           Sign in
@@ -134,13 +134,13 @@ function AccountForm({ applies, onBack }: { applies: boolean; onBack: () => void
           <GoButton type="submit" disabled={isBusy || waitsForCheck} className="disabled:opacity-60">
             {isBusy ? "Making it…" : "Make my account"}
           </GoButton>
-          <button type="button" onClick={onBack} className="min-h-11 text-base font-semibold text-[#a59f94] underline underline-offset-4 hover:text-white">
+          <button type="button" onClick={onBack} className="min-h-11 text-base font-semibold text-bone-dim underline underline-offset-4 hover:text-white">
             Back
           </button>
         </div>
         <FormNote problem={problem} />
       </form>
-      <p className="text-[15px] text-[#a59f94]">
+      <p className="text-[15px] text-bone-dim">
         With an account you agree to the{" "}
         <Link href="/terms" className={quietLink}>
           Terms

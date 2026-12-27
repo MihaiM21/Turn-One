@@ -82,7 +82,7 @@ export function SourcesPanel({ links, isIncluded }: { links: OverlayLinks; isInc
     <Panel title={OVERLAYS_PANELS.sources} className="flex-1">
       <ul>
         {OVERLAYS.map(({ id, name, text, width, height }) => (
-          <li key={id} className="grid gap-x-6 gap-y-3 border-t border-panel-line px-3 py-3.5 first:border-t-0 first:pt-1 @[620px]:grid-cols-[minmax(0,1fr)_294px]">
+          <li key={id} className="grid gap-x-6 gap-y-3 border-t border-panel-line px-edge py-3.5 first:border-t-0 first:pt-1 @[620px]:grid-cols-[minmax(0,1fr)_294px]">
             <div className="flex flex-col items-start gap-2">
               <h4 className="font-semibold text-ink">{name}</h4>
               <p className="-mt-1.5 text-pretty leading-snug text-ink-mid">
@@ -116,7 +116,7 @@ export function SourcesPanel({ links, isIncluded }: { links: OverlayLinks; isInc
           </li>
         ))}
       </ul>
-      <p className="border-t border-panel-line px-3 py-3 text-pretty leading-snug text-ink-mid">
+      <p className="border-t border-panel-line px-edge py-3 text-pretty leading-snug text-ink-mid">
         {now ? "The first two show your car right now." : "The first two show made-up figures until you drive."} In OBS the gap is to your best lap since the overlay was opened, and the overlay leaves the picture when you park.
       </p>
     </Panel>

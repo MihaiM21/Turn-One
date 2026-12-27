@@ -14,7 +14,7 @@ import { useShell } from "./shell-context";
 const SHOWN = 12;
 
 const sessionHref = (id: string) => `/simracing/sessions/${id}`;
-const row = "flex h-[27px] w-full items-center rounded-[3px] text-ink-mid transition-colors hover:bg-panel-raised hover:text-ink aria-[current=page]:bg-panel-active aria-[current=page]:text-ink";
+const row = "flex h-[27px] w-full items-center rounded-key text-ink-mid transition-colors hover:bg-panel-raised hover:text-ink aria-[current=page]:bg-panel-active aria-[current=page]:text-ink";
 
 /** Your last sessions with their laps, one click away from every page. */
 export function RecentSessions() {
@@ -68,7 +68,7 @@ function SessionRow({ session, isCurrent }: { session: SimSession; isCurrent: bo
           aria-expanded={isOpen}
           aria-label={`Laps at ${name}, ${format(new Date(session.startedAt), "d MMMM")}`}
           onClick={() => setOpen(!isOpen)}
-          className="grid h-[27px] w-[22px] flex-none place-items-center rounded-[3px] text-ink-dim hover:text-ink"
+          className="grid h-[27px] w-[22px] flex-none place-items-center rounded-key text-ink-dim hover:text-ink"
         >
           <svg viewBox="0 0 8 8" aria-hidden="true" className={cn("size-2 fill-current transition-transform", isOpen && "rotate-90")}>
             <path d="M2 0l4 4-4 4z" />

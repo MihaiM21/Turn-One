@@ -48,7 +48,7 @@ export function NotificationsDesk() {
           ) : null
         }
       >
-        <Said answer={answer} className="px-3 pb-2.5" />
+        <Said answer={answer} className="px-edge pb-2.5" />
         {!list.data ? (
           <PanelNote>{list.error ? "Your notifications didn’t load. Open the page again in a minute." : "Loading your notifications…"}</PanelNote>
         ) : list.data.length === 0 ? (
@@ -56,13 +56,13 @@ export function NotificationsDesk() {
         ) : (
           <>
             {stats.data ? (
-              <p className="px-3 pb-2.5 text-ink-dim">
+              <p className="px-edge pb-2.5 text-ink-dim">
                 {groupThousands(stats.data.unreadCount)} unread, {groupThousands(stats.data.totalNotifications)} in all.
               </p>
             ) : null}
             <ul>
               {list.data.map((n) => (
-                <li key={n.id} className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 border-t border-panel-line px-3 py-2.5", !n.isRead && "bg-[#1c1c1c]")}>
+                <li key={n.id} className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 border-t border-panel-line px-edge py-2.5", !n.isRead && "bg-[#1c1c1c]")}>
                   <span aria-hidden="true" className={cn("mt-[7px] size-[7px] flex-none rounded-full", n.isRead ? "bg-transparent" : "bg-ink")} />
                   <div className="min-w-0 flex-1 basis-[220px]">
                     <h4 className={cn("break-words", n.isRead ? "font-medium text-ink-mid" : "font-semibold text-ink")}>

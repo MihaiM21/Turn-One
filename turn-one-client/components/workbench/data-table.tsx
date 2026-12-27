@@ -56,7 +56,7 @@ export function DataTable<Row>({ columns, rows, rowKey, sort: initial, isPicked,
               scope="col"
               aria-sort={sort?.by === column.title ? (sort.descending ? "descending" : "ascending") : undefined}
               className={cn(
-                "sticky top-0 z-1 bg-background pb-1.5 pr-2.5 align-bottom text-[0.94em] font-medium leading-tight text-ink-dim first:pl-3 last:pr-3",
+                "sticky top-0 z-1 bg-background pb-2 pr-3 align-bottom text-[0.94em] font-medium leading-tight text-ink-dim first:pl-edge last:pr-edge",
                 column.isName ? "text-left" : "text-right",
                 column.className,
               )}
@@ -84,13 +84,13 @@ export function DataTable<Row>({ columns, rows, rowKey, sort: initial, isPicked,
           <tr
             key={rowKey(row)}
             onClick={onPick && (() => onPick(row))}
-            className={cn(onPick && "cursor-pointer hover:bg-[#151515]", isPicked?.(row) && "bg-[#242424] hover:bg-[#242424]")}
+            className={cn(onPick && "cursor-pointer hover:bg-panel", isPicked?.(row) && "bg-panel-raised hover:bg-panel-raised")}
           >
             {columns.map((column, i) => (
               <td
                 key={column.title}
                 className={cn(
-                  "h-[2.15em] whitespace-nowrap border-t border-panel-line pr-2.5 first:pl-3 last:pr-3",
+                  "h-[var(--row,32px)] whitespace-nowrap border-t border-panel-line pr-3 first:pl-edge last:pr-edge",
                   column.isName ? "text-left" : "text-right",
                   column.className,
                 )}

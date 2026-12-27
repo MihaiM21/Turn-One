@@ -41,7 +41,7 @@ export function PhoneTabs() {
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 stage:hidden" />
             <Dialog.Content
               aria-describedby={undefined}
-              className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-auto rounded-t-lg bg-panel px-3 pb-[calc(12px+env(safe-area-inset-bottom))] text-base text-ink outline-none stage:hidden"
+              className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-auto rounded-t-lg bg-panel px-edge pb-[calc(12px+env(safe-area-inset-bottom))] text-base text-ink outline-none stage:hidden"
             >
               <div className="flex h-[52px] items-center justify-between pl-2">
                 <Dialog.Title className="text-[17px] font-semibold">More</Dialog.Title>

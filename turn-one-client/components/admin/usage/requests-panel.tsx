@@ -65,7 +65,7 @@ export function RequestsPanel({ requests, page, search, picked, write, onDeleted
     >
       <OutcomeLine outcome={outcome} />
       {shown ? (
-        <div className="mb-2 border-y border-panel-line px-3 py-2.5">
+        <div className="mb-2 border-y border-panel-line px-edge py-2.5">
           <p className="font-semibold leading-snug text-ink [overflow-wrap:anywhere]">
             {shown.plotType} for {shown.username}
           </p>
@@ -117,7 +117,7 @@ function Retention() {
   // Kept here: the form starts again from what was saved.
   const [isSaved, setSaved] = useState(false);
   return (
-    <div className="border-t border-panel-line px-3 py-3">
+    <div className="border-t border-panel-line px-edge py-3">
       <p className="font-semibold text-ink">How long requests are kept</p>
       {settings.data ? (
         <>

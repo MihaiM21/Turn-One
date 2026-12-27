@@ -47,7 +47,7 @@ export function DriverSelectionPanel({
 
   if (requirement.kind !== "multi") {
     return (
-      <div className="flex flex-col gap-1.5 px-3 pb-3">
+      <div className="flex flex-col gap-1.5 px-edge pb-3">
         {requirement.kind === "pair" ? (
           <>
             {select("Driver 1", driver1, onDriver1Change)}
@@ -64,7 +64,7 @@ export function DriverSelectionPanel({
   const hint = emptyHint ?? (optional && emptyMeansAll ? "Leave empty to include all drivers." : undefined)
 
   return (
-    <div role="group" aria-label="Drivers" className="px-3 pb-3">
+    <div role="group" aria-label="Drivers" className="px-edge pb-3">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <p className="font-medium text-ink-mid">
           Drivers, {multiDrivers.length} picked{max != null ? ` of ${max} at most` : ""}

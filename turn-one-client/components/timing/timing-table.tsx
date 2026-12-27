@@ -14,8 +14,8 @@ const TYRE: Record<Driver["tires"]["compound"], string> = {
   wet: "border-airflow",
 };
 
-const head = "sticky top-0 z-1 bg-background px-1.5 pb-1.5 text-[0.94em] font-medium text-ink-dim first:pl-3 last:pr-3";
-const cell = "h-[2.3em] whitespace-nowrap border-t border-panel-line px-1.5 py-0.5 first:pl-3 last:pr-3";
+const head = "sticky top-0 z-1 bg-background px-1.5 pb-1.5 text-[0.94em] font-medium text-ink-dim first:pl-edge last:pr-edge";
+const cell = "h-[2.3em] whitespace-nowrap border-t border-panel-line px-1.5 py-0.5 first:pl-edge last:pr-edge";
 
 interface TimingTableProps {
   drivers: Driver[];
@@ -120,7 +120,7 @@ export function TimingTable({ drivers, kind, cutoff, teamColors, hasDrs }: Timin
               </tr>
               {d.position === cutoff ? (
                 <tr>
-                  <td colSpan={9} className="border-t-2 border-lost px-3 py-0.5 text-left text-lost">
+                  <td colSpan={9} className="border-t-2 border-lost px-edge py-0.5 text-left text-lost">
                     Below this line: out when this part ends
                   </td>
                 </tr>

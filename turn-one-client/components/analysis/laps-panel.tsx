@@ -21,7 +21,7 @@ export function LapsPanel({ selection, onChange, overlay, series, error, isPlanG
   return (
     <Panel title={ANALYSIS_PANELS.laps} className="flex-1">
       {error ? (
-        <p role="alert" className="px-3 pb-2 leading-snug text-lost">
+        <p role="alert" className="px-edge pb-2 leading-snug text-lost">
           {error} Pick other laps.
         </p>
       ) : null}

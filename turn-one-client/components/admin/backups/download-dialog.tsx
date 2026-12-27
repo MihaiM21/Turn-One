@@ -85,7 +85,7 @@ function Ask({ backup, onDone }: { backup: Backup; onDone: () => void }) {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 block h-10 w-full rounded-[3px] bg-panel px-2.5 text-ink lg:h-[34px]"
+          className="mt-1 block h-10 w-full rounded-key bg-panel px-2.5 text-ink lg:h-8"
         />
       </label>
       {refusal ? (

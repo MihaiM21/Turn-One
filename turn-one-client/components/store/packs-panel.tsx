@@ -82,7 +82,7 @@ export function PacksPanel() {
       ) : (
         <>
           <Figures figures={[{ name: "Coins", value: coins }, { name: "Tokens", value: tokens }]} />
-          <Said answer={answer} className="px-3 pb-3" />
+          <Said answer={answer} className="px-edge pb-3" />
           {welcome.data === false && welcomePack ? (
             <Setting name="Welcome pack" text="500 coins and 50 tokens, free, once.">
               <button type="button" disabled={isBusy} onClick={() => ask(welcomePack)} className={mainButtonClass}>

@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /** A box to type in, in a panel's colours. */
 export const fieldClass =
-  "w-full min-w-0 rounded-[3px] bg-panel-raised px-2.5 text-ink outline-ring transition-colors placeholder:text-ink-dim hover:bg-panel-active disabled:text-ink-dim disabled:hover:bg-panel-raised";
+  "w-full min-w-0 rounded-key bg-panel-raised px-3 text-ink outline-ring transition-colors placeholder:text-ink-dim hover:bg-panel-active disabled:text-ink-dim disabled:hover:bg-panel-raised";
 
 interface FieldProps {
   label: ReactNode;
@@ -19,7 +19,7 @@ interface FieldProps {
 function Labelled({ id, label, note, problem, className, children }: FieldProps & { id: string; className?: string; children: ReactNode }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <label htmlFor={id} className="mb-1 block font-medium text-ink-mid">
+      <label htmlFor={id} className="mb-1.5 block font-medium text-ink-mid">
         {label}
       </label>
       {children}
@@ -40,7 +40,7 @@ export function TextField({ label, note, problem, className, ...rest }: FieldPro
   const id = useId();
   return (
     <Labelled id={id} label={label} note={note} problem={problem} className={className}>
-      <input id={id} aria-invalid={problem ? true : undefined} aria-describedby={problem || note ? `${id}-note` : undefined} className={cn(fieldClass, "h-10 lg:h-[34px]")} {...rest} />
+      <input id={id} aria-invalid={problem ? true : undefined} aria-describedby={problem || note ? `${id}-note` : undefined} className={cn(fieldClass, "h-10 lg:h-8")} {...rest} />
     </Labelled>
   );
 }
@@ -56,5 +56,5 @@ export function TextArea({ label, note, problem, className, ...rest }: FieldProp
 
 /** Finds something in a list, from the bar of its panel. */
 export function SearchField({ label, className, ...rest }: { label: string } & Omit<ComponentProps<"input">, "type">) {
-  return <input type="search" aria-label={label} className={cn(fieldClass, "h-7 w-[160px] text-[13px] max-stage:flex-1 lg:h-6", className)} {...rest} />;
+  return <input type="search" aria-label={label} className={cn(fieldClass, "h-9 w-[176px] text-[13px] max-stage:flex-1 lg:h-7", className)} {...rest} />;
 }

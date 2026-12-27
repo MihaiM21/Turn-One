@@ -25,7 +25,7 @@ export function LossesPanel({ className }: { className?: string }) {
 
   return (
     <Panel title={PANEL_NAMES.losses} className={className}>
-      <p className="px-3 pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
+      <p className="px-edge pb-3 pt-0.5 text-[1.07em] leading-snug text-ink-mid">
         <strong className="font-semibold text-ink">
           {headline(lap)}
         </strong>{" "}
@@ -37,7 +37,7 @@ export function LossesPanel({ className }: { className?: string }) {
             {costly.map((c) => (
               <LossRow key={c.number} corner={c} text={describeCorner(c, lap.refName, speed)} ranked={ranked} />
             ))}
-            <li className="border-t border-panel-line px-3 pb-1.5 pt-3.5 text-ink-dim">The other corners</li>
+            <li className="border-t border-panel-line px-edge pb-1.5 pt-3.5 text-ink-dim">The other corners</li>
             {ranked.slice(costly.length).map((c) => (
               <LossRow key={c.number} corner={c} text={cornerInShort(c, lap.refName, speed)} ranked={ranked} />
             ))}
@@ -67,7 +67,7 @@ function LossRow({ corner: c, text, ranked }: { corner: Corner; text: string; ra
         aria-expanded={picked}
         onClick={() => store.pick(c.number)}
         className={cn(
-          "grid min-h-[2.6em] w-full grid-cols-[30px_minmax(0,1fr)_50px] items-center gap-x-2.5 border-t border-panel-line px-3 py-1 text-left hover:bg-[#151515] @[370px]:grid-cols-[30px_minmax(0,1fr)_92px_50px]",
+          "grid min-h-[2.6em] w-full grid-cols-[30px_minmax(0,1fr)_50px] items-center gap-x-2.5 border-t border-panel-line px-edge py-1 text-left hover:bg-[#151515] @[370px]:grid-cols-[30px_minmax(0,1fr)_92px_50px]",
           picked && "bg-[#242424] hover:bg-[#242424]",
         )}
       >

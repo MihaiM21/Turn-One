@@ -35,7 +35,7 @@ export function BringPanel({ onCopied }: { onCopied: () => void }) {
           setOver(false);
           if (!busy) take(e.dataTransfer.files[0]);
         }}
-        className={cn("px-3 pb-3", isOver && "outline-2 -outline-offset-4 outline-dashed outline-ink")}
+        className={cn("px-edge pb-3", isOver && "outline-2 -outline-offset-4 outline-dashed outline-ink")}
       >
         <h4 className="font-semibold text-ink">Upload a backup</h4>
         <p className="mt-0.5 max-w-[56ch] leading-snug text-ink-mid">A backup file made by Turn One, here or on another server. Only use a file you trust.</p>
@@ -95,7 +95,7 @@ export function BringPanel({ onCopied }: { onCopied: () => void }) {
           </>
         )}
       </div>
-      <div className="border-t border-panel-line px-3 py-3">
+      <div className="border-t border-panel-line px-edge py-3">
         <h4 className="font-semibold text-ink">Copy another database</h4>
         <p className="mt-0.5 max-w-[56ch] leading-snug text-ink-mid">Reads another Turn One database and keeps it here as a backup. Nothing changes until you restore it.</p>
         <CopyForm onCopied={onCopied} />

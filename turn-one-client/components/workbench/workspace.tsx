@@ -63,7 +63,7 @@ function Split<Id extends string>({
               hitAreaMargins={{ coarse: 12, fine: 3 }}
               className={cn(
                 "flex-none bg-panel outline-none transition-colors hover:bg-[#5c5c5c] focus-visible:bg-ink data-[resize-handle-state=drag]:bg-[#8a8a8a]",
-                split === "row" ? "w-[5px]" : "h-[5px]",
+                split === "row" ? "w-[var(--desk-gap)]" : "h-[var(--desk-gap)]",
               )}
             />
           ) : null}

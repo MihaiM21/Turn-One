@@ -56,8 +56,12 @@ function Problems({ lap }: { lap: AdminLap }) {
   const names = lap.problems.map((p) => PROBLEMS[p].short);
   return (
     <span title={names.join(", ")} className="whitespace-normal leading-tight">
-      <span className="text-lost">{names.slice(0, 2).join(", ")}</span>
-      {names.length > 2 ? <span className="text-lost"> +{names.length - 2}</span> : null}
+      {names.slice(0, 2).map((name) => (
+        <span key={name} className="mr-1.5 inline-block rounded-chip bg-panel-raised px-1.5 py-0.5 text-[0.9em] text-ink-mid">
+          {name}
+        </span>
+      ))}
+      {names.length > 2 ? <span className="text-ink-dim">+{names.length - 2}</span> : null}
       {lap.edit ? <span className="text-ink-dim"> · Changed by hand</span> : null}
     </span>
   );
@@ -109,8 +113,8 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
 
   return (
     <Panel title={ADMIN_LAPS_PANELS.laps} className="flex-1" tools={isWide ? controls : undefined}>
-      {isWide ? null : <div className="flex flex-wrap gap-1.5 px-3 pb-2">{controls}</div>}
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3 pb-2">
+      {isWide ? null : <div className="flex flex-wrap gap-1.5 px-edge pb-2">{controls}</div>}
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-edge pb-2">
         <div className="min-w-0 flex-1 basis-[240px]">
           {known ? (
             <p className="text-[1.07em] leading-snug text-ink">{summaryLine(known)}</p>
@@ -137,14 +141,14 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
         </Choices>
       ) : null}
       {refusal ? (
-        <p role="alert" className="px-3 pb-2 leading-snug text-lost">
+        <p role="alert" className="px-edge pb-2 leading-snug text-lost">
           {refusal}
         </p>
       ) : null}
       {repair.job ? <RepairLine job={repair.job} onHide={repair.hide} onPick={onPick} /> : null}
 
       {list.error ? (
-        <div role="alert" className="px-3 pb-3">
+        <div role="alert" className="px-edge pb-3">
           <p className="leading-snug text-lost">{problemText(list.error, "The laps didn’t load.")}</p>
           <button
             type="button"
@@ -162,7 +166,7 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
         list.error ? null : <PanelNote>Loading laps…</PanelNote>
       ) : !found.items.length ? (
         list.isStale || isPastTheEnd ? null : known?.totalLaps === 0 ? null : (
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <p className="text-ink-mid">No lap matches this.</p>
             <button type="button" onClick={() => onFilter({ problem: null, sim: null, search: "" })} className={cn(buttonClass, "mt-2")}>
               Show all laps

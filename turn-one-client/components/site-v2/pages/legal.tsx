@@ -20,7 +20,7 @@ interface LegalPageProps {
 
 /** How the plain elements in a section look, so the text itself carries no styling. */
 const TEXT = cn(
-  "space-y-4 leading-relaxed text-[#cfcfcf]",
+  "space-y-4 leading-relaxed text-bone-mid",
   "[&_a]:text-bone [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-white",
   "[&_button]:text-bone [&_button]:underline [&_button]:underline-offset-4 [&_button:hover]:text-white",
   "[&_h3]:pt-3 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-bone",
@@ -50,10 +50,10 @@ export function LegalPage({ title, intro, effective, updated, version, sections 
 
       <div className="mt-12 grid gap-y-12 stage:grid-cols-[15rem_minmax(0,1fr)] stage:items-start stage:gap-x-16">
         <nav aria-label="Sections" className="stage:sticky stage:top-[88px] stage:max-h-[calc(100svh-104px)] stage:overflow-y-auto">
-          <ol className="border-y border-[#2e2e2e] py-2 text-[15px] leading-snug">
+          <ol className="border-y border-bone/15 py-2 text-[15px] leading-snug">
             {sections.map((section) => (
               <li key={section.id}>
-                <a href={`#${section.id}`} className="block py-1.5 text-[#b4aea3] underline-offset-4 hover:text-white hover:underline">
+                <a href={`#${section.id}`} className="block py-1.5 text-bone-dim underline-offset-4 hover:text-white hover:underline">
                   {section.title}
                 </a>
               </li>
@@ -70,7 +70,7 @@ export function LegalPage({ title, intro, effective, updated, version, sections 
               <div className={TEXT}>{section.body}</div>
             </section>
           ))}
-          <p className={cn("flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-[#2e2e2e] pt-5", SMALL)}>
+          <p className={cn("flex flex-wrap justify-between gap-x-6 gap-y-1 border-t border-bone/15 pt-5", SMALL)}>
             <span>Last Updated: {updated}</span>
             <span>Turn One · {version}</span>
           </p>

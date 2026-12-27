@@ -24,7 +24,7 @@ export function CompanyPage() {
       <Plain>
         <Display size="section">{COMPANY_WORK.title}</Display>
         <Rows className="mt-7" rows={COMPANY_WORK.rows} />
-        <LegalDisclaimer className="mt-6 max-w-[90ch] text-sm text-[#a0a0a0]" />
+        <LegalDisclaimer className="mt-6 max-w-[90ch] text-sm text-bone-dim" />
         <Display size="section" className="mt-20 stage:mt-24">
           {COMPANY_TALK.title}
         </Display>

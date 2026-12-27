@@ -50,7 +50,7 @@ export function SimsPanel() {
       }
     >
       <DataTable columns={columns} rows={rows} rowKey={({ sim }) => sim.id} />
-      <div className="border-t border-panel-line px-3 py-3">
+      <div className="border-t border-panel-line px-edge py-3">
         <p className="max-w-[60ch] text-pretty leading-snug text-ink-mid">
           Open your sim with Link running and it finds it by itself. F1 25 needs one switch first: UDP telemetry on, port 20777.{" "}
           <Link href="/download#help" className={linkClass}>

@@ -13,7 +13,7 @@ export function PricingPage() {
     <main>
       <JsonLd data={faqJsonLd(PRICING_QUESTIONS)} />
       <Scene first show="price" text={PRICING_PLANS[0].price}>
-        <Display as="h1" size="hero">
+        <Display as="h1" size="hero" className="stage:text-[clamp(3.4rem,7vw,7rem)]">
           {PRICING.title}
         </Display>
         <Lead className="mt-4 stage:mt-5">{PRICING.text}</Lead>
@@ -34,7 +34,7 @@ export function PricingPage() {
   );
 }
 
-const line = "border-t border-[#2e2e2e] px-1 py-3 stage:px-2 stage:py-3.5";
+const line = "border-t border-bone/15 px-1 py-3 stage:px-2 stage:py-3.5";
 
 function PlanTable() {
   return (
@@ -50,7 +50,7 @@ function PlanTable() {
             <th key={plan.name} scope="col" className="font-display px-0.5 pb-4 align-bottom text-xs leading-none tracking-normal text-bone stage:px-2 stage:text-2xl">
               {plan.name}
               <span className="mt-1.5 block text-[clamp(1.6rem,4.6vw,4.4rem)]">{plan.price}</span>
-              <span className="block pt-1 font-sans text-[13px] font-medium normal-case text-[#a0a0a0]">a month</span>
+              <span className="block pt-1 font-sans text-[13px] font-medium normal-case text-bone-dim">a month</span>
             </th>
           ))}
         </tr>

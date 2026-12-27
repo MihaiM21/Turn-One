@@ -63,7 +63,7 @@ export function ChatPanel({ coach }: { coach: Coach }) {
           <div aria-live="polite" className="min-h-0 flex-1 overflow-y-auto">
             {messages.length ? (
               messages.map((m, i) => (
-                <div key={i} className={cn("border-t border-panel-line px-3 py-2.5 first:border-0 first:pt-0.5", m.role === "user" && "bg-panel-raised")}>
+                <div key={i} className={cn("border-t border-panel-line px-edge py-2.5 first:border-0 first:pt-0.5", m.role === "user" && "bg-panel-raised")}>
                   <p className="font-semibold">{m.role === "user" ? "You" : "Coach"}</p>
                   <p className="mt-0.5 max-w-[72ch] whitespace-pre-wrap leading-snug text-ink-mid">{m.content}</p>
                 </div>
@@ -71,7 +71,7 @@ export function ChatPanel({ coach }: { coach: Coach }) {
             ) : (
               <>
                 <PanelNote>Ask about the session you picked, or start with one of these.</PanelNote>
-                <div className="flex flex-col items-start gap-1.5 px-3 pb-3">
+                <div className="flex flex-col items-start gap-1.5 px-edge pb-3">
                   {PROMPTS.map((prompt) => (
                     <button key={prompt} type="button" onClick={() => void coach.send(prompt)} className={cn(buttonClass, "h-auto min-h-10 py-1.5 text-left lg:h-auto lg:min-h-[30px]")}>
                       {prompt}
@@ -82,20 +82,20 @@ export function ChatPanel({ coach }: { coach: Coach }) {
             )}
             {isSending ? <PanelNote>The coach is writing…</PanelNote> : null}
             {chatStatus === "error" ? (
-              <p role="alert" className="px-3 pb-3 leading-snug text-lost">
+              <p role="alert" className="px-edge pb-3 leading-snug text-lost">
                 Your question didn’t get an answer. Send it again.
               </p>
             ) : null}
             <div ref={end} />
           </div>
           <form
-            className="flex gap-1.5 border-t border-panel-line px-3 py-2.5"
+            className="flex gap-1.5 border-t border-panel-line px-edge py-2.5"
             onSubmit={(e) => {
               e.preventDefault();
               send();
             }}
           >
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your question for the coach" placeholder="Ask the coach…" className={cn(fieldClass, "h-10 flex-1 lg:h-[30px]")} />
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your question for the coach" placeholder="Ask the coach…" className={cn(fieldClass, "h-10 flex-1 lg:h-8")} />
             <button type="submit" disabled={!draft.trim() || isSending} className={mainButtonClass}>
               Send it
             </button>

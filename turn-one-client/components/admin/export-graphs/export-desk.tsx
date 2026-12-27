@@ -207,17 +207,17 @@ function Export() {
         ) : null
       }
     >
-      <p className="px-3 pb-1 text-ink-mid">
+      <p className="px-edge pb-1 text-ink-mid">
         {plot.title} · {core.selectedEventName || "no race yet"} · {core.selectedSession}
       </p>
       {!shown ? (
         <PanelNote>No preview yet. Press Preview to draw this chart.</PanelNote>
       ) : shown.isLoading ? (
-        <p role="status" className="px-3 text-ink-mid">
+        <p role="status" className="px-edge text-ink-mid">
           Loading the data …
         </p>
       ) : shown.error !== null ? (
-        <p role="alert" className="px-3 leading-snug text-lost">
+        <p role="alert" className="px-edge leading-snug text-lost">
           No data. {/404/.test(shown.error) ? "This session hasn’t been recorded yet." : shown.error}
         </p>
       ) : !shown.data || isPlotDataEmpty(plot, shown.data) || !ctx ? (

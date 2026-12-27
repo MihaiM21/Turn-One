@@ -10,7 +10,7 @@ import { usePlan } from "@/hooks/use-plan";
 import { rowClass } from "./menu-links";
 import { useShell } from "./shell-context";
 
-const item = "flex h-8 cursor-pointer items-center justify-between gap-4 rounded-[3px] px-2.5 font-medium text-ink outline-none data-[highlighted]:bg-[#383838]";
+const item = "flex h-8 cursor-pointer items-center justify-between gap-4 rounded-key px-2.5 font-medium text-ink outline-none data-[highlighted]:bg-[#383838]";
 
 /**
  * Signs out and goes to the public site, with a fresh page: nothing of the driver's stays in memory, and the

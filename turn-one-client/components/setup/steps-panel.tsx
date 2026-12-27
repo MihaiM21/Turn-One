@@ -19,7 +19,7 @@ export function StepsPanel() {
     >
       <ol>
         {SETUP_STEPS.map((step, i) => (
-          <li key={step.title} className="grid grid-cols-[28px_minmax(0,1fr)] border-t border-panel-line px-3 py-2.5 first:border-t-0 first:pt-0.5">
+          <li key={step.title} className="grid grid-cols-[28px_minmax(0,1fr)] border-t border-panel-line px-edge py-2.5 first:border-t-0 first:pt-0.5">
             <span className="font-figures font-semibold text-ink-dim">{i + 1}</span>
             <div>
               <p className="font-semibold">{step.title}</p>
@@ -28,7 +28,7 @@ export function StepsPanel() {
           </li>
         ))}
       </ol>
-      <p id="help" className="border-t border-panel-line px-3 pb-1 pt-3 font-semibold">
+      <p id="help" className="border-t border-panel-line px-edge pb-1 pt-3 font-semibold">
         If something goes wrong
       </p>
       {TROUBLESHOOTING.map((item) => (

@@ -87,7 +87,7 @@ export function ComputersPanel({ given }: { /** The code in the address, when Li
       title: "Sign out",
       hideTitle: true,
       cell: (d) => (
-        <button type="button" aria-label={`Sign out ${d.name}`} onClick={() => setLeaving(d)} className="my-1 h-8 rounded-[3px] bg-panel-raised px-2.5 font-sans text-[13px] font-semibold hover:bg-panel-active lg:h-6">
+        <button type="button" aria-label={`Sign out ${d.name}`} onClick={() => setLeaving(d)} className="my-1 h-8 rounded-key bg-panel-raised px-2.5 font-sans text-[13px] font-semibold hover:bg-panel-active lg:h-6">
           Sign out
         </button>
       ),
@@ -96,7 +96,7 @@ export function ComputersPanel({ given }: { /** The code in the address, when Li
 
   return (
     <Panel title={COMPUTERS_PANELS.computers} className="flex-1">
-      <div aria-live="polite" className="px-3 pb-5 pt-0.5">
+      <div aria-live="polite" className="px-edge pb-5 pt-0.5">
         {step.is === "done" ? (
           <>
             <p className="text-pretty text-[1.07em] leading-snug text-ink-mid">

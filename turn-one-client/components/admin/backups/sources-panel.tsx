@@ -43,7 +43,7 @@ export function SourcesPanel({ overview, leftOut, onLeftOut }: SourcesPanelProps
               <Switch label={`Include ${SOURCE_NAMES[source.id].toLowerCase()}`} isOn={!leftOut.has(source.id)} onChange={(isOn) => toggle(source.id, isOn)} />
             </Setting>
           ))}
-          <p className="border-t border-panel-line px-3 py-2.5 leading-snug text-ink-dim">
+          <p className="border-t border-panel-line px-edge py-2.5 leading-snug text-ink-dim">
             Switch one off to leave it out of the next backup. At least one stays on.
             {data.freeBytes === null ? null : <span className="mt-1 block text-ink-mid">{formatBytes(data.freeBytes)} free on the server</span>}
           </p>

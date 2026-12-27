@@ -9,7 +9,7 @@ import { useIsWide } from "@/hooks/use-is-wide";
 
 import { BetaNotice } from "./beta-notice";
 
-const button = "flex h-11 items-center rounded-[3px] px-4 text-[15px] font-semibold transition-colors";
+const button = "flex h-11 items-center rounded-key px-4 text-[15px] font-semibold transition-colors";
 
 /** Home before there is anything to show on it: how to get the first lap. */
 export function FirstLap() {
@@ -19,7 +19,7 @@ export function FirstLap() {
       <InBar>{isWide ? <PageHead /> : <span className="flex-1" />}</InBar>
       <div data-desk className="flex min-h-[calc(100dvh-var(--bar)-54px)] flex-col bg-panel text-[15px] font-medium text-ink stage:min-h-[calc(100dvh-var(--bar))]">
         <BetaNotice />
-        <div className="flex-1 bg-background px-3 pb-10 pt-5 stage:px-8 stage:pt-9">
+        <div className="flex-1 bg-background px-edge pb-10 pt-5 stage:px-8 stage:pt-9">
           <h1 className="text-2xl font-semibold tracking-[-0.01em] stage:text-[28px]">Four steps to your first lap</h1>
           <ol className="mt-5 max-w-[720px]">
             {SETUP_STEPS.map((step, i) => (

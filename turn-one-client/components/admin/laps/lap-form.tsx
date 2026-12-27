@@ -54,7 +54,7 @@ export function LapForm({ lap, onSave, onCancel }: { lap: AdminLap; onSave: (cha
             aria-describedby={error ? `lap-${name}-problem` : undefined}
             onChange={(e) => set(e.target.value)}
             onBlur={() => setLeft((all) => new Set(all).add(name))}
-            className="h-10 w-[130px] min-w-0 rounded-[3px] bg-panel-raised px-2.5 font-figures text-ink aria-invalid:ring-1 aria-invalid:ring-lost lg:h-[30px]"
+            className="h-10 w-[130px] min-w-0 rounded-key bg-panel-raised px-2.5 font-figures text-ink aria-invalid:ring-1 aria-invalid:ring-lost lg:h-8"
           />
         </div>
         {error ? (

@@ -15,7 +15,7 @@ export function SideMenu() {
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col px-2 pb-2 stage:flex">
       <div className="bar-strip relative isolate -mx-2 flex h-[var(--bar)] flex-none items-center px-2 pb-2">
-        <Link href="/dashboard" className="flex h-10 w-full items-center gap-2.5 rounded-[3px] px-2 text-base font-bold tracking-[-0.01em] text-ink">
+        <Link href="/dashboard" className="flex h-10 w-full items-center gap-2.5 rounded-key px-2 text-base font-bold tracking-[-0.01em] text-ink">
           <Logo className="h-[21px] w-[27px]" />
           Turn One
         </Link>

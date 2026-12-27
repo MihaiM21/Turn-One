@@ -21,13 +21,13 @@ export const PALETTE = {
   /** Braking. */
   brake: "#ffc61a",
 
-  panel: "#141414",
-  panelRaised: "#1f1f1f",
-  panelActive: "#2c2c2c",
-  panelLine: "#262626",
-  ink: "#f4f4f4",
-  inkMid: "#bdbdbd",
-  inkDim: "#8f8f8f",
+  panel: "#131211",
+  panelRaised: "#201f1e",
+  panelActive: "#2d2b2a",
+  panelLine: "#262524",
+  ink: "#f5f4f2",
+  inkMid: "#c5c2bf",
+  inkDim: "#a09d9a",
 } as const;
 
 export type PaletteColor = keyof typeof PALETTE;

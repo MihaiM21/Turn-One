@@ -42,7 +42,7 @@ export function CoachPanel({ sessionId }: { sessionId: string }) {
             const at = tip.distanceM;
             const corner = at == null ? undefined : lap.corners.find((c) => at >= c.fromM && at <= c.toM);
             return (
-              <li key={tip.id} className="border-t border-panel-line px-3 py-2.5 first:border-0 first:pt-0.5">
+              <li key={tip.id} className="border-t border-panel-line px-edge py-2.5 first:border-0 first:pt-0.5">
                 <p className="font-semibold text-ink">{tip.title}</p>
                 <p className="mt-0.5 text-pretty leading-snug text-ink-mid">{tip.detail}</p>
                 {at == null ? null : (

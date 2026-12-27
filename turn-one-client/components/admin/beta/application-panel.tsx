@@ -47,7 +47,7 @@ export function ApplicationPanel({ id, application, isListed, said, onDecided }:
         ) : !application ? (
           <PanelNote>{isListed ? "There is no application here." : "Loading the application…"}</PanelNote>
         ) : (
-          <div className="px-3 pb-3">
+          <div className="px-edge pb-3">
             <p className="text-[1.15em] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{application.username}</p>
             <p className="leading-snug [overflow-wrap:anywhere]">
               <a href={`mailto:${application.email}`} className={linkClass}>

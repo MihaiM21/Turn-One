@@ -21,6 +21,7 @@ export function UnitsPanel() {
         <Setting key={what} name={name}>
           <Select
             hideLabel
+            className="w-[104px]"
             label={name}
             value={choice[what] as string}
             options={Object.entries(UNITS[what]).map(([value, unit]) => ({ value, label: unit.name }))}

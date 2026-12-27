@@ -39,7 +39,7 @@ export function PasswordPanel({ email }: { email: string }) {
 
   return (
     <Panel title={ACCOUNT_PANELS.password} className="flex-1">
-      <form onSubmit={change} className="max-w-[440px] space-y-3 px-3 pb-4 pt-1">
+      <form onSubmit={change} className="max-w-[440px] space-y-3 px-edge pb-4 pt-1">
         {/* For password managers: which account this is. */}
         <input type="text" name="username" autoComplete="username" value={email} readOnly hidden />
         <TextField label="Current password" type="password" autoComplete="current-password" value={typed.currentPassword} onChange={(e) => set({ currentPassword: e.target.value })} />

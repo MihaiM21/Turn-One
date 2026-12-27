@@ -48,7 +48,7 @@ export function PicturesPanel({ pictures, search, onSearch, picked, onPick }: Pi
 
   return (
     <Panel title={ADMIN_MEDIA_PANELS.pictures} className="flex-1" tools={<Search label="Find by name or alt text" placeholder="Name or alt text" value={search} onSearch={onSearch} />}>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-edge pb-3">
         <p className="min-w-0 text-[1.07em] leading-snug text-ink">
           {totals
             ? all.length
@@ -78,7 +78,7 @@ export function PicturesPanel({ pictures, search, onSearch, picked, onPick }: Pi
       ) : all.length && !found.length ? (
         <PanelNote>No picture matches this.</PanelNote>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3 px-3 pb-3">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3 px-edge pb-3">
           {found.map((picture) => (
             <li key={picture.id} className="min-w-0">
               <button type="button" aria-pressed={picture.id === picked} onClick={() => onPick(picture.id)} className="group/picture block w-full text-left">

@@ -304,19 +304,19 @@ function Generator() {
         <div className={pinned ? "grid grid-cols-1 gap-y-3 @[900px]:grid-cols-2" : undefined}>
           {pinned ? (
             <section aria-label="Pinned chart" className="min-w-0">
-              <p className="px-3 pb-1 text-ink-mid">Pinned: {describeContext(pinned.ctx, plot.driverRequirement)}</p>
+              <p className="px-edge pb-1 text-ink-mid">Pinned: {describeContext(pinned.ctx, plot.driverRequirement)}</p>
               <ResultChart plot={plot} data={pinned.data} ctx={pinned.ctx} settings={settings} title={`${plot.title}, pinned`} />
             </section>
           ) : null}
           <section aria-label="Chart" aria-busy={isMaking} className="min-w-0">
             {isMaking ? (
-              <p role="status" className="px-3 pb-2 text-ink-mid">
+              <p role="status" className="px-edge pb-2 text-ink-mid">
                 Loading the plot …
               </p>
             ) : null}
             {result ? (
               <>
-                <p className="px-3 pb-1 text-ink-mid">
+                <p className="px-edge pb-1 text-ink-mid">
                   {plot.title} · {describeContext(result.ctx, plot.driverRequirement)}
                 </p>
                 <ResultChart plot={plot} data={result.data} ctx={result.ctx} settings={settings} />

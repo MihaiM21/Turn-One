@@ -37,17 +37,17 @@ export function TopBar({ barRef }: { barRef: (element: HTMLElement | null) => vo
         type="button"
         onClick={openSearch}
         aria-label="Search"
-        className={cn("flex h-[34px] flex-none items-center gap-2 rounded-[3px] px-2.5 font-semibold transition-colors lg:h-[30px]", barWell)}
+        className={cn("flex press h-10 flex-none items-center gap-2 rounded-well px-edge font-semibold lg:h-8", barWell)}
       >
         <Icon name="search" className="size-3.5 stroke-[1.8]" />
         <span className="hidden lg:inline group-has-[[data-crowded]]/bar:max-xl:hidden">Search</span>
-        <kbd className="hidden rounded-[2px] bg-[var(--bar-cap)] px-1.5 py-px font-sans text-[11.5px] font-medium text-ink-dim shadow-[0_0_0_1px_var(--bar-cap-edge)] lg:inline group-has-[[data-crowded]]/bar:max-xl:hidden">{commandKey}</kbd>
+        <kbd className="hidden rounded-chip bg-[var(--bar-cap)] px-1.5 py-px font-sans text-xs font-medium text-ink-dim shadow-[0_0_0_1px_var(--bar-cap-edge)] lg:inline group-has-[[data-crowded]]/bar:max-xl:hidden">{commandKey}</kbd>
       </button>
       <Link
         href="/notifications"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         className={cn(
-          "relative grid size-[34px] flex-none place-items-center rounded-[3px] text-ink-mid transition-colors hover:text-ink lg:size-[30px]",
+          "relative grid press size-10 flex-none place-items-center rounded-key text-ink-mid hover:text-ink lg:size-8",
           barKey,
           // A phone has no room for both; the menu has them too.
           hasFilter && "max-stage:hidden",

@@ -16,7 +16,7 @@ import { BACKUPS_PANELS } from "@/lib/workbench/levels";
 import { DownloadDialog } from "./download-dialog";
 
 const when = (at: string) => format(new Date(at), "d MMM, HH:mm");
-const rowButton = "h-8 rounded-[3px] bg-panel-raised px-2.5 font-sans text-[13px] font-semibold hover:bg-panel-active lg:h-6";
+const rowButton = "h-8 rounded-key bg-panel-raised px-2.5 font-sans text-[13px] font-semibold hover:bg-panel-active lg:h-6";
 
 interface BackupsPanelProps {
   overview: ReturnType<typeof useAnswer<BackupOverview>>;
@@ -95,7 +95,7 @@ export function BackupsPanel({ overview, leftOut, onRestore }: BackupsPanelProps
 
   return (
     <Panel title={BACKUPS_PANELS.backups} className="flex-1">
-      <div className="px-3 pb-3">
+      <div className="px-edge pb-3">
         <p className="max-w-[60ch] text-pretty text-[1.07em] leading-snug text-ink-mid">One file with everything Turn One keeps: accounts, laps, raw data and uploaded files.</p>
         <button type="button" disabled={!data || !!running || isStarting} onClick={() => void make()} className={cn(mainButtonClass, "mt-2.5")}>
           {(running && running.origin !== "copied") || isStarting ? "Making a backup…" : "Make a backup"}
@@ -142,7 +142,7 @@ export function BackupsPanel({ overview, leftOut, onRestore }: BackupsPanelProps
           {/* A table of this many columns and three buttons doesn't fit a phone. */}
           <ul className="@[520px]:hidden">
             {made.map((b) => (
-              <li key={b.id} className="border-t border-panel-line px-3 py-2">
+              <li key={b.id} className="border-t border-panel-line px-edge py-2">
                 <p className="flex justify-between gap-3">
                   <b className="font-semibold">{when(b.createdAt)}</b>
                   <span className="text-ink-mid">{b.state === "ready" ? formatBytes(b.sizeBytes) : null}</span>
@@ -156,7 +156,7 @@ export function BackupsPanel({ overview, leftOut, onRestore }: BackupsPanelProps
         </>
       )}
       {data ? (
-        <div className="border-t border-panel-line px-3 py-2.5">
+        <div className="border-t border-panel-line px-edge py-2.5">
           <p className="max-w-[72ch] text-pretty leading-snug text-ink-dim">
             The newest {data.keep} made here are kept on the server, 3 brought in and 2 made before a restore. Download one and keep it somewhere else too: if the server is lost, these are lost with it.
           </p>

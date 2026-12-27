@@ -45,7 +45,7 @@ export function PredictPanel({ form }: { form: ReturnType<typeof usePredictionFo
       {races.length === 0 ? (
         <PanelNote>There is no race to predict right now.</PanelNote>
       ) : (
-        <form onSubmit={submit} noValidate className="space-y-1.5 px-3 pb-4 pt-1">
+        <form onSubmit={submit} noValidate className="space-y-1.5 px-edge pb-4 pt-1">
           <Select
             label="Race"
             className={row}
@@ -88,7 +88,7 @@ export function PredictPanel({ form }: { form: ReturnType<typeof usePredictionFo
           <Said answer={form.answer} />
         </form>
       )}
-      {races.length === 0 ? <Said answer={form.answer} className="px-3 pb-3" /> : null}
+      {races.length === 0 ? <Said answer={form.answer} className="px-edge pb-3" /> : null}
     </Panel>
   );
 }

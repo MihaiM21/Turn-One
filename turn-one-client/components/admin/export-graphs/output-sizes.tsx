@@ -6,7 +6,7 @@ import type { OutputSizeKey } from "@/types/export-types";
 export function OutputSizes({ picked, onChange }: { picked: OutputSizeKey[]; onChange: (next: OutputSizeKey[]) => void }) {
   return (
     <section aria-label="Sizes" className="border-t border-panel-line pb-1">
-      <h4 className="px-3 pt-2.5 font-semibold">Sizes</h4>
+      <h4 className="px-edge pt-2.5 font-semibold">Sizes</h4>
       {OUTPUT_SIZE_ORDER.map((key) => {
         const size = OUTPUT_SIZES[key];
         return (

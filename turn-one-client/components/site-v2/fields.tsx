@@ -43,7 +43,7 @@ export function PasswordField({ label, aside, className, ...rest }: { label: str
           aria-pressed={isShown}
           aria-label="Show password"
           onClick={() => setShown(!isShown)}
-          className="absolute inset-y-0 right-0 rounded-md px-3.5 text-[15px] font-medium text-[#a59f94] hover:text-white"
+          className="absolute inset-y-0 right-0 rounded-md px-3.5 text-[15px] font-medium text-bone-dim hover:text-white"
         >
           {isShown ? "Hide" : "Show"}
         </button>
@@ -87,7 +87,7 @@ export function PickOne<T extends string>({ legend, options, picked, onChange }:
         {options.map(({ value, label }) => (
           <label
             key={value}
-            className="flex h-10 min-w-16 cursor-pointer items-center justify-center rounded px-3.5 text-base font-medium text-[#cfcfcf] transition-colors hover:text-white has-checked:bg-bone has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bone"
+            className="flex h-10 min-w-16 cursor-pointer items-center justify-center rounded px-3.5 text-base font-medium text-bone-mid transition-colors hover:text-white has-checked:bg-bone has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bone"
           >
             <input type="radio" name={name} value={value} checked={picked === value} onChange={() => onChange(value)} className="sr-only" />
             {label}

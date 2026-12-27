@@ -19,7 +19,7 @@ export function LevelPanel({ sketches }: { sketches: Record<LevelId, ReactNode> 
   return (
     <Panel title={SETTINGS_PANELS.level} className="flex-1">
       <PanelNote>A level opens a set of panels on every page. You can open or close any panel from there. All of it is free for your own laps.</PanelNote>
-      <ul className="grid grid-cols-2 gap-2.5 px-3 pb-4 @[640px]:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-2.5 px-edge pb-4 @[640px]:grid-cols-4">
         {LEVELS.map(({ id, name, description }) => (
           <li key={id}>
             <button
@@ -38,11 +38,11 @@ export function LevelPanel({ sketches }: { sketches: Record<LevelId, ReactNode> 
       <table className="w-full border-collapse font-figures">
         <thead>
           <tr className="text-[0.94em] text-ink-dim">
-            <th scope="col" className="pb-1.5 pl-3 text-left font-medium">
+            <th scope="col" className="pb-2 pl-edge text-left font-medium">
               In a lap
             </th>
             {LEVELS.map((l) => (
-              <th key={l.id} scope="col" className={cn("pb-1.5 pr-3 text-right font-medium", l.id === level && "text-ink")}>
+              <th key={l.id} scope="col" className={cn("pb-2 pr-edge text-right font-medium", l.id === level && "text-ink")}>
                 {l.name}
               </th>
             ))}
@@ -51,11 +51,11 @@ export function LevelPanel({ sketches }: { sketches: Record<LevelId, ReactNode> 
         <tbody>
           {LAP_PANELS.map((panel) => (
             <tr key={panel}>
-              <th scope="row" className="h-[2.15em] border-t border-panel-line pl-3 text-left font-semibold">
+              <th scope="row" className="h-[var(--row,32px)] border-t border-panel-line pl-edge text-left font-semibold">
                 {PANEL_NAMES[panel]}
               </th>
               {LEVELS.map((l) => (
-                <td key={l.id} className="border-t border-panel-line pr-3 text-right">
+                <td key={l.id} className="border-t border-panel-line pr-edge text-right">
                   {panelsOf(l.layout).includes(panel) ? <span role="img" aria-label="Open" className="inline-block size-[9px] rounded-full bg-ink" /> : <None />}
                 </td>
               ))}

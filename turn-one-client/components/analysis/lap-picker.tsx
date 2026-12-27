@@ -107,7 +107,7 @@ export function LapPicker({ selection, onChange, overlay, series }: LapPickerPro
     return (
       <>
         <PanelNote>No tracks recorded yet.</PanelNote>
-        <div className="px-3 pb-3">
+        <div className="px-edge pb-3">
           <Link href="/simracing/download" className={mainButtonClass}>
             Get Turn One Link
           </Link>
@@ -191,7 +191,7 @@ export function LapPicker({ selection, onChange, overlay, series }: LapPickerPro
 
   return (
     <>
-      <div className="px-3 pb-2.5">
+      <div className="px-edge pb-2.5">
         <Select
           label="Track"
           hideLabel
@@ -214,7 +214,7 @@ export function LapPicker({ selection, onChange, overlay, series }: LapPickerPro
             const gap = lap.timeMs && referenceMs ? lap.timeMs - referenceMs : undefined;
             const isRef = lap.id === refLapId;
             return (
-              <li key={lap.id} className="flex flex-wrap items-center gap-x-2.5 px-3 pt-1.5 font-figures">
+              <li key={lap.id} className="flex flex-wrap items-center gap-x-2.5 px-edge pt-1.5 font-figures">
                 <Swatch color={series.colorOf(lap.id)} />
                 <span className="font-semibold">{name}</span>
                 <span className={cn(lap.timeMs === fastest && picked.length > 1 && "text-best-text")}>{lapTime(lap.timeMs) ?? <None />}</span>
@@ -235,7 +235,7 @@ export function LapPicker({ selection, onChange, overlay, series }: LapPickerPro
         </ul>
       ) : null}
       {isFull ? (
-        <p role="alert" className="px-3 pb-2 leading-snug text-ink">
+        <p role="alert" className="px-edge pb-2 leading-snug text-ink">
           You can compare {max} laps at once. Take one out first.
         </p>
       ) : null}
@@ -258,14 +258,14 @@ export function LapPicker({ selection, onChange, overlay, series }: LapPickerPro
             </PanelNote>
           )}
           {refusal ? (
-            <p role="alert" className="px-3 pb-2 leading-snug text-lost">
+            <p role="alert" className="px-edge pb-2 leading-snug text-lost">
               {refusal}
             </p>
           ) : null}
           {laps.error ? (
             <>
               <PanelNote>Your laps didn’t load.</PanelNote>
-              <div className="px-3 pb-3">
+              <div className="px-edge pb-3">
                 <button type="button" className={buttonClass} onClick={laps.reload}>
                   Try again
                 </button>

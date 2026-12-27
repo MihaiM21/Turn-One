@@ -164,7 +164,7 @@ function Details({ lap, raw, repair, onPut, onDeleted }: DetailsProps) {
   ];
 
   return (
-    <div className="px-3 pb-3">
+    <div className="px-edge pb-3">
       <p className="text-[1.15em] font-semibold leading-snug text-ink">
         Lap {lap.lapNumber}, {lap.track}
       </p>

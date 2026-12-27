@@ -18,7 +18,7 @@ interface ConfirmProps {
   onConfirm: () => void;
 }
 
-const button = "h-10 rounded-[3px] px-4 font-semibold transition-colors lg:h-[34px]";
+const button = "press h-10 rounded-key px-4 font-semibold lg:h-9";
 
 /** Asks once more before something that counts. */
 export function Confirm({ isOpen, onOpenChange, title, text, action, cancel = "Keep it", isSafe = false, onConfirm }: ConfirmProps) {

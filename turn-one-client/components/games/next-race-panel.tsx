@@ -36,7 +36,7 @@ export function NextRacePanel() {
   const isLive = sessionState(session, now) === "live";
   return (
     <Panel title={WEEK_PANELS.next} className="flex-1">
-      <div className="px-3 pb-3.5 pt-1">
+      <div className="px-edge pb-3.5 pt-1">
         <h2 className="text-[1.6em] font-semibold leading-tight">{weekend.grandPrix}</h2>
         <p className="text-ink-mid">
           {weekend.circuit}, {weekend.country}
@@ -75,7 +75,7 @@ export function NextRacePanel() {
           })}
         </tbody>
       </table>
-      <div className="border-t border-panel-line px-3 py-3">
+      <div className="border-t border-panel-line px-edge py-3">
         <Link href="/games?tab=predictions" className={mainButtonClass}>
           Predict a race
         </Link>

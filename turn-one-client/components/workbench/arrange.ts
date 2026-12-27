@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import type { LevelId } from "@/lib/workbench/levels";
 
 /** The more there is on screen, the smaller it is written. */
-export const TEXT_SIZE: Record<LevelId, string> = { new: "text-[15px]", intermediate: "text-sm", advanced: "text-[13.5px]", expert: "text-[13px]" };
+export const TEXT_SIZE: Record<LevelId, string> = { new: "text-[15px] [--row:36px]", intermediate: "text-sm [--row:34px]", advanced: "text-[13px] [--row:32px]", expert: "text-[13px] [--row:28px]" };
 
 export const isCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

@@ -23,7 +23,7 @@ function Figure({ name, read, className }: { name: string; read: (live: Live) =>
   );
 }
 
-const list = "grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-3 pb-3.5 pt-1";
+const list = "grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-edge pb-3.5 pt-1";
 
 /** This lap's sectors next to the ones of the lap you are measured against. */
 export function ThisLapPanel() {
@@ -73,7 +73,7 @@ export function ThisLapPanel() {
 
 function InvalidNote() {
   const isOff = useLive((l) => l.now?.isValid === false);
-  return isOff ? <p className="px-3 py-2.5 font-semibold text-lost">This lap won’t count: the sim says it isn’t valid.</p> : null;
+  return isOff ? <p className="px-edge py-2.5 font-semibold text-lost">This lap won’t count: the sim says it isn’t valid.</p> : null;
 }
 
 const whole = (value: number | null | undefined, unit = "") => (value === null || value === undefined ? null : `${Math.round(value)}${unit}`);

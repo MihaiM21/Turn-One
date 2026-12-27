@@ -101,7 +101,7 @@ function Person({ account, onChanged, onDeleted }: { account: Account; onChanged
   const canMail = !!subject.trim() && !!message.trim();
   return (
     <div className="pb-3">
-      <div className="px-3">
+      <div className="px-edge">
         <p className="text-[1.15em] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{account.username}</p>
         <Facts
           className="mt-1"
@@ -114,7 +114,7 @@ function Person({ account, onChanged, onDeleted }: { account: Account; onChanged
         />
       </div>
       <form
-        className="mt-3 grid grid-cols-2 gap-2.5 border-t border-panel-line px-3 pt-3"
+        className="mt-3 grid grid-cols-2 gap-2.5 border-t border-panel-line px-edge pt-3"
         onSubmit={(e) => {
           e.preventDefault();
           if (changes.length) void save();
@@ -142,7 +142,7 @@ function Person({ account, onChanged, onDeleted }: { account: Account; onChanged
         </div>
       </form>
       <OutcomeLine outcome={outcome} className="pb-0 pt-2" />
-      <div className="mt-3 space-y-2.5 border-t border-panel-line px-3 pt-3">
+      <div className="mt-3 space-y-2.5 border-t border-panel-line px-edge pt-3">
         <TextField label="Email subject" value={subject} onChange={(e) => setSubject(e.target.value)} />
         <TextArea label="Email message" value={message} onChange={(e) => setMessage(e.target.value)} note="It opens in your own mail program, to send from there." />
         {canMail ? (
@@ -155,7 +155,7 @@ function Person({ account, onChanged, onDeleted }: { account: Account; onChanged
           </button>
         )}
       </div>
-      <div className="px-3">
+      <div className="px-edge">
         <DeleteLink disabled={isWorking} onClick={() => setAsking(true)}>
           Delete the account
         </DeleteLink>

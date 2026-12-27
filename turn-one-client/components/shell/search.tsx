@@ -78,7 +78,7 @@ export function Search({ isOpen, onOpenChange }: SearchProps) {
                         onOpenChange(false);
                         command.run();
                       }}
-                      className="flex h-[34px] cursor-pointer items-center justify-between gap-4 rounded-[3px] px-2.5 font-medium data-[selected=true]:bg-[#383838]"
+                      className="flex h-[34px] cursor-pointer items-center justify-between gap-4 rounded-key px-2.5 font-medium data-[selected=true]:bg-[#383838]"
                     >
                       <span className="truncate">{command.title}</span>
                       {command.hint ? <span className="flex-none text-ink-dim">{command.hint}</span> : null}

@@ -39,7 +39,7 @@ export function Search({ label, placeholder, value, onSearch }: { label: string;
 export function LoadProblem({ error, otherwise, onRetry }: { error: unknown; otherwise: string; onRetry: () => void }) {
   if (!error) return null;
   return (
-    <div role="alert" className="px-3 pb-3">
+    <div role="alert" className="px-edge pb-3">
       <p className="leading-snug text-lost">{problemText(error, otherwise)}</p>
       <button type="button" onClick={onRetry} className={cn(buttonClass, "mt-2")}>
         Try again
@@ -57,7 +57,7 @@ export interface Outcome {
 export function OutcomeLine({ outcome, className }: { outcome: Outcome | null; className?: string }) {
   if (!outcome) return null;
   return (
-    <p role={outcome.isProblem ? "alert" : "status"} className={cn("px-3 pb-2 leading-snug", outcome.isProblem ? "text-lost" : "text-ink", className)}>
+    <p role={outcome.isProblem ? "alert" : "status"} className={cn("px-edge pb-2 leading-snug", outcome.isProblem ? "text-lost" : "text-ink", className)}>
       {outcome.text}
     </p>
   );

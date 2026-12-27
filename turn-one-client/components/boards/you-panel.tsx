@@ -29,7 +29,7 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
         <PanelNote>You’re not on this board yet. Drive a valid lap here with Turn One Link running, and it puts you on.</PanelNote>
       ) : (
         <>
-          <p className="px-3 pb-3 pt-0.5 text-pretty text-[1.07em] leading-snug text-ink-mid">
+          <p className="px-edge pb-3 pt-0.5 text-pretty text-[1.07em] leading-snug text-ink-mid">
             {ahead ? (
               <>
                 <strong className="font-semibold text-ink">
@@ -43,7 +43,7 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
               <strong className="font-semibold text-ink">You’re the only one here so far.</strong>
             )}
           </p>
-          <dl className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-3 pb-3.5">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(92px,1fr))] gap-x-4.5 gap-y-3 px-edge pb-3.5">
             {[
               ["Rank", `${me.rank} of ${Math.max(board.total, me.rank)}`],
               ["Your best", formatLapTime(me.lapTimeMs)],
@@ -55,7 +55,7 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
             ))}
           </dl>
           {gaps.some((g) => g !== null) ? (
-            <ul className="px-3 pb-3 font-figures">
+            <ul className="px-edge pb-3 font-figures">
               {gaps.map((gap, i) => (
                 <li key={i} className="grid h-8 grid-cols-[26px_minmax(0,1fr)_56px] items-center gap-2.5">
                   <b className="font-semibold">S{i + 1}</b>
@@ -70,7 +70,7 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
               ))}
             </ul>
           ) : null}
-          <div className="px-3 pb-3.5">
+          <div className="px-edge pb-3.5">
             <button type="button" disabled={isOpening} onClick={() => void open(me.lapId)} className={mainButtonClass}>
               {isOpening ? "Opening…" : "Open your lap"}
             </button>

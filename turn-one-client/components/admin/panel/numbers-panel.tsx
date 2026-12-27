@@ -35,14 +35,14 @@ export function NumbersPanel({ accounts, online }: { accounts: ReturnType<typeof
               { name: "Tokens", value: all.tokens },
             ]}
           />
-          <p className="px-3 pb-1.5 leading-snug text-ink-mid">
+          <p className="px-edge pb-1.5 leading-snug text-ink-mid">
             {count(all.admins, "admin")}, {count(all.creators, "creator")}, {groupThousands(all.pro)} Pro, {groupThousands(all.elite)} Elite, {count(all.coins, "coin")}.
           </p>
         </>
       ) : (
         <PanelNote>{accounts.error ? "The numbers come with the accounts, which didn’t load." : "Loading numbers…"}</PanelNote>
       )}
-      <nav aria-label="More admin pages" className="border-t border-panel-line px-3 py-1 leading-snug">
+      <nav aria-label="More admin pages" className="border-t border-panel-line px-edge py-1 leading-snug">
         <ul className="flex flex-wrap gap-x-3.5">
           {QUIET.map((page) => (
             <li key={page.href}>

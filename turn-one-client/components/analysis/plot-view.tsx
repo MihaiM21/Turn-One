@@ -18,7 +18,7 @@ export function PlotView({ plot, ctx }: { plot: SimPlotDefinition; ctx: SimPlotC
         </button>
       </div>
       {isExplained ? (
-        <div className="max-w-[62ch] space-y-1.5 px-3 pb-3 leading-snug text-ink-mid">
+        <div className="max-w-[62ch] space-y-1.5 px-edge pb-3 leading-snug text-ink-mid">
           <p>{what}</p>
           <p>{howToRead}</p>
           <ul className="list-disc space-y-0.5 pl-4">
@@ -28,7 +28,7 @@ export function PlotView({ plot, ctx }: { plot: SimPlotDefinition; ctx: SimPlotC
           </ul>
         </div>
       ) : null}
-      {plot.isEmpty?.(ctx) ? <PanelNote>These laps don’t have what this needs. Pick other laps.</PanelNote> : <div className="px-3 pb-3">{plot.render(ctx)}</div>}
+      {plot.isEmpty?.(ctx) ? <PanelNote>These laps don’t have what this needs. Pick other laps.</PanelNote> : <div className="px-edge pb-3">{plot.render(ctx)}</div>}
     </>
   );
 }
