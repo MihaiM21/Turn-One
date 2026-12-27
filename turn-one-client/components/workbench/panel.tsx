@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 /** The small controls in a panel's bar. */
 export const toolClass =
-  "press reach inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-key px-2.5 text-[13px] font-medium text-ink-mid hover:bg-panel-raised hover:text-ink aria-pressed:bg-panel-raised aria-pressed:text-ink aria-pressed:shadow-[var(--key-lit)] lg:h-7";
+  "press reach inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-key px-[var(--tool-x,10px)] text-[13px] font-medium text-ink-mid hover:bg-panel-raised hover:text-ink aria-pressed:bg-panel-raised aria-pressed:text-ink aria-pressed:shadow-[var(--key-lit)] lg:h-[var(--tool,28px)]";
 
 const CloseContext = createContext<(() => void) | undefined>(undefined);
 
@@ -28,9 +28,9 @@ export function Panel({ title, tools, drawing = false, className, children }: Pa
   const onClose = useContext(CloseContext);
   return (
     <section className={cn("group/panel @container relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[var(--screen-radius)] bg-background after:pointer-events-none after:absolute after:inset-0 after:z-2 after:rounded-[inherit] after:shadow-[var(--screen-edge)]", className)}>
-      <header className="flex h-11 flex-none items-center gap-3 pl-edge pr-2 lg:h-10">
+      <header className="flex h-11 flex-none items-center gap-3 pl-edge pr-2 lg:h-[var(--head,40px)]">
         <h3 className="flex-none text-sm font-semibold text-ink">{title}</h3>
-        {tools ? <div className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">{tools}</div> : null}
+        {tools ? <div className="ml-auto flex h-full min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">{tools}</div> : null}
         {onClose ? (
           <button
             type="button"

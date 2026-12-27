@@ -19,7 +19,7 @@ export function Select<T extends string | number>({ label, hideLabel = false, co
     <label
       className={cn(
         `relative inline-flex shrink-0 items-center rounded-key font-semibold text-ink ${keyClass}`,
-        compact ? "h-9 text-[13px] font-medium lg:h-7" : "h-10 text-sm lg:h-8",
+        compact ? "h-9 text-[13px] font-medium lg:h-[var(--tool,28px)]" : "h-10 text-sm lg:h-8",
         className,
       )}
     >

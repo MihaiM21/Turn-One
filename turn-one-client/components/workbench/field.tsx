@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 
 /** A box to type in, in a panel's colours. */
 export const fieldClass =
-  "w-full min-w-0 rounded-key bg-panel-raised px-3 text-ink outline-ring transition-colors placeholder:text-ink-dim hover:bg-panel-active disabled:text-ink-dim disabled:hover:bg-panel-raised";
+  // 16px on a phone: below that an iPhone zooms the page in on every field.
+  "w-full min-w-0 max-stage:text-base rounded-key bg-panel-raised px-3 text-ink outline-ring transition-colors placeholder:text-ink-dim hover:bg-panel-active disabled:text-ink-dim disabled:hover:bg-panel-raised";
 
 interface FieldProps {
   label: ReactNode;
@@ -56,5 +57,5 @@ export function TextArea({ label, note, problem, className, ...rest }: FieldProp
 
 /** Finds something in a list, from the bar of its panel. */
 export function SearchField({ label, className, ...rest }: { label: string } & Omit<ComponentProps<"input">, "type">) {
-  return <input type="search" aria-label={label} className={cn(fieldClass, "h-9 w-[176px] text-[13px] max-stage:flex-1 lg:h-7", className)} {...rest} />;
+  return <input type="search" aria-label={label} className={cn(fieldClass, "h-9 w-[176px] stage:text-[13px] max-stage:flex-1 lg:h-7", className)} {...rest} />;
 }

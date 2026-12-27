@@ -13,7 +13,7 @@ export function PricingPage() {
     <main>
       <JsonLd data={faqJsonLd(PRICING_QUESTIONS)} />
       <Scene first show="price" text={PRICING_PLANS[0].price}>
-        <Display as="h1" size="hero" className="stage:text-[clamp(3.4rem,7vw,7rem)]">
+        <Display as="h1" size="hero">
           {PRICING.title}
         </Display>
         <Lead className="mt-4 stage:mt-5">{PRICING.text}</Lead>

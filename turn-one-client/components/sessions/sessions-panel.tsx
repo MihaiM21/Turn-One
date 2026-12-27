@@ -127,7 +127,7 @@ export function SessionsPanel({ current, onOpen, verb, canDelete = false, empty 
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Find a track or car"
               aria-label="Find a track or car"
-              className="h-9 w-[176px] min-w-0 rounded-key bg-panel-raised px-3 text-[13px] text-ink placeholder:text-ink-dim lg:h-7"
+              className="h-9 w-[176px] min-w-0 rounded-key bg-panel-raised px-3 text-base text-ink placeholder:text-ink-dim stage:text-[13px] lg:h-7"
             />
             {canDelete ? (
               picked ? (

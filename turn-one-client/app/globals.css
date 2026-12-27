@@ -110,6 +110,11 @@
   --bone-dim: #a8a297;
 }
 
+[data-trial="b"] .dense {
+  --desk-gap: 6px;
+  --desk-pad: 6px;
+}
+
 [data-trial="b"] {
   --desk-gap: 8px;
   --desk-pad: 8px;
@@ -124,11 +129,11 @@
   --radius-chip: 2px;
   --radius-key: 4px;
   --radius-well: 6px;
-  /* From the edge of a panel to what is in it. */
-  --spacing-edge: 1rem;
 }
 
 @theme inline {
+  /* From the edge of a panel to what is in it: less on the levels that show more. */
+  --spacing-edge: var(--edge, 1rem);
   --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
@@ -191,6 +196,14 @@
   --color-ink: var(--ink);
   --color-ink-mid: var(--ink-mid);
   --color-ink-dim: var(--ink-dim);
+}
+
+/* Advanced and Expert: the same parts with less room around them. */
+@utility dense {
+  --edge: 0.75rem;
+  --head: 34px;
+  --tool: 24px;
+  --tool-x: 8px;
 }
 
 /* Something you press: it gives a little under the finger. */
@@ -462,6 +475,4 @@
     .diamond-base { opacity: 0.7; }
   }
 }
-
-
 
