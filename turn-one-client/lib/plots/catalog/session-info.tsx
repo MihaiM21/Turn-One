@@ -31,7 +31,7 @@ export const SESSION_INFO_PLOTS: PlotDefinition[] = [
         { term: "Delta", definition: "The time difference between two laps. A delta of +0.250 means a quarter of a second slower." },
       ],
     },
-    title: "Optimal Qualifying Time",
+    title: "Fastest Laps",
     shortTitle: "Results",
     description: "Visualize session results and lap time deltas",
     icon: MonitorCog,

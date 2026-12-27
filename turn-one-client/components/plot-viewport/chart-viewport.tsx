@@ -7,6 +7,7 @@ import * as Dialog from "@radix-ui/react-dialog"
 import { ShellContext } from "@/components/shell/shell-context"
 import { toolClass } from "@/components/workbench/panel"
 import { ChartViewportProvider, type XDomain } from "./chart-viewport-context"
+import { cn } from "@/lib/utils"
 
 const MIN_SCALE = 1
 const MAX_SCALE = 8
@@ -218,7 +219,7 @@ function ViewportSurface({ children, onExpand, onResetDomain, hasDomainZoom }: V
       onPointerUp={endPointer}
       onPointerCancel={endPointer}
       onDoubleClick={reset}
-      className="relative h-full w-full overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
+      className="group/chart relative h-full w-full overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-ring"
       style={{
         // Claim touch gestures only once zoomed, so the page scrolls normally
         // while the chart sits at its default size.
@@ -237,7 +238,7 @@ function ViewportSurface({ children, onExpand, onResetDomain, hasDomainZoom }: V
         {children}
       </div>
 
-      <div className="absolute right-2 top-2 z-10 flex items-center rounded-key bg-panel-raised/90">
+      <div className={cn("absolute right-2 top-2 z-10 flex items-center rounded-key bg-panel-raised/90 transition-opacity", !canReset && "pointer-fine:opacity-0 pointer-fine:group-focus-within/chart:opacity-100 pointer-fine:group-hover/chart:opacity-100")}>
         {isZoomed && <span className="px-1.5 font-figures text-ink-mid">{Math.round(transform.scale * 100)}%</span>}
         <ViewportButton label="Zoom out" onClick={() => zoomAbout(1 / ZOOM_STEP)} disabled={transform.scale <= MIN_SCALE}>
           <Minus aria-hidden="true" className="size-3.5" />

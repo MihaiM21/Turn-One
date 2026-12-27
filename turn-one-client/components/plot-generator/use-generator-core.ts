@@ -106,7 +106,8 @@ export function useGeneratorCore({
 
   const loadEvents = async (year: string, preserveSelection = true) => {
     const data = await fetchEventsByYear(Number(year))
-    const events: F1Event[] = data.events || []
+    // A race that was called off has no sessions, and the list ends with them.
+    const events: F1Event[] = (data.events || []).filter((e: F1Event) => e.status !== "cancelled")
     setAvailableEvents(events)
 
     if (events.length > 0) {

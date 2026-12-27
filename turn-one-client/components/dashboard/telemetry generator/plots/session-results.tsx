@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from 'recharts'
+import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
 import { SessionResultsData, AdvancedPlotSettings } from '@/types/plot-types'
 
 interface SessionResultsGraphProps {
@@ -93,7 +93,6 @@ export function SessionResultsGraph({ data, deltaDomain, height = 700, advancedS
               )
             }}
           />
-          {settings.showLegend && <Legend />}
 
           <Bar dataKey="LapTimeDelta" radius={[0, 4, 4, 0]} isAnimationActive={settings.animateChart}>
             {sortedData.map((entry, index) => (

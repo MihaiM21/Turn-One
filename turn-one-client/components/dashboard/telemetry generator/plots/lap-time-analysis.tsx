@@ -1,6 +1,6 @@
 'use client';
 
-import {Line, LineChart, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, Legend, ReferenceArea } from 'recharts'
+import {Line, LineChart, ScatterChart, Scatter, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell, ReferenceArea } from 'recharts'
 import { LapTimeData, AdvancedPlotSettings } from '@/types/plot-types';
 import { useDragZoom } from '@/components/plot-viewport/use-drag-zoom'
 
@@ -72,7 +72,7 @@ export function LapTimeAnalysisGraph({ lapTimeData, advancedSettings }: { lapTim
             </p>
             <div className="flex items-center mt-2">
               <div 
-                className="w-3 h-3 rounded-full mr-2 border border-gray-600 animate-pulse" 
+                className="w-3 h-3 rounded-full mr-2" 
                 style={{ backgroundColor: compoundColor }}
               ></div>
               <span className="text-gray-300 text-sm">{compound}</span>
@@ -148,7 +148,7 @@ export function LapTimeAnalysisGraph({ lapTimeData, advancedSettings }: { lapTim
             }
           `}</style>
           
-          <ResponsiveContainer width="100%" height={settings.chartHeight}>
+          <ResponsiveContainer width="100%" height={settings.chartHeight - 48}>
             <LineChart
               data={filteredData}
               margin={{ top: 20, right: 30, left: 10, bottom: 20 }}
@@ -168,7 +168,7 @@ export function LapTimeAnalysisGraph({ lapTimeData, advancedSettings }: { lapTim
                 domain={xDomain}
                 allowDataOverflow
                 stroke="#9CA3AF"
-                label={{ value: 'Lap Number', position: 'insideBottom', offset: -10, style: { textAnchor: 'middle', fill: '#9CA3AF' } }}
+                tickFormatter={(lap) => `Lap ${lap}`}
                 className={settings.animateChart ? "animate-in slide-in-from-bottom-2 duration-1000 delay-300" : ""}
               />
               <YAxis
@@ -183,11 +183,9 @@ export function LapTimeAnalysisGraph({ lapTimeData, advancedSettings }: { lapTim
                   const s = (secs % 60).toFixed(1)
                   return `${m}:${s.padStart(4, '0')}`
                 }}
-                label={{ value: 'Lap Time', angle: -90, position: 'insideLeft', offset: 15, style: { textAnchor: 'middle', fill: '#9CA3AF', fontSize: Math.round(11 * (settings.textScale ?? 1)) } }}
                 className={settings.animateChart ? "animate-in slide-in-from-left-2 duration-1000 delay-300" : ""}
               />
               <Tooltip content={<CustomTooltip />} />
-              {settings.showLegend && <Legend />}
               
               <Line
                 name="Lap Time"
@@ -224,13 +222,13 @@ export function LapTimeAnalysisGraph({ lapTimeData, advancedSettings }: { lapTim
                   style={settings.animateChart ? { animationDelay: `${1.2 + index * 0.1}s` } : {}}
                 >
                   <div 
-                    className="w-3 h-3 rounded-full mr-2 border border-gray-600 animate-pulse" 
+                    className="w-3 h-3 rounded-full mr-2" 
                     style={{ 
                       backgroundColor: color,
                       filter: 'drop-shadow(0 0 4px rgba(255, 255, 255, 0.2))'
                     }}
                   ></div>
-                  <span className="text-sm text-gray-300">{compound}</span>
+                  <span className="text-body text-ink-mid">{compound.charAt(0) + compound.slice(1).toLowerCase()}</span>
                 </div>
               );
             })}

@@ -3,6 +3,7 @@
 import { ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceArea } from 'recharts'
 import { SessionWeatherData } from '@/types/plot-types-v2'
 import { AdvancedPlotSettings } from '@/types/plot-types'
+import { withoutDropouts } from '@/lib/plots/dropouts'
 
 interface SessionWeatherGraphProps {
   data: SessionWeatherData
@@ -50,8 +51,11 @@ export function SessionWeatherGraph({ data, advancedSettings }: SessionWeatherGr
 
   const s = settings.textScale ?? 1
   const tickFontSize = Math.round(14 * s)
+  const weather = withoutDropouts(data.weather, 'track_temp', 'air_temp')
+  const hasRain = weather.some((w) => w.rainfall > 0)
   const periods = data.track_status_periods ?? []
-  const messages = data.race_control ?? []
+  // A sector that is clear again is most of what race control says, and none of what happened.
+  const messages = (data.race_control ?? []).filter((m) => m.flag !== 'CLEAR')
 
   const statusAtTime = (time: number) =>
     periods.find((p) => time >= p.start_time_s && time <= p.end_time_s)?.status
@@ -60,32 +64,30 @@ export function SessionWeatherGraph({ data, advancedSettings }: SessionWeatherGr
 
   return (
     <div className="space-y-4">
-      <div style={{ height: `${settings.chartHeight}px` }}>
+      <div style={{ height: `${settings.chartHeight - (messages.length > 0 ? 190 : 0)}px` }}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data.weather} margin={{ right: 30, top: 10 }}>
+          <ComposedChart data={weather} margin={{ right: 30, top: 10 }}>
             {settings.showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#374151" />}
             <XAxis
               dataKey="time_s"
               type="number"
               stroke="#9CA3AF"
               tick={{ fontSize: tickFontSize }}
-              tickFormatter={(v) => `${Math.round(Number(v) / 60)}min`}
-              label={{ value: 'Session time', position: 'insideBottom', offset: -5, fill: '#9CA3AF' }}
+              tickFormatter={(v) => `${Math.round(Number(v) / 60)} min`}
             />
             <YAxis
               yAxisId="left"
+              domain={['dataMin - 3', 'dataMax + 3']}
               stroke="#9CA3AF"
               tick={{ fontSize: tickFontSize }}
               tickFormatter={(v) => `${Number(v).toFixed(0)}°C`}
-              label={{ value: 'Temperature', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
             />
-            <YAxis
+            {hasRain ? <YAxis
               yAxisId="right"
               orientation="right"
               stroke="#3b82f6"
               tick={{ fontSize: tickFontSize }}
-              label={{ value: 'Rainfall', angle: 90, position: 'insideRight', fill: '#3b82f6' }}
-            />
+            /> : null}
             <Tooltip
               content={({ active, payload, label }) => {
                 if (!active || !payload?.length) return null
@@ -107,7 +109,7 @@ export function SessionWeatherGraph({ data, advancedSettings }: SessionWeatherGr
                 )
               }}
             />
-            {settings.showLegend && <Legend />}
+            {settings.showLegend && <Legend verticalAlign="top" height={30} />}
             {periods.map((period, i) => (
               <ReferenceArea
                 key={i}
@@ -118,14 +120,14 @@ export function SessionWeatherGraph({ data, advancedSettings }: SessionWeatherGr
                 stroke="none"
               />
             ))}
-            <Line yAxisId="left" type="monotone" dataKey="air_temp" name="Air temp" stroke="#22c55e" strokeWidth={settings.lineThickness} dot={false} isAnimationActive={settings.animateChart} />
-            <Line yAxisId="left" type="monotone" dataKey="track_temp" name="Track temp" stroke="#f59e0b" strokeWidth={settings.lineThickness} dot={false} isAnimationActive={settings.animateChart} />
-            <Bar yAxisId="right" dataKey="rainfall" name="Rainfall" fill="#3b82f6" isAnimationActive={settings.animateChart} />
+            <Line yAxisId="left" type="monotone" dataKey="air_temp" name="Air temp" stroke="#22c55e" strokeWidth={settings.lineThickness} dot={false} connectNulls isAnimationActive={settings.animateChart} />
+            <Line yAxisId="left" type="monotone" dataKey="track_temp" name="Track temp" stroke="#f59e0b" strokeWidth={settings.lineThickness} dot={false} connectNulls isAnimationActive={settings.animateChart} />
+            {hasRain ? <Bar yAxisId="right" dataKey="rainfall" name="Rainfall" fill="#3b82f6" isAnimationActive={settings.animateChart} /> : null}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
       {activeStatuses.length > 0 && (
-        <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-4 text-body text-ink-mid">
           {activeStatuses.map((status) => (
             <span key={status} className="flex items-center gap-1.5">
               <span
@@ -138,11 +140,11 @@ export function SessionWeatherGraph({ data, advancedSettings }: SessionWeatherGr
         </div>
       )}
       {messages.length > 0 && (
-        <div className="max-h-48 overflow-y-auto border border-border divide-y divide-border">
+        <div className="max-h-[140px] divide-y divide-panel-line overflow-y-auto border-y border-panel-line">
           {messages.map((m, i) => (
-            <div key={i} className="flex items-start gap-3 px-4 py-2 text-sm">
-              <span className="font-mono text-xs text-muted-foreground mt-0.5 shrink-0">Lap {m.lap}</span>
-              <span className="text-foreground/85">{m.message}</span>
+            <div key={i} className="flex items-baseline gap-4 py-2 text-body">
+              <span className="w-14 shrink-0 text-ink-dim">Lap {m.lap}</span>
+              <span className="text-ink-mid">{m.message}</span>
             </div>
           ))}
         </div>

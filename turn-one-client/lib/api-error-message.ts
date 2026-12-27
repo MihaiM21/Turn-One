@@ -63,5 +63,7 @@ export function sanitizeErrorMessage(raw: unknown, status: number): string {
   if (!text) return messageForStatus(status)
   if (looksLikeHtml(text)) return messageForStatus(status)
   if (text.length > MAX_PASSTHROUGH_LENGTH) return messageForStatus(status)
+  // "429 Client Error: Too Many Requests for url: https://…" is one server quoting another.
+  if (/https?:\/\/|\b(Client|Server) Error\b/.test(text)) return messageForStatus(Number(/^(\d{3}) /.exec(text)?.[1] ?? status))
   return text
 }

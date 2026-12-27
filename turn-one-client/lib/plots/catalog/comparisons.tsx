@@ -1,6 +1,6 @@
 "use client"
 
-import { AlertTriangle, ChartSpline, Crosshair, Info, Swords, Users } from "lucide-react"
+import { ChartSpline, Crosshair, Swords, Users } from "lucide-react"
 import {
   fetchCornerDuel,
   fetchTeammateBattle,
@@ -19,8 +19,8 @@ import type { PlotDefinition, PlotFetchContext } from "../types"
 const CATEGORY = "Comparisons"
 
 /**
- * track_comparison fetches either the official plot image (default) or the
- * raw telemetry rendered by the legacy custom visual (experimental mode).
+ * track_comparison is drawn from the telemetry, or comes as an image that the
+ * API made, with our mark on it.
  */
 export type TrackComparisonResult =
   | { mode: "image"; url: string }
@@ -56,11 +56,11 @@ export const COMPARISON_PLOTS: PlotDefinition[] = [
     driverRequirement: { kind: "pair" },
     options: [
       {
-        id: "experimental",
-        label: "Experimental",
+        id: "asPicture",
+        label: "As a picture",
         type: "toggle",
         defaultValue: false,
-        help: "Default mode uses the external plot image endpoint for stability. Enable experimental mode to use the legacy custom telemetry rendering.",
+        help: "The same map as a finished image with our mark on it, to save or post.",
       },
     ],
     validate: requireTwoDistinctDrivers,
@@ -68,46 +68,25 @@ export const COMPARISON_PLOTS: PlotDefinition[] = [
     fetch: async (ctx): Promise<TrackComparisonResult | null> => {
       const { token, year, eventName, sessionName, driver1, driver2, options } = ctx
       if (!driver1 || !driver2 || driver1 === driver2) return null
-      if (options.experimental) {
-        const data = await fetchTrackComparison(token, year, eventName, sessionName, driver1, driver2, "v2")
-        return { mode: "data", data: data as TrackComparisonData }
+      if (options.asPicture) {
+        const url = await fetchTrackComparisonPlot(token, year, eventName, sessionName, driver1, driver2, "v2")
+        return { mode: "image", url }
       }
-      const url = await fetchTrackComparisonPlot(token, year, eventName, sessionName, driver1, driver2, "v2")
-      return { mode: "image", url }
+      const data = await fetchTrackComparison(token, year, eventName, sessionName, driver1, driver2, "v2")
+      return { mode: "data", data: data as TrackComparisonData }
     },
     render: (data, settings, ctx) => {
       const result = data as TrackComparisonResult | null
       if (!result) return null
-      if (result.mode === "data") {
-        return (
-          <div className="space-y-4">
-            {!settings.isExport && (
-              <div className="flex items-start gap-2 border border-yellow-500/40 bg-yellow-950/20 px-4 py-3 text-sm text-yellow-400">
-                <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-                <span>Experimental mode — using the legacy custom telemetry visual. Data quality may vary.</span>
-              </div>
-            )}
-            <TrackComparisonGraph data={result.data} advancedSettings={settings} />
-          </div>
-        )
-      }
+      if (result.mode === "data") return <TrackComparisonGraph data={result.data} advancedSettings={settings} />
       return (
-        <div className="space-y-4">
-          {!settings.isExport && (
-            <div className="flex items-start gap-2 border border-zinc-700/50 bg-zinc-900/40 px-4 py-3 text-sm text-zinc-400">
-              <Info className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>Showing the official plot image from the external API endpoint.</span>
-            </div>
-          )}
-          <div className="flex items-center justify-center min-h-[700px] border border-zinc-800 bg-zinc-950/50 p-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={result.url}
-              alt={`H2H Track Comparison Plot (${ctx?.driver1 ?? ""} vs ${ctx?.driver2 ?? ""})`}
-              className="max-h-[700px] w-auto max-w-full rounded-md object-contain"
-            />
-          </div>
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={result.url}
+          alt={`${ctx?.driver1 ?? ""} and ${ctx?.driver2 ?? ""} on the circuit, each part in the colour of who was quicker`}
+          className="mx-auto block w-auto max-w-full object-contain"
+          style={{ height: settings.chartHeight }}
+        />
       )
     },
     isEmpty: (data) => {
@@ -157,12 +136,15 @@ export const COMPARISON_PLOTS: PlotDefinition[] = [
     },
     stats: (data) => {
       const d = data as ThrottleBrakeComparisonData | null
-      return [
-        { label: "Head to Head", value: d ? `${d.driver1} vs ${d.driver2}` : "-" },
-        { label: "Data Points", value: d?.telemetry?.length || 0 },
-        { label: "Event", value: d?.session_info?.event_name || "-" },
-        { label: "Session", value: d?.session_info?.session_name || "-" },
-      ]
+      if (!d?.telemetry?.length) return []
+      const share = (driver: string, holds: (p: { throttle: number; brake: number }) => boolean) => {
+        const lap = d.telemetry.filter((p) => p.driver === driver)
+        return `${Math.round((lap.filter(holds).length / Math.max(1, lap.length)) * 100)}%`
+      }
+      return [d.driver1, d.driver2].flatMap((driver) => [
+        { label: `${driver} at full throttle`, value: share(driver, (p) => p.throttle >= 98), sub: "of the lap" },
+        { label: `${driver} on the brakes`, value: share(driver, (p) => p.brake > 0), sub: "of the lap" },
+      ])
     },
   },
   {
