@@ -13,8 +13,7 @@ export const EXPLORE = {
   howToRead: "How to read this",
   loading: "Loading the data…",
   noData: "No data for this session",
-  paywall:
-    "Sessions after mid-October 2026 can't be analysed: F1's timing data now requires a paid F1 TV login. Earlier sessions are in the archive.",
+  notYet: "This session has no data, or not yet. Try an earlier one.",
   unavailable: "Service temporarily unavailable",
   empty: "Nothing to show here",
   failed: "Could not load this chart",

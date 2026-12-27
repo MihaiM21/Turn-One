@@ -168,8 +168,8 @@ export function SimpleExplorer() {
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        // No upstream data for this session (since 2026-10 that's every session after
-        // F1's timing paywall) — not a failure on our side.
+        // No upstream data for this session, such as one that has just ended:
+        // not a failure on our side.
         const notReady =
           error instanceof ExternalApiError &&
           (error.code === "data_not_available" || error.status === 404 || error.status === 503)
@@ -379,7 +379,7 @@ function StatusPanel({
 
   const [title, message] =
     result.status === "not_ready"
-      ? [EXPLORE.noData, EXPLORE.paywall]
+      ? [EXPLORE.noData, EXPLORE.notYet]
       : result.status === "unavailable"
         ? [EXPLORE.unavailable, result.message]
         : [result.status === "empty" ? EXPLORE.empty : EXPLORE.failed, result.message]

@@ -149,7 +149,6 @@ const nextConfig: NextConfig = {
       // Pages that 2.0 folded into another one.
       { source: '/about', destination: '/company', permanent: true },
       { source: '/how-it-works', destination: '/download', permanent: true },
-      { source: '/news', destination: '/f1', permanent: true },
       { source: '/examples', destination: '/explore', permanent: true },
     ];
   },

@@ -5,7 +5,7 @@ export const ARCHIVE = {
       "Results, top speeds and throttle telemetry from past Grand Prix weekends: qualifying, sprints and races. Free, without an account.",
   },
   title: "F1 Archive",
-  text: "Results and telemetry from past sessions, race by race. New sessions are paused: since October 2026 the timing feed needs a paid login.",
+  text: "Results and telemetry from race weekends since 2025, race by race. A new session joins once its data is complete.",
 };
 
 export const seasonTitle = (year: number, races: number) => `${year}, ${races} ${races === 1 ? "race" : "races"}`;

@@ -9,6 +9,7 @@ export const SITE_NAV: SiteLink[] = [
   // Not `/link`: that is where Turn One Link sends drivers to pair a computer.
   { href: "/download", label: "Turn One Link" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/news", label: "News" },
   { href: "/f1", label: "F1 Archive" },
   { href: "/company", label: "Company" },
 ];
