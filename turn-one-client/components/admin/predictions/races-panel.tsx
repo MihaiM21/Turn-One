@@ -5,7 +5,7 @@ import { DataTable, None, type Column } from "@/components/workbench/data-table"
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import type { useAnswer } from "@/hooks/use-answer";
 import { count } from "@/lib/admin/laps";
-import { coinTotals, SEASON, type Prediction, type Race } from "@/lib/admin/predictions";
+import { coinTotals, type Prediction, type Race } from "@/lib/admin/predictions";
 import { day } from "@/lib/admin/words";
 import { groupThousands } from "@/lib/lap/format";
 import { ADMIN_PREDICTIONS_PANELS } from "@/lib/workbench/levels";
@@ -41,7 +41,7 @@ export function RacesPanel({ races, waiting, isAll, picked, write }: RacesPanelP
           <p className="px-edge pb-2 text-lead leading-snug text-ink">
             {all.length
               ? `${count(all.length, "prediction")} waiting from ${count(new Set(all.map((p) => p.username)).size, "driver")}, with ${count(coinTotals(all).wagered, "coin")} on them.`
-              : `No prediction is waiting in the ${SEASON} season.`}
+              : `No prediction is waiting.`}
           </p>
           <Choices label="Which races">
             <Choice isOn={!isAll} onClick={() => write({ show: null })} name="With predictions" number={toSettle.length} />

@@ -4,8 +4,7 @@ import { useState } from "react";
 
 import type { Answer } from "@/components/account/said";
 import { notifyBalanceChanged } from "@/lib/balance-events";
-import { f1_2026_races } from "@/lib/constants/f1_races";
-import { racesAhead } from "@/lib/games/calendar";
+import { CALENDAR, racesAhead } from "@/lib/f1/calendar";
 import { dnfProblem, lapProblem, NO_PICKS, toPrediction, type Picks } from "@/lib/games/predictions";
 import { predictionService } from "@/lib/gameService";
 
@@ -14,7 +13,7 @@ export function usePredictionForm(predicted: string[], onPlaced: () => void) {
   const [picks, setPicks] = useState<Picks>(NO_PICKS);
   const [isSending, setSending] = useState(false);
   const [answer, setAnswer] = useState<Answer | null>(null);
-  const [races] = useState(() => racesAhead(f1_2026_races, new Date()));
+  const [races] = useState(() => racesAhead(CALENDAR, new Date()));
   const race = races.find((r) => r.raceId === picks.raceId) ?? null;
 
   const set = (change: Partial<Picks>) => {

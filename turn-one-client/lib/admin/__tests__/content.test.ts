@@ -70,6 +70,9 @@ describe("prediction results", () => {
     const races = racesWith([guess("2026-R1"), guess("2026-R1"), guess("elsewhere")]);
     expect(races.find((r) => r.id === "2026-R1")?.waiting).toHaveLength(2);
     expect(races.at(-1)).toMatchObject({ id: "elsewhere", place: "Not on the calendar" });
+    // The 24 races of the season, without the test before it, and none of 2026 that is settled.
+    expect(races).toHaveLength(26);
+    expect(races.filter((r) => r.id.startsWith("2026")).map((r) => r.id)).toEqual(["2026-R1"]);
   });
   it("leaves out what wasn't filled in", () => {
     const form = { ...EMPTY_RESULT, podiumP1: "Lando Norris", numberOfDnfs: "0", safetyCar: "no" as const };

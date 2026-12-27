@@ -8,14 +8,14 @@ import { mainButtonClass } from "@/components/workbench/button";
 import { TextField } from "@/components/workbench/field";
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import { Select } from "@/components/workbench/select";
-import { f1_2026_drivers } from "@/lib/constants/f1_2026_drivers_full";
+import { f1_2027_drivers } from "@/lib/constants/f1_2026_drivers_full";
 import { dnfProblem, lapProblem, payout, STAKES, type Picks } from "@/lib/games/predictions";
 import { groupThousands } from "@/lib/lap/format";
 import { GAMES_PANELS } from "@/lib/workbench/levels";
 
 import type { usePredictionForm } from "./use-prediction-form";
 
-const DRIVERS = [{ value: "", label: "–" }, ...f1_2026_drivers.map((d) => ({ value: d as string, label: d as string }))];
+const DRIVERS = [{ value: "", label: "–" }, ...f1_2027_drivers.map((d) => ({ value: d, label: d }))];
 
 const SAFETY_CAR: { value: Picks["safetyCar"]; label: string }[] = [
   { value: "", label: "–" },

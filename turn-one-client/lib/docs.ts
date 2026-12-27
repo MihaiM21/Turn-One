@@ -18,6 +18,7 @@ export const DOCS_PAGES: DocsRow[] = [
   { name: "Analysis", href: "/simracing/analysis", text: "Laps from different sessions on one axis." },
   { name: "Live", href: "/simracing/live", text: "The gap to your best lap while you drive, where you are on the track, your pedals and your tyres." },
   { name: "Leaderboards", href: "/simracing/leaderboards", text: "The best valid laps on each track, and who is just ahead of you. A valid lap goes on by itself." },
+  { name: "Calendar", href: "/schedule", text: "Every Formula 1 session of 2027 in your own time, and how long is left. Add it to your phone’s calendar." },
   { name: "F1 Archive", href: "/f1", text: "Results and telemetry from race weekends since 2025. A new session joins once its data is complete." },
   { name: "Overlays", href: "/simracing/streamer", text: "Cockpit, lap timer and leaderboard for OBS. Part of Pro." },
   { name: "Turn One Link", href: "/link", text: "The computers that record for you, and when each sim was last driven." },

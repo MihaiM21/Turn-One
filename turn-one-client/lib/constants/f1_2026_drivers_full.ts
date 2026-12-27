@@ -29,3 +29,6 @@ export const f1_2026_drivers = [
 ] as const;
 
 export type F1Driver2026 = (typeof f1_2026_drivers)[number];
+
+/** The 2027 grid: the one of 2026, with Rafael Camara for Esteban Ocon at Haas. All 22 seats were known on 27 December 2026. */
+export const f1_2027_drivers: string[] = f1_2026_drivers.map((driver) => (driver === 'Esteban Ocon' ? 'Rafael Camara' : driver));

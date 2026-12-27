@@ -68,6 +68,7 @@ describe("finding the page you are on", () => {
     ["/link", "link", "Computers"],
     ["/live", "archive", "Live timing"],
     ["/latest", "archive", "Latest session"],
+    ["/schedule", "archive", "Calendar"],
     ["/simracing/live", "live", "Your cockpit"],
     ["/admin", "admin", "Panel"],
     ["/admin/beta", "admin", "Beta applications"],

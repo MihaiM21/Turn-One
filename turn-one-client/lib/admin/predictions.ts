@@ -1,11 +1,10 @@
 /** Prediction results: the races with guesses waiting, and settling them with what happened. */
 
 import { f1_2026_races } from "@/lib/constants/f1_races";
+import { CALENDAR, SEASON, type Weekend } from "@/lib/f1/calendar";
 import { request } from "@/lib/simracing/api";
 
 import { sendJson, wholeNumber } from "./words";
-
-export const SEASON = "2026";
 
 export interface Prediction {
   id: string;
@@ -31,9 +30,11 @@ export interface Race {
   waiting: Prediction[];
 }
 
-/** The calendar with what is waiting on each race, and any race with guesses that isn't on it. */
+/** The calendar with what is waiting on each race, any race of last season that still has guesses, and any that is on neither. */
 export function racesWith(waiting: Prediction[]): Race[] {
-  const races: Race[] = f1_2026_races.map((race) => {
+  const has = new Set(waiting.map((p) => p.raceId));
+  const known: (Weekend & { raceId: string })[] = [...f1_2026_races.filter((r) => has.has(r.raceId)), ...CALENDAR.filter((r) => r.round !== null)];
+  const races: Race[] = known.map((race) => {
     const start = race.sessions.find((s) => s.name === "Race")?.startTime;
     return {
       id: race.raceId,
@@ -132,6 +133,6 @@ export interface Settled {
 export const getWaiting = async () => (await request<{ data: Prediction[] | null }>("/api/Prediction/all/pending")).data ?? [];
 
 export async function settleRace(race: Race, form: ResultForm): Promise<Settled> {
-  const body = { raceId: race.id, raceName: race.name, season: SEASON, ...resultsOf(form) };
+  const body = { raceId: race.id, raceName: race.name, season: /^\d{4}/.exec(race.id)?.[0] ?? String(SEASON), ...resultsOf(form) };
   return (await request<{ data: Settled }>(`/api/Prediction/race/${encodeURIComponent(race.id)}/validate`, sendJson("POST", body))).data;
 }

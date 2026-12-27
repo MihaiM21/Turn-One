@@ -12,13 +12,14 @@ import { Select } from "@/components/workbench/select";
 import { count, problemText } from "@/lib/admin/laps";
 import { coinTotals, DRIVER_FIELDS, EMPTY_RESULT, filled, numberProblem, resultsLine, resultsOf, settleRace, type Prediction, type Race, type ResultForm, type Settled } from "@/lib/admin/predictions";
 import { dayAndTime } from "@/lib/admin/words";
-import { f1_2026_drivers } from "@/lib/constants/f1_2026_drivers_full";
+import { f1_2026_drivers, f1_2027_drivers } from "@/lib/constants/f1_2026_drivers_full";
 import { groupThousands } from "@/lib/lap/format";
 import { ADMIN_PREDICTIONS_PANELS } from "@/lib/workbench/levels";
 
 import { OutcomeLine, useShowOnPhone } from "../panel/parts";
 
-const DRIVERS = [{ value: "", label: "Not set" }, ...f1_2026_drivers.map((d) => ({ value: d as string, label: d as string }))];
+/** Of both seasons: a guess from 2026 can still be waiting. */
+const DRIVERS = [{ value: "", label: "Not set" }, ...Array.from(new Set<string>([...f1_2027_drivers, ...f1_2026_drivers]), (d) => ({ value: d, label: d }))];
 
 const guess = (value: string | null | undefined) => value || <None />;
 const GUESSES: Column<Prediction>[] = [

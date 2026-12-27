@@ -65,6 +65,7 @@ export const MENU: AppSection[] = [
     title: "Formula 1",
     pages: [
       { title: "Latest session", href: "/latest", words: "news race result standings championship" },
+      { title: "Calendar", href: "/schedule", words: "schedule next race countdown dates times 2027 weekend sprint testing" },
       { title: "Seasons", href: "/f1", words: "formula 1 races results" },
       { title: "Plot generator", href: "/generator", words: "charts graphs telemetry" },
       { title: "Live timing", href: "/live", words: "race f1 session" },
