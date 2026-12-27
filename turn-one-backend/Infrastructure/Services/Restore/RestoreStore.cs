@@ -72,6 +72,11 @@ public sealed class RestoreStore
         }
     }
 
+    public DateTime? TokensValidFrom
+    {
+        get { lock (_lock) return _tokensValidFrom; }
+    }
+
     public bool IsTokenTooOld(DateTime issuedUtc)
     {
         lock (_lock) return _tokensValidFrom is { } from && issuedUtc < from;

@@ -14,6 +14,9 @@ namespace Infrastructure.Services
 {
     public class AuthService : IAuthService
     {
+        /// <summary>Which password the token was made with, see <see cref="User.SessionVersion"/>.</summary>
+        public const string SessionVersionClaim = "SessionVersion";
+
         private readonly TurnOneDbContext _context;
         private readonly IConfiguration _configuration;
         private readonly IDailyGiftService _dailyGiftService;
@@ -262,7 +265,7 @@ namespace Infrastructure.Services
 
             // Hash the new password
             var passwordHash = BCrypt.Net.BCrypt.HashPassword(newPassword);
-            user.Password = passwordHash;
+            user.ChangePassword(passwordHash);
             user.PasswordResetToken = null;
             user.PasswordResetTokenExpires = null;
 
@@ -270,6 +273,12 @@ namespace Infrastructure.Services
             return true;
         }
         
+        public async Task<string?> SignInAgainAsync(Guid userId)
+        {
+            var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+            return user == null ? null : GenerateJwtToken(user);
+        }
+
         private string GenerateRandomToken()
         {
             using var rng = RandomNumberGenerator.Create();
@@ -292,6 +301,7 @@ namespace Infrastructure.Services
                 new Claim(ClaimTypes.Name, user.Username),
                 new Claim(ClaimTypes.Email, user.Email),
                 new Claim(ClaimTypes.Role, user.Role.ToString()),
+                new Claim(SessionVersionClaim, user.SessionVersion.ToString()),
                 new Claim("Plan", user.Plan.ToString()),
                 new Claim("CreatedAt", user.CreatedAt.ToString("yyyy-MM-ddTHH:mm:ss.fffZ")),
                 new Claim("Level", user.Level.ToString()),

@@ -16,11 +16,13 @@ namespace API.Controllers;
 public class UserController : ControllerBase
 {
     private readonly IUserService _userService;
+    private readonly IAuthService _authService;
     private readonly TurnOneDbContext _context;
 
-    public UserController(IUserService userService, TurnOneDbContext context)
+    public UserController(IUserService userService, IAuthService authService, TurnOneDbContext context)
     {
         _userService = userService;
+        _authService = authService;
         _context = context;
     }
 
@@ -60,7 +62,10 @@ public class UserController : ControllerBase
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)) return Unauthorized();
         try
         {
-            return await _userService.ChangePasswordAsync(userId, change) ? NoContent() : NotFound(new { Message = "There is no such account." });
+            // The new password ends every sign-in, this one too: the answer has the one to go on with.
+            return await _userService.ChangePasswordAsync(userId, change) && await _authService.SignInAgainAsync(userId) is { } token
+                ? Ok(new { Token = token })
+                : NotFound(new { Message = "There is no such account." });
         }
         catch (ProfileRefusedException ex)
         {

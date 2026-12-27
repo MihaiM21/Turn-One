@@ -1,3 +1,4 @@
+import { holdUnauthorized, setAuthToken } from "@/lib/auth-utils";
 import { PasswordChangeRequest, UserProfileUpdate } from "@/types/user-types";
 
 // Use environment variable, or localhost for development, or the default production URL
@@ -99,14 +100,29 @@ export const updateUserPreferences = async (token: string, preferences: any) => 
   });
 }
 
+/** Longer than a request that left with the old token takes to come back. */
+const OLD_REQUESTS_MS = 10_000;
+
+/**
+ * A new password ends every sign-in, the one it is changed from too, so the answer has a new token for this
+ * browser. What the page asked for with the old one in the meantime may be refused; that signs nobody out.
+ */
 export const changeUserPassword = async (token: string, passwordData: PasswordChangeRequest) => {
-  return fetchWithAuth('user/change-password', token, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(passwordData),
-  });
+  const letGo = holdUnauthorized();
+  try {
+    const answer: { token: string } = await fetchWithAuth('user/change-password', token, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(passwordData),
+    });
+    setAuthToken(answer.token);
+    setTimeout(letGo, OLD_REQUESTS_MS);
+  } catch (error) {
+    letGo();
+    throw error;
+  }
 }
 
 // Token Management API functions
