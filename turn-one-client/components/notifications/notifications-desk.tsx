@@ -62,7 +62,7 @@ export function NotificationsDesk() {
             ) : null}
             <ul>
               {list.data.map((n) => (
-                <li key={n.id} className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 border-t border-panel-line px-edge py-2.5", !n.isRead && "bg-[#1c1c1c]")}>
+                <li key={n.id} className={cn("flex flex-wrap items-start gap-x-4 gap-y-2 border-t border-panel-line px-edge py-2.5", !n.isRead && "bg-panel")}>
                   <span aria-hidden="true" className={cn("mt-[7px] size-[7px] flex-none rounded-full", n.isRead ? "bg-transparent" : "bg-ink")} />
                   <div className="min-w-0 flex-1 basis-[220px]">
                     <h4 className={cn("break-words", n.isRead ? "font-medium text-ink-mid" : "font-semibold text-ink")}>

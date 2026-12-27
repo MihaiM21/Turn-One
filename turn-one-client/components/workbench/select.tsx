@@ -19,11 +19,11 @@ export function Select<T extends string | number>({ label, hideLabel = false, co
     <label
       className={cn(
         `relative inline-flex shrink-0 items-center rounded-key font-semibold text-ink ${keyClass}`,
-        compact ? "h-9 text-[13px] font-medium lg:h-[var(--tool,28px)]" : "h-10 text-sm lg:h-8",
+        compact ? "h-9 text-fine font-medium max-lg:[&>select]:-my-1 max-lg:[&>select]:h-11 lg:h-[var(--tool,28px)]" : "h-11 text-sm lg:h-8",
         className,
       )}
     >
-      <span className={hideLabel ? "sr-only" : "pl-3 font-medium text-ink-dim"}>{label}</span>
+      <span className={hideLabel ? "sr-only" : cn("whitespace-nowrap pl-3 font-medium text-ink-dim", compact && "@max-[400px]:sr-only")}>{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(options[e.target.selectedIndex].value)}

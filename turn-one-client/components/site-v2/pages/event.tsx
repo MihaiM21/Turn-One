@@ -35,7 +35,7 @@ export function EventPage({ year, event, sessions, crumbs, date }: EventPageProp
           const isFinal = s.status === "final";
           return (
             <li key={s.slug} className="grid items-baseline gap-x-9 gap-y-1.5 border-b border-bone/15 py-4 stage:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
-              <h2 className={cn("font-display text-[clamp(1.3rem,2.1vw,2rem)] leading-none tracking-normal", isFinal ? "text-bone" : "text-[#8f8f8f]")}>
+              <h2 className={cn("font-display text-[clamp(1.3rem,2.1vw,2rem)] leading-none tracking-normal", isFinal ? "text-bone" : "text-bone-dim")}>
                 {isFinal ? (
                   <PendingLink href={sessionPath(year, event.slug, s.slug)} className="underline-offset-4 hover:underline">
                     {event.name} {year} {s.name}

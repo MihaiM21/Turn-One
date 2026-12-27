@@ -124,7 +124,7 @@ export function Desk<Id extends string>({ page, ids, names, layouts, panel, head
       <div data-desk className="flex flex-col bg-panel text-sm font-medium leading-normal text-ink tabular-nums stage:h-[calc(100dvh-var(--bar))]">
         {isWide ? null : head}
         {notice}
-        <div className={cn("flex min-h-0 flex-1 flex-col gap-[var(--desk-gap)] p-[var(--desk-pad)] leading-snug", TEXT_SIZE[level])} style={style}>
+        <div className={cn("flex min-h-0 flex-1 flex-col gap-[var(--desk-gap)] p-[var(--desk-gap)] leading-snug", TEXT_SIZE[level])} style={style}>
           {isWide ? <Workspace layout={panels.layout} arrangement={`${level}-${panels.arrangement}`} render={render} onResize={panels.resize} /> : panels.open.map(render)}
         </div>
         {foot}

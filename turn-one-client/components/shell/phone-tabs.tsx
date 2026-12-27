@@ -44,7 +44,7 @@ export function PhoneTabs() {
               className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] overflow-auto rounded-t-lg bg-panel px-edge pb-[calc(12px+env(safe-area-inset-bottom))] text-base text-ink outline-none stage:hidden"
             >
               <div className="flex h-[52px] items-center justify-between pl-2">
-                <Dialog.Title className="text-[17px] font-semibold">More</Dialog.Title>
+                <Dialog.Title className="text-title font-semibold">More</Dialog.Title>
                 <Dialog.Close aria-label="Close" className="grid size-11 place-items-center text-ink-mid">
                   <Icon name="close" />
                 </Dialog.Close>

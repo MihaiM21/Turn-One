@@ -71,9 +71,14 @@
   --panel-raised: #201f1e;
   --panel-active: #2d2b2a;
   --panel-line: #262524;
+  --panel-edge: #3d3b3a;
+  --panel-strong: #64615f;
   --ink: #f5f4f2;
   --ink-mid: #c5c2bf;
   --ink-dim: #a09d9a;
+  --faint: #7d7a78;
+  --crimson-lit: #e80f2c;
+  --gained-deep: #00a82a;
 
   /* The bar at the top of the app: its face, its scale, and the two materials of what sits in it. */
   --bar-face: linear-gradient(#1c1b1a, #131211);
@@ -93,11 +98,10 @@
   --key-main-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px #0a0a09, 0 1px 2px #0008;
   /* Switched on: the key has a light along its foot. */
   --key-lit: inset 0 -2px 0 var(--ink), 0 1px 2px #0008;
-  /* How panels sit in the body of the app. */
-  --desk-gap: 5px;
-  --desk-pad: 0px;
-  --screen-radius: 0px;
-  --screen-edge: none;
+  /* Panels are screens set into the body of the app: the room between them, and the edge of each. */
+  --desk-gap: 8px;
+  --screen-radius: 8px;
+  --screen-edge: inset 0 0 0 1px #2a2928, inset 0 2px 6px #000;
   --bar-well: #090808;
   --bar-well-hover: #0f0e0e;
   --bar-well-shadow: inset 0 1px 3px #000, 0 0 0 1px #31302f;
@@ -110,18 +114,6 @@
   --bone-dim: #a8a297;
 }
 
-[data-trial="b"] .dense {
-  --desk-gap: 6px;
-  --desk-pad: 6px;
-}
-
-[data-trial="b"] {
-  --desk-gap: 8px;
-  --desk-pad: 8px;
-  --screen-radius: 8px;
-  --screen-edge: inset 0 0 0 1px #2a2928, inset 0 2px 6px #000;
-}
-
 @theme {
   /* From here on, text stands beside the 3D drawing instead of under it. Same as WIDE in lib/rig/views.ts. */
   --breakpoint-stage: 56.25rem;
@@ -129,6 +121,19 @@
   --radius-chip: 2px;
   --radius-key: 4px;
   --radius-well: 6px;
+  --radius-card: 10px;
+  /*
+   * Every size of text: xs 12, fine 13, sm 14, body 15, base 16, title 17, xl 20, 2xl 24, 3xl 28, 4xl 36, 5xl 48, and the big
+   * headings of the site (Display). In a panel, note, lead and figure follow the size the level gives.
+   */
+  --text-fine: 0.8125rem;
+  --text-body: 0.9375rem;
+  --text-title: 1.0625rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 1.2;
+  --text-note: 0.93em;
+  --text-lead: 1.07em;
+  --text-figure: 1.42em;
 }
 
 @theme inline {
@@ -193,13 +198,31 @@
   --color-panel-raised: var(--panel-raised);
   --color-panel-active: var(--panel-active);
   --color-panel-line: var(--panel-line);
+  --color-panel-edge: var(--panel-edge);
+  --color-panel-strong: var(--panel-strong);
   --color-ink: var(--ink);
   --color-ink-mid: var(--ink-mid);
   --color-ink-dim: var(--ink-dim);
+  --color-faint: var(--faint);
+  --color-crimson-lit: var(--crimson-lit);
+  --color-gained-deep: var(--gained-deep);
+}
+
+/* Small text over a drawing: the lines behind it fade out around the letters. */
+@utility over-drawing {
+  text-shadow: 0 0 4px var(--background), 0 0 8px var(--background), 0 0 14px var(--background);
+}
+
+/* A panel that is one plain box. `Panel` draws its edge over its contents instead. */
+@utility screen {
+  border-radius: var(--screen-radius);
+  background: var(--background);
+  box-shadow: var(--screen-edge);
 }
 
 /* Advanced and Expert: the same parts with less room around them. */
 @utility dense {
+  --desk-gap: 6px;
   --edge: 0.75rem;
   --head: 34px;
   --tool: 24px;
@@ -292,98 +315,6 @@
     @apply bg-background text-foreground;
   }
 
-  /* Subtle, modern glowing effects - scoped to site pages */
-  .site-pages .glow-effect {
-    position: relative;
-    background: linear-gradient(135deg, #d40924 0%, #dc2626 100%);
-    box-shadow: 0 4px 15px rgba(212, 9, 36, 0.25), 0 2px 6px rgba(0, 0, 0, 0.3);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    overflow: hidden;
-  }
-
-  .site-pages .glow-effect::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
-    transition: left 0.6s;
-  }
-
-  .site-pages .glow-effect:hover::before {
-    left: 100%;
-  }
-
-  .site-pages .glow-effect:hover {
-    box-shadow: 0 8px 30px rgba(212, 9, 36, 0.4), 0 4px 12px rgba(0, 0, 0, 0.4);
-    transform: translateY(-2px);
-  }
-
-  .site-pages .glow-effect:active {
-    transform: translateY(0px);
-    box-shadow: 0 2px 10px rgba(212, 9, 36, 0.3), 0 1px 4px rgba(0, 0, 0, 0.3);
-  }
-
-  .site-pages .accent-glow {
-    position: relative;
-    border: 2px solid rgba(212, 9, 36, 0.5);
-    background: rgba(212, 9, 36, 0.05);
-    backdrop-filter: blur(10px);
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    overflow: hidden;
-  }
-
-  .site-pages .accent-glow::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, rgba(212, 9, 36, 0.1) 0%, transparent 50%, rgba(212, 9, 36, 0.1) 100%);
-    opacity: 0;
-    transition: opacity 0.4s;
-  }
-
-  .site-pages .accent-glow:hover::before {
-    opacity: 1;
-  }
-
-  .site-pages .accent-glow:hover {
-    border-color: rgba(212, 9, 36, 0.8);
-    background: rgba(212, 9, 36, 0.1);
-    box-shadow: 0 4px 20px rgba(212, 9, 36, 0.2), 0 0 40px rgba(212, 9, 36, 0.1);
-    transform: translateY(-2px);
-  }
-
-  .site-pages .accent-glow:active {
-    transform: translateY(0px);
-  }
-
-  /* Minimalist gradient text */
-  .gradient-text {
-    color: var(--primary);
-    font-weight: 700;
-  }
-
-  /* Very subtle background gradient */
-  .modern-gradient {
-    background: linear-gradient(135deg, rgba(0, 0, 0, 0.95), rgba(212, 9, 36, 0.02) 50%, rgba(0, 0, 0, 0.95));
-  }
-
-  .site-pages .card-hover {
-    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 1px solid rgba(51, 51, 51, 0.5);
-    background: linear-gradient(145deg, rgba(18, 18, 18, 0.9), rgba(10, 10, 10, 0.95));
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
-  }
-
-  .site-pages .card-hover:hover {
-    transform: translateY(-4px);
-    border-color: rgba(212, 9, 36, 0.4);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(212, 9, 36, 0.1);
-    background: linear-gradient(145deg, rgba(20, 20, 20, 0.95), rgba(12, 12, 12, 1));
-  }
-  
   /* Hide scrollbar for Chrome, Safari and Opera */
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
@@ -475,4 +406,3 @@
     .diamond-base { opacity: 0.7; }
   }
 }
-

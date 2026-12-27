@@ -57,7 +57,7 @@ function Beta() {
               list.error ? null : <PanelNote>Loading applications…</PanelNote>
             ) : (
               <>
-                <p className="px-edge pb-2 text-[1.07em] text-ink">{betaLine(data)}</p>
+                <p className="px-edge pb-2 text-lead text-ink">{betaLine(data)}</p>
                 <Choices label="Which applications">
                   {BETA_FILTERS.map((f) => (
                     <Choice key={f.value} isOn={filter === f.value} onClick={() => write({ status: f.value === "pending" ? null : f.value })} name={f.name} number={betaCount(data, f.value)} />

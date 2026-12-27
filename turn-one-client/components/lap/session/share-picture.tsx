@@ -69,16 +69,16 @@ export function SharePicture({ isOpen, onOpenChange, ...of }: SharePictureProps)
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-24px)] w-[min(420px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[5px] bg-[#1e1e1e] p-5 text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
+          className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-24px)] w-[min(420px,calc(100vw-24px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-card bg-panel-raised p-5 text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
         >
-          <Dialog.Title className="text-[17px] font-semibold">Save as a picture</Dialog.Title>
-          <Choices label="Shape" className="mt-3 px-0">
+          <Dialog.Title className="text-title font-semibold">Save as a picture</Dialog.Title>
+          <Choices isAnswer label="Shape" className="mt-3 px-0">
             {SHAPES.map(({ key, name }) => (
               <Choice key={key} isOn={key === shape} onClick={() => setShape(key)} name={name} />
             ))}
           </Choices>
           <div className="grid h-[360px] place-items-center">
-            <div className="overflow-hidden ring-1 ring-[#3a3a3a]" style={{ width: size.width * scale, height: size.height * scale }}>
+            <div className="overflow-hidden ring-1 ring-panel-edge" style={{ width: size.width * scale, height: size.height * scale }}>
               <div className="origin-top-left" style={{ width: size.width, height: size.height, transform: `scale(${scale})` }}>
                 <Picture ref={picture} width={size.width} height={size.height} {...of} />
               </div>

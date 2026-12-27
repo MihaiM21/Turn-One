@@ -464,7 +464,7 @@ export function TrackMapV2({
                                 key={`label-${i}`}
                                 x={apex.x}
                                 y={apex.y - 10}
-                                fontSize={11}
+                                fontSize={12}
                                 textAnchor="middle"
                                 fill="#a1a1aa"
                                 className="select-none font-figures"

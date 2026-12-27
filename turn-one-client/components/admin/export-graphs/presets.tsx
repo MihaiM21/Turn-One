@@ -60,7 +60,7 @@ export function Presets({ sessionType, chartKeys, outputSizes, onApply }: Preset
 
   return (
     <div className="border-t border-panel-line">
-      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="flex h-10 w-full items-center justify-between px-3 text-left font-semibold hover:bg-[#151515] lg:h-9">
+      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)} className="flex h-11 w-full items-center justify-between px-edge text-left font-semibold hover:bg-panel lg:h-9">
         Presets for {kind}
         <span aria-hidden="true" className="text-ink-dim">{isOpen ? "▴" : "▾"}</span>
       </button>
@@ -73,7 +73,7 @@ export function Presets({ sessionType, chartKeys, outputSizes, onApply }: Preset
               void save();
             }}
           >
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the preset" aria-label="Name of the preset" className={cn(fieldClass, "h-10 flex-1 basis-[140px] lg:h-8")} />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name of the preset" aria-label="Name of the preset" className={cn(fieldClass, "h-11 flex-1 basis-[140px] lg:h-8")} />
             <button type="submit" disabled={isSaving || !name.trim()} className={buttonClass}>
               {isSaving ? "Saving …" : "Save"}
             </button>

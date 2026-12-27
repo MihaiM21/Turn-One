@@ -84,7 +84,7 @@ export function CopyForm({ onCopied }: { onCopied: () => void }) {
         {...props}
         value={form[name]}
         onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
-        className="mt-0.5 block h-10 w-full rounded-key bg-panel-raised px-2.5 text-ink lg:h-8"
+        className="mt-0.5 block h-11 w-full rounded-key bg-panel-raised px-2.5 text-ink lg:h-8"
       />
     </label>
   );
@@ -100,7 +100,7 @@ export function CopyForm({ onCopied }: { onCopied: () => void }) {
         <span aria-hidden="true" className="block text-ink-dim">
           Encryption
         </span>
-        <Select label="Encryption" hideLabel value={form.ssl} options={[...SSL]} onChange={(ssl) => setForm((f) => ({ ...f, ssl }))} className="mt-0.5 h-10 w-full lg:h-8 [&>select]:w-full" />
+        <Select label="Encryption" hideLabel value={form.ssl} options={[...SSL]} onChange={(ssl) => setForm((f) => ({ ...f, ssl }))} className="mt-0.5 h-11 w-full lg:h-8 [&>select]:w-full" />
       </div>
       <div className="col-span-full flex items-center justify-between gap-3">
         <span className="font-semibold text-ink">Also its raw data</span>

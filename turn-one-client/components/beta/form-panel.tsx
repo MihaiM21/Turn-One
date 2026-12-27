@@ -154,7 +154,7 @@ function Form({ application, onSave, onCancel }: { application: BetaApplication 
     <form onSubmit={submit} className={application ? "border-t border-panel-line pt-3" : undefined}>
       {application ? <PanelNote>Your status doesn’t change when you edit.</PanelNote> : null}
       <p className={question}>Which sims do you drive?</p>
-      <Choices label="Which sims do you drive?">
+      <Choices isAnswer label="Which sims do you drive?">
         {BETA_SIMS.map((o) => (
           <Choice
             key={o.value}
@@ -165,13 +165,13 @@ function Form({ application, onSave, onCancel }: { application: BetaApplication 
         ))}
       </Choices>
       <p className={question}>Platform</p>
-      <Choices label="Platform">
+      <Choices isAnswer label="Platform">
         {BETA_PLATFORMS.map((o) => (
           <Choice key={o.value} name={o.label} isOn={input.platform === o.value} onClick={() => setInput({ ...input, platform: o.value })} />
         ))}
       </Choices>
       <p className={question}>Input</p>
-      <Choices label="Input">
+      <Choices isAnswer label="Input">
         {BETA_INPUTS.map((o) => (
           <Choice key={o.value} name={o.label} isOn={input.input === o.value} onClick={() => setInput({ ...input, input: o.value })} />
         ))}

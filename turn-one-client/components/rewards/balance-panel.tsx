@@ -107,7 +107,7 @@ export function BalancePanel() {
       ) : (
         <PanelNote>Coins you earn and spend show up here.</PanelNote>
       )}
-      {history?.length === SHOWN ? <p className="border-t border-panel-line px-edge py-2.5 text-[13px] text-ink-dim">The last {SHOWN}.</p> : null}
+      {history?.length === SHOWN ? <p className="border-t border-panel-line px-edge py-2.5 text-fine text-ink-dim">The last {SHOWN}.</p> : null}
     </Panel>
   );
 }

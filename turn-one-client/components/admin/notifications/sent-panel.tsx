@@ -52,7 +52,7 @@ export function SentPanel({ sent, search, type, picked, write }: SentPanelProps)
     <Panel title={ADMIN_NOTIFICATIONS_PANELS.sent} className="flex-1" tools={<Search label="Find a title or message" placeholder="Title or message" value={search} onSearch={(typed) => write({ search: typed })} />}>
       {all?.length ? (
         <>
-          <p className="px-edge pb-2 text-[1.07em] text-ink">
+          <p className="px-edge pb-2 text-lead text-ink">
             {count(all.length, "notification")}, {all.filter((n) => n.targetAudience === "ALL").length} of them to everybody.
           </p>
           <Choices label="Which kind">

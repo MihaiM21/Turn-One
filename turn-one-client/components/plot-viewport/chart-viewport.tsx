@@ -237,7 +237,7 @@ function ViewportSurface({ children, onExpand, onResetDomain, hasDomainZoom }: V
         {children}
       </div>
 
-      <div className="absolute right-2 top-2 z-10 flex items-center rounded-[3px] bg-panel-raised/90">
+      <div className="absolute right-2 top-2 z-10 flex items-center rounded-key bg-panel-raised/90">
         {isZoomed && <span className="px-1.5 font-figures text-ink-mid">{Math.round(transform.scale * 100)}%</span>}
         <ViewportButton label="Zoom out" onClick={() => zoomAbout(1 / ZOOM_STEP)} disabled={transform.scale <= MIN_SCALE}>
           <Minus aria-hidden="true" className="size-3.5" />
@@ -266,7 +266,7 @@ function ViewportButton({ label, onClick, disabled, children }: { label: string;
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="grid size-8 place-items-center rounded-[3px] text-ink-mid transition-colors hover:bg-panel-active hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent lg:size-7"
+      className="grid size-11 place-items-center lg:size-8 rounded-key text-ink-mid transition-colors hover:bg-panel-active hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent lg:size-7"
     >
       {children}
     </button>
@@ -333,7 +333,7 @@ export function ChartViewport({ children, title, domainZoomable = false }: Chart
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-x-[2vw] inset-y-[4vh] z-50 flex flex-col gap-2 rounded-[5px] bg-background p-3 text-sm text-ink outline-none"
+            className="fixed inset-x-[2vw] inset-y-[4vh] z-50 flex flex-col gap-2 rounded-card bg-background p-3 text-sm text-ink outline-none"
             onOpenAutoFocus={(event) => event.preventDefault()}
           >
             <div className="flex items-center justify-between gap-3">

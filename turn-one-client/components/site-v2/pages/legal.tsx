@@ -23,13 +23,13 @@ const TEXT = cn(
   "space-y-4 leading-relaxed text-bone-mid",
   "[&_a]:text-bone [&_a]:underline [&_a]:underline-offset-4 [&_a:hover]:text-white",
   "[&_button]:text-bone [&_button]:underline [&_button]:underline-offset-4 [&_button:hover]:text-white",
-  "[&_h3]:pt-3 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-bone",
+  "[&_h3]:pt-3 [&_h3]:text-title [&_h3]:font-semibold [&_h3]:text-bone",
   "[&_strong]:font-semibold [&_strong]:text-white",
-  "[&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6 [&_ul]:marker:text-[#8f8f8f]",
+  "[&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-6 [&_ul]:marker:text-bone-dim",
   "[&_[data-note]]:border-l-2 [&_[data-note]]:border-bone/40 [&_[data-note]]:pl-4 [&_[data-note]]:text-white",
-  "[&_[data-note]_p]:text-[1em] [&_[data-note]_p]:text-white",
+  "[&_[data-note]_p]:text-base [&_[data-note]_p]:text-white",
   // Warranty and liability terms have to stand out from the rest.
-  "[&_[data-caps]]:text-[0.9em] [&_[data-caps]]:uppercase",
+  "[&_[data-caps]]:text-note [&_[data-caps]]:uppercase",
 );
 
 /** Privacy, terms and cookies: the sections as links, and the text. */
@@ -50,7 +50,7 @@ export function LegalPage({ title, intro, effective, updated, version, sections 
 
       <div className="mt-12 grid gap-y-12 stage:grid-cols-[15rem_minmax(0,1fr)] stage:items-start stage:gap-x-16">
         <nav aria-label="Sections" className="stage:sticky stage:top-[88px] stage:max-h-[calc(100svh-104px)] stage:overflow-y-auto">
-          <ol className="border-y border-bone/15 py-2 text-[15px] leading-snug">
+          <ol className="border-y border-bone/15 py-2 text-body leading-snug">
             {sections.map((section) => (
               <li key={section.id}>
                 <a href={`#${section.id}`} className="block py-1.5 text-bone-dim underline-offset-4 hover:text-white hover:underline">

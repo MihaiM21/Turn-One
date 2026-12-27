@@ -76,7 +76,7 @@ export function Scene({ show, align = "left", first = false, text, rows, hasPict
       {isViewName(show)
         ? labelsOf(show).map((label) => (
             <span key={label.part} aria-hidden="true" data-part={label.part} data-offset={label.offset.join()} className={cn(styles.label, "!pointer-events-none")}>
-              <Tag className="block max-stage:text-[13px]">{label.text}</Tag>
+              <Tag className="block max-stage:text-fine">{label.text}</Tag>
             </span>
           ))
         : null}
@@ -99,7 +99,7 @@ export function LapLabel({ sample, offset, children }: { sample: number; offset:
       data-offset={offset.join()}
       className={cn(
         styles.label,
-        "font-display !pointer-events-none whitespace-nowrap text-xl leading-none tracking-normal text-bone [text-shadow:0_0_12px_#020202,0_0_12px_#020202] stage:text-[26px]",
+        "font-display !pointer-events-none whitespace-nowrap text-xl leading-none tracking-normal text-bone over-drawing stage:text-2xl",
       )}
     >
       {children}
@@ -112,9 +112,9 @@ const START = startMotion(LAP, START_S);
 const PEDALS = { throttle: START.throttle, brake: START.brake };
 
 const box = "border border-bone/35 bg-background/80 px-2.5 py-2 stage:px-[15px] stage:pb-2.5 stage:pt-[9px]";
-const name = "font-display block text-[13px] leading-none tracking-[0.09em] text-[#a59f94] stage:text-[15px]";
+const name = "font-display block text-fine leading-none tracking-[0.09em] text-bone-dim stage:text-body";
 const figure =
-  "inline-block text-right font-mono text-[28px] font-extrabold leading-none tracking-[-0.05em] text-[#fff8ea] [text-shadow:0_0_22px_#ede8de8c,0_0_4px_#ede8de66] stage:text-[50px]";
+  "inline-block text-right font-mono text-3xl font-extrabold leading-none tracking-[-0.05em] text-bone [text-shadow:0_0_22px_#ede8de8c,0_0_4px_#ede8de66] stage:text-5xl";
 
 /** What the car is doing right now, for the `drive` scene. */
 export function Readouts({ className }: { className?: string }) {
@@ -125,7 +125,7 @@ export function Readouts({ className }: { className?: string }) {
         <span data-read="speed" className={cn(figure, "min-w-[3ch]")}>
           {Math.round(START.speed)}
         </span>
-        <span className="ml-1.5 font-mono text-[13px] font-bold text-[#cfc8bb] stage:text-[19px]">km/h</span>
+        <span className="ml-1.5 font-mono text-fine font-bold text-bone-mid stage:text-xl">km/h</span>
       </div>
       <div className={box}>
         <span className={name}>Gear</span>

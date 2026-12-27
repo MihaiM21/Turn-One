@@ -18,7 +18,7 @@ export function LiveGripPanel() {
     c.clearRect(0, 0, width, height);
     c.lineWidth = 1;
     for (const g of [0.5, 1, 1.5]) {
-      c.strokeStyle = g === 1.5 ? "#4a4a4a" : "#2a2a2a";
+      c.strokeStyle = g === 1.5 ? PALETTE.panelEdge : PALETTE.panelLine;
       c.beginPath();
       c.arc(cx, cy, g * k, 0, 7);
       c.stroke();
@@ -26,7 +26,7 @@ export function LiveGripPanel() {
     trail.forEach((t, i) => {
       const isNow = i === trail.length - 1;
       c.globalAlpha = isNow ? 1 : 0.1 + (i / trail.length) * 0.6;
-      c.fillStyle = t.brake >= 5 ? PALETTE.brake : "#d8d8d8";
+      c.fillStyle = t.brake >= 5 ? PALETTE.brake : PALETTE.inkMid;
       c.beginPath();
       c.arc(cx + t.lateralG * k, cy - t.longitudinalG * k, isNow ? 6 : 1.8, 0, 7);
       c.fill();

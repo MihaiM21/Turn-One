@@ -22,10 +22,10 @@ export function RecentSessions() {
   const pathname = usePathname();
   const openId = pathname.match(/^\/simracing\/sessions\/([^/]+)/)?.[1];
   if (sessions === null) return null;
-  if (sessions === undefined) return <p className="px-2 text-[13px] text-ink-dim">Your sessions didn’t load.</p>;
+  if (sessions === undefined) return <p className="px-2 text-fine text-ink-dim">Your sessions didn’t load.</p>;
   if (!sessions.length) {
     return (
-      <p className="px-2 text-[13px] text-ink-dim">
+      <p className="px-2 text-fine text-ink-dim">
         Nothing recorded yet.{" "}
         <Link href="/simracing/sessions/sample" className="font-semibold text-ink-mid underline underline-offset-2 hover:text-ink">
           Look at a sample lap

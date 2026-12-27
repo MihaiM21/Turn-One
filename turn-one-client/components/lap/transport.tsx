@@ -64,7 +64,7 @@ export function Transport({ className, hasSteps = false }: { className?: string;
 
   const initial = store.get();
   return (
-    <div className={cn("flex h-14 flex-none items-center gap-2.5 px-2.5 font-figures text-[15px] lg:h-12 lg:gap-3 lg:px-edge", className)}>
+    <div className={cn("flex h-14 flex-none items-center gap-2.5 px-2.5 font-figures text-body lg:h-12 lg:gap-3 lg:px-edge", className)}>
       <button
         type="button"
         onClick={store.togglePlay}
@@ -87,7 +87,7 @@ export function Transport({ className, hasSteps = false }: { className?: string;
               aria-label={label}
               title={label}
               onClick={() => store.step(by)}
-              className={`${keyClass} press reach grid h-10 w-9 place-items-center rounded-key lg:size-8`}
+              className={`${keyClass} press reach grid h-11 w-9 place-items-center rounded-key lg:size-8`}
             >
               <svg viewBox="0 0 14 14" aria-hidden="true" className="size-3.5 fill-none stroke-current stroke-2">
                 <path d={path} />
@@ -99,11 +99,11 @@ export function Transport({ className, hasSteps = false }: { className?: string;
       <Select label="Playback speed" hideLabel value={rate} options={RATES} onChange={(value) => store.set({ rate: value })} />
 
       <div className="relative h-7 min-w-16 flex-1 rounded-key has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink">
-        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 bg-[#2b2b2b]" />
+        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 bg-panel-active" />
         {lap.corners.map((c) => (
           <span
             key={c.number}
-            className={cn("absolute top-1/2 h-1.5 -translate-y-1/2", c.lossS > LEVEL_S ? "bg-lost" : c.lossS < -LEVEL_S ? "bg-gained" : "bg-[#6a6a6a]")}
+            className={cn("absolute top-1/2 h-1.5 -translate-y-1/2", c.lossS > LEVEL_S ? "bg-lost" : c.lossS < -LEVEL_S ? "bg-gained" : "bg-panel-strong")}
             style={{ left: share(c.fromM), width: `calc(${share(c.toM - c.fromM)} - 1px)` }}
           />
         ))}

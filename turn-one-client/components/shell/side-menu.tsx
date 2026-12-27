@@ -23,7 +23,7 @@ export function SideMenu() {
       <nav aria-label="Main" className="mt-1.5">
         <MenuLinks sections={isAdmin ? [...MENU, ADMIN_SECTION] : MENU} rowHeight="h-8" />
       </nav>
-      <h2 className="flex-none px-2 pb-1.5 pt-[18px] text-[13px] font-medium text-ink-dim">Recent sessions</h2>
+      <h2 className="flex-none px-2 pb-1.5 pt-[18px] text-fine font-medium text-ink-dim">Recent sessions</h2>
       <div className="min-h-0 flex-1 overflow-auto font-figures [scrollbar-color:#3a3a3a_transparent] [scrollbar-width:thin]">
         <RecentSessions />
       </div>

@@ -135,16 +135,17 @@ export function LapsPanel({ className }: { className?: string }) {
           {
             title: "Against",
             cell: (l: LapRow) => (
-              <input
-                type="radio"
-                name="against"
-                aria-label={`Compare with lap ${l.number}`}
-                checked={l.isRef}
-                disabled={!l.timeMs || l.isShown || l.isPiece}
-                onClick={(e) => e.stopPropagation()}
-                onChange={() => actions.onCompare(l.number)}
-                className="size-4 accent-ink align-middle"
-              />
+              <label onClick={(e) => e.stopPropagation()} className="inline-grid size-7 place-items-center align-middle max-lg:size-9">
+                <input
+                  type="radio"
+                  name="against"
+                  aria-label={`Compare with lap ${l.number}`}
+                  checked={l.isRef}
+                  disabled={!l.timeMs || l.isShown || l.isPiece}
+                  onChange={() => actions.onCompare(l.number)}
+                  className="size-4 accent-ink"
+                />
+              </label>
             ),
           },
         ]

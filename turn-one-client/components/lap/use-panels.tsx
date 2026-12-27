@@ -24,8 +24,8 @@ export function PedalsPanel({ className }: { className?: string }) {
   const total = pedals.full + pedals.part + pedals.coast + pedals.brake;
   const uses = [
     { name: "Full throttle", seconds: pedals.full, colour: PALETTE.ink },
-    { name: "Part throttle", seconds: pedals.part, colour: "#8a8a8a" },
-    { name: "No pedal", seconds: pedals.coast, colour: "#4a4a4a" },
+    { name: "Part throttle", seconds: pedals.part, colour: PALETTE.inkDim },
+    { name: "No pedal", seconds: pedals.coast, colour: PALETTE.panelStrong },
     { name: "Braking", seconds: pedals.brake, colour: PALETTE.brake },
   ];
   return (
@@ -67,7 +67,7 @@ export function GearsPanel({ className }: { className?: string }) {
           <div key={gear} className="grid h-[1.55em] grid-cols-[14px_minmax(0,1fr)_50px] items-center gap-2">
             <dt className="font-semibold">{gearName(gear)}</dt>
             <dd aria-hidden="true">
-              <span className="block h-[9px] bg-[#8f8f8f]" style={{ width: `${(seconds / most) * 100}%` }} />
+              <span className="block h-[9px] bg-ink-dim" style={{ width: `${(seconds / most) * 100}%` }} />
             </dd>
             <dd className="text-right font-semibold">{seconds.toFixed(1)} s</dd>
           </div>

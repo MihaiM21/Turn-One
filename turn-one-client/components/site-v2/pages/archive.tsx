@@ -97,26 +97,26 @@ function Races({ year, events, withPole = false }: { year: number; events: Seaso
         const pole = withPole ? sessions.find((s) => s.slug === "qualifying")?.results?.[0] : undefined;
         return (
           <li key={event.key} className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] content-start items-baseline gap-x-2.5 border-t border-bone/15 pb-4 pt-3.5">
-            <span className="font-display text-base text-[#8f8f8f]">{event.round}</span>
-            <h3 className="font-display text-[1.75rem] leading-none tracking-normal text-bone">
+            <span className="font-display text-base text-bone-dim">{event.round}</span>
+            <h3 className="font-display text-3xl leading-none tracking-normal text-bone">
               <PendingLink href={eventPath(year, event.slug)} className="transition-colors hover:text-lost">
                 {shortName(event.name)}
               </PendingLink>
             </h3>
-            <span className="text-[15px] text-bone-dim">{last ? DAY.format(new Date(`${last.slice(0, 10)}T12:00:00Z`)) : null}</span>
+            <span className="text-body text-bone-dim">{last ? DAY.format(new Date(`${last.slice(0, 10)}T12:00:00Z`)) : null}</span>
             {pole ? (
-              <p className="col-start-2 col-end-4 mt-1 text-[15px] text-bone-mid">
+              <p className="col-start-2 col-end-4 mt-1 text-body text-bone-mid">
                 Fastest in qualifying: {driverName(pole.Driver)}, {pole.LapTime}
               </p>
             ) : null}
             {/* The gap between links is the room each one keeps for its spinner. */}
-            <p className="col-start-2 col-end-4 mt-1 flex flex-wrap text-[15px]">
+            <p className="col-start-2 col-end-4 mt-1 flex flex-wrap text-body">
               {sessions.map((s) => (
                 <PendingLink
                   key={s.slug}
                   href={sessionPath(year, event.slug, s.slug)}
                   aria-label={`${event.name} ${year}, ${s.name}`}
-                  className="inline-flex min-h-7 items-center text-bone underline decoration-[#5a5a5a] underline-offset-4 transition-colors hover:text-white hover:decoration-current"
+                  className="inline-flex min-h-7 items-center text-bone underline decoration-bone/35 underline-offset-4 transition-colors hover:text-white hover:decoration-current"
                 >
                   {s.name}
                 </PendingLink>

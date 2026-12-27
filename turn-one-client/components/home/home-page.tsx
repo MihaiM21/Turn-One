@@ -149,7 +149,7 @@ function TheLap() {
 function BigSpeed({ value, label, className }: { value: number; label: string; className?: string }) {
   return (
     <div className={cn("flex items-baseline gap-[0.12em]", className)}>
-      <dt className="order-last text-[0.3em] font-semibold normal-case tracking-normal text-[#a8a8a8]">{label}</dt>
+      <dt className="order-last text-[0.3em] font-semibold normal-case tracking-normal text-bone-dim">{label}</dt>
       <dd>{value}</dd>
     </div>
   );

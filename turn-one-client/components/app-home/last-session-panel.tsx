@@ -48,16 +48,16 @@ export function LastSessionPanel({ data, picked, pair, view }: LastSessionPanelP
         {figures.map(([name, value, className]) => (
           <div key={name}>
             <dt className="text-ink-dim">{name}</dt>
-            <dd className={cn("font-figures text-[1.42em] font-semibold leading-tight", className)}>{value}</dd>
+            <dd className={cn("font-figures text-figure font-semibold leading-tight", className)}>{value}</dd>
           </div>
         ))}
       </dl>
       {look ? (
-        <p className="px-edge pb-3 text-pretty text-[1.07em] leading-snug text-ink-mid">
+        <p className="px-edge pb-3 text-pretty text-lead leading-snug text-ink-mid">
           <strong className="font-semibold text-ink">{look.lead}</strong> {look.rest}
         </p>
       ) : picked && pair ? (
-        <p className="px-edge pb-3 text-[1.07em] leading-snug text-ink-mid">There is nothing to draw for lap {picked.lap} yet.</p>
+        <p className="px-edge pb-3 text-lead leading-snug text-ink-mid">There is nothing to draw for lap {picked.lap} yet.</p>
       ) : null}
       <div className="flex flex-wrap gap-2 px-edge pb-edge">
         {session.isActive ? (

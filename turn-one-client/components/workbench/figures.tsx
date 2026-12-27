@@ -17,7 +17,7 @@ export function Figures({ figures, className }: { figures: Figure[]; className?:
       {figures.map(({ name, value, note }) => (
         <div key={name}>
           <dt className="text-ink-dim">{name}</dt>
-          <dd className="font-figures text-[1.42em] font-semibold leading-tight">{typeof value === "number" ? groupThousands(value) : value}</dd>
+          <dd className="font-figures text-figure font-semibold leading-tight">{typeof value === "number" ? groupThousands(value) : value}</dd>
           {note ? <dd className="leading-snug text-ink-dim">{note}</dd> : null}
         </div>
       ))}

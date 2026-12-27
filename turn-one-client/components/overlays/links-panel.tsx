@@ -35,7 +35,7 @@ export function LinksPanel({ links, isIncluded }: { links: OverlayLinks; /** The
             maxLength={60}
             placeholder="Name, such as Friday stream"
             aria-label="Name of the new link"
-            className="h-10 min-w-0 flex-1 basis-[180px] rounded-key bg-panel-raised px-2.5 text-ink placeholder:text-ink-dim lg:h-8"
+            className="h-11 min-w-0 flex-1 basis-[180px] rounded-key bg-panel-raised px-2.5 text-ink placeholder:text-ink-dim lg:h-8"
           />
           <button type="submit" disabled={isMaking} className={all?.length ? buttonClass : mainButtonClass}>
             {isMaking ? "Making it…" : "Make a link"}

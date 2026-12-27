@@ -29,7 +29,7 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
         <PanelNote>You’re not on this board yet. Drive a valid lap here with Turn One Link running, and it puts you on.</PanelNote>
       ) : (
         <>
-          <p className="px-edge pb-3 pt-0.5 text-pretty text-[1.07em] leading-snug text-ink-mid">
+          <p className="px-edge pb-3 pt-0.5 text-pretty text-lead leading-snug text-ink-mid">
             {ahead ? (
               <>
                 <strong className="font-semibold text-ink">
@@ -50,7 +50,7 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
             ].map(([name, value]) => (
               <div key={name}>
                 <dt className="text-ink-dim">{name}</dt>
-                <dd className="font-figures text-[1.42em] font-semibold leading-tight">{value}</dd>
+                <dd className="font-figures text-figure font-semibold leading-tight">{value}</dd>
               </div>
             ))}
           </dl>
@@ -60,7 +60,7 @@ export function YouPanel({ data: { board, status } }: { data: BoardData }) {
                 <li key={i} className="grid h-8 grid-cols-[26px_minmax(0,1fr)_56px] items-center gap-2.5">
                   <b className="font-semibold">S{i + 1}</b>
                   <span aria-hidden="true" className="relative h-2.5">
-                    <span className="absolute inset-y-0 left-1/2 w-px bg-[#444]" />
+                    <span className="absolute inset-y-0 left-1/2 w-px bg-panel-edge" />
                     {gap === null ? null : (
                       <span className={cn("absolute inset-y-0", gap > 0 ? "bg-lost" : "bg-gained")} style={{ left: `${gap > 0 ? 50 : 50 - (Math.abs(gap) / widest) * 50}%`, width: `${(Math.abs(gap) / widest) * 50}%` }} />
                     )}

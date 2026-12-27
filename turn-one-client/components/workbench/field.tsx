@@ -41,7 +41,7 @@ export function TextField({ label, note, problem, className, ...rest }: FieldPro
   const id = useId();
   return (
     <Labelled id={id} label={label} note={note} problem={problem} className={className}>
-      <input id={id} aria-invalid={problem ? true : undefined} aria-describedby={problem || note ? `${id}-note` : undefined} className={cn(fieldClass, "h-10 lg:h-8")} {...rest} />
+      <input id={id} aria-invalid={problem ? true : undefined} aria-describedby={problem || note ? `${id}-note` : undefined} className={cn(fieldClass, "h-11 lg:h-8")} {...rest} />
     </Labelled>
   );
 }
@@ -57,5 +57,5 @@ export function TextArea({ label, note, problem, className, ...rest }: FieldProp
 
 /** Finds something in a list, from the bar of its panel. */
 export function SearchField({ label, className, ...rest }: { label: string } & Omit<ComponentProps<"input">, "type">) {
-  return <input type="search" aria-label={label} className={cn(fieldClass, "h-9 w-[176px] stage:text-[13px] max-stage:flex-1 lg:h-7", className)} {...rest} />;
+  return <input type="search" aria-label={label} className={cn(fieldClass, "h-11 w-[176px] stage:text-fine max-stage:flex-1 lg:h-7", className)} {...rest} />;
 }

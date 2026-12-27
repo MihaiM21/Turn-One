@@ -25,7 +25,7 @@ export function FourWeeks() {
             />
           ))}
         </span>
-        <span className="hidden whitespace-nowrap text-[13px] font-medium text-ink-mid @[332px]:inline">{text}</span>
+        <span className="hidden whitespace-nowrap text-fine font-medium text-ink-mid @[332px]:inline">{text}</span>
       </div>
     </div>
   );

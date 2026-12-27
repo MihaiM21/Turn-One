@@ -27,7 +27,7 @@ export function DownloadDialog({ backup, onClose }: { backup: Backup | null; onC
             e.preventDefault();
             opener.current?.focus();
           }}
-          className="fixed left-1/2 top-[22vh] z-50 w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rounded-[5px] bg-panel-raised p-5 text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
+          className="fixed left-1/2 top-[22vh] z-50 w-[min(420px,calc(100vw-24px))] -translate-x-1/2 rounded-card bg-panel-raised p-5 text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
         >
           {backup ? <Ask backup={backup} onDone={onClose} /> : null}
         </Dialog.Content>
@@ -72,10 +72,10 @@ function Ask({ backup, onDone }: { backup: Backup; onDone: () => void }) {
 
   return (
     <form onSubmit={submit}>
-      <Dialog.Title className="text-[17px] font-semibold">
+      <Dialog.Title className="text-title font-semibold">
         Download the backup of {format(new Date(backup.createdAt), "d MMM, HH:mm")}
       </Dialog.Title>
-      <Dialog.Description className="mt-1.5 text-pretty text-[15px] leading-snug text-ink-mid">
+      <Dialog.Description className="mt-1.5 text-pretty text-body leading-snug text-ink-mid">
         This file has every account and email address in it. Type your password to download it. It is {formatBytes(backup.sizeBytes)}.
       </Dialog.Description>
       <label className="mt-3 block">
@@ -85,7 +85,7 @@ function Ask({ backup, onDone }: { backup: Backup; onDone: () => void }) {
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 block h-10 w-full rounded-key bg-panel px-2.5 text-ink lg:h-8"
+          className="mt-1 block h-11 w-full rounded-key bg-panel px-2.5 text-ink lg:h-8"
         />
       </label>
       {refusal ? (

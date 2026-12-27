@@ -10,6 +10,7 @@ import { DataTable, None, type Column } from "@/components/workbench/data-table"
 import { Panel, PanelNote } from "@/components/workbench/panel";
 import { SimApiError } from "@/lib/simracing/api";
 import { approvePairing, getPairing, listDevices, normalizeUserCode, revokeDevice, type LinkDevice, type PendingPairing } from "@/lib/simracing/devices";
+import { cn } from "@/lib/utils";
 import { COMPUTERS_PANELS } from "@/lib/workbench/levels";
 
 import { CodeField, readCode } from "./code-field";
@@ -87,7 +88,7 @@ export function ComputersPanel({ given }: { /** The code in the address, when Li
       title: "Sign out",
       hideTitle: true,
       cell: (d) => (
-        <button type="button" aria-label={`Sign out ${d.name}`} onClick={() => setLeaving(d)} className="my-1 h-8 rounded-key bg-panel-raised px-2.5 font-sans text-[13px] font-semibold hover:bg-panel-active lg:h-6">
+        <button type="button" aria-label={`Sign out ${d.name}`} onClick={() => setLeaving(d)} className={cn(buttonClass, "my-1 h-9 px-2.5 font-sans text-fine lg:h-7")}>
           Sign out
         </button>
       ),
@@ -99,7 +100,7 @@ export function ComputersPanel({ given }: { /** The code in the address, when Li
       <div aria-live="polite" className="px-edge pb-5 pt-0.5">
         {step.is === "done" ? (
           <>
-            <p className="text-pretty text-[1.07em] leading-snug text-ink-mid">
+            <p className="text-pretty text-lead leading-snug text-ink-mid">
               <strong className="font-semibold text-ink">{step.computer} is signed in.</strong> You can go back to Link: it does the rest by itself.
             </p>
             <button type="button" onClick={again} className={`${buttonClass} mt-3`}>
@@ -108,7 +109,7 @@ export function ComputersPanel({ given }: { /** The code in the address, when Li
           </>
         ) : step.is === "asking" || step.is === "approving" ? (
           <>
-            <p className="text-pretty text-[1.07em] leading-snug text-ink-mid">
+            <p className="text-pretty text-lead leading-snug text-ink-mid">
               <strong className="font-semibold text-ink">Sign Link in on {step.pairing.deviceName}?</strong> It asked {formatLastSeen(step.pairing.createdAt)}
               {step.pairing.appVersion ? `, version ${step.pairing.appVersion}` : ""}. Say yes only if you see {step.pairing.userCode} on your own screen right now.
             </p>
@@ -123,7 +124,7 @@ export function ComputersPanel({ given }: { /** The code in the address, when Li
           </>
         ) : (
           <>
-            <p className="mb-3 max-w-[52ch] text-pretty text-[1.07em] leading-snug text-ink-mid">Type the code Link shows to sign it in. Link never sees your password.</p>
+            <p className="mb-3 max-w-[52ch] text-pretty text-lead leading-snug text-ink-mid">Type the code Link shows to sign it in. Link never sees your password.</p>
             <CodeField
               code={code}
               isBusy={step.is === "looking"}

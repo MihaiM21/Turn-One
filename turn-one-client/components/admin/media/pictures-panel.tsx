@@ -49,7 +49,7 @@ export function PicturesPanel({ pictures, search, onSearch, picked, onPick }: Pi
   return (
     <Panel title={ADMIN_MEDIA_PANELS.pictures} className="flex-1" tools={<Search label="Find by name or alt text" placeholder="Name or alt text" value={search} onSearch={onSearch} />}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-edge pb-3">
-        <p className="min-w-0 text-[1.07em] leading-snug text-ink">
+        <p className="min-w-0 text-lead leading-snug text-ink">
           {totals
             ? all.length
               ? `${count(all.length, "picture")}, ${fileSize(totals.bytes)}. ${totals.withAlt} with alt text, ${totals.lately} added this week.`

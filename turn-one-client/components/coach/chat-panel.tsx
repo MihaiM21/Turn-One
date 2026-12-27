@@ -73,7 +73,7 @@ export function ChatPanel({ coach }: { coach: Coach }) {
                 <PanelNote>Ask about the session you picked, or start with one of these.</PanelNote>
                 <div className="flex flex-col items-start gap-1.5 px-edge pb-3">
                   {PROMPTS.map((prompt) => (
-                    <button key={prompt} type="button" onClick={() => void coach.send(prompt)} className={cn(buttonClass, "h-auto min-h-10 py-1.5 text-left lg:h-auto lg:min-h-[30px]")}>
+                    <button key={prompt} type="button" onClick={() => void coach.send(prompt)} className={cn(buttonClass, "h-auto min-h-11 py-1.5 text-left lg:h-auto lg:min-h-[30px]")}>
                       {prompt}
                     </button>
                   ))}
@@ -95,7 +95,7 @@ export function ChatPanel({ coach }: { coach: Coach }) {
               send();
             }}
           >
-            <input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your question for the coach" placeholder="Ask the coach…" className={cn(fieldClass, "h-10 flex-1 lg:h-8")} />
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Your question for the coach" placeholder="Ask the coach…" className={cn(fieldClass, "h-11 flex-1 lg:h-8")} />
             <button type="submit" disabled={!draft.trim() || isSending} className={mainButtonClass}>
               Send it
             </button>

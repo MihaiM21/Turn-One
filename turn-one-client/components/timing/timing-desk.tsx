@@ -47,7 +47,7 @@ function Nothing({ status, onConnect, onDisconnect }: { status: Live["status"]; 
       <InBar>
         <PageHead isTitle />
       </InBar>
-      <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
+      <div data-desk className="flex flex-col bg-panel p-[var(--desk-gap)] text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
         <Panel title={TIMING_PANELS.timing} className="flex-1">
           <div role={status === "error" ? "alert" : "status"}>
             <PanelNote>{EMPTY_WORDS[status]}</PanelNote>

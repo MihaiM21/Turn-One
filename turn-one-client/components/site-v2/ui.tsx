@@ -10,8 +10,8 @@ type GoTone = "main" | "quiet";
 const go = (tone: GoTone, compact: boolean, className?: string) =>
   cn(
     "font-display group inline-flex items-center justify-center gap-2.5 whitespace-nowrap rounded-md leading-none tracking-[0.035em] text-white press",
-    compact ? "h-10 px-4 text-[17px]" : "h-[52px] px-6 text-xl",
-    tone === "main" ? "bg-crimson hover:bg-[#f01a38]" : "bg-bone/10 shadow-[inset_0_0_0_1px_rgb(237_232_222/0.22)] hover:bg-bone/20",
+    compact ? "h-11 px-4 text-title lg:h-10" : "h-[52px] px-6 text-xl",
+    tone === "main" ? "bg-crimson hover:bg-crimson-lit" : "bg-bone/10 shadow-[inset_0_0_0_1px_rgb(237_232_222/0.22)] hover:bg-bone/20",
     className,
   );
 
@@ -71,11 +71,11 @@ export function Display({
 
 /** The sentence or two under a heading. */
 export function Lead({ className, ...rest }: ComponentProps<"p">) {
-  return <p className={cn("max-w-[44ch] text-pretty text-[clamp(1.03rem,1.4vw,1.25rem)] leading-normal text-bone-mid", className)} {...rest} />;
+  return <p className={cn("over-drawing max-w-[44ch] text-pretty text-[clamp(1.03rem,1.4vw,1.25rem)] leading-normal text-bone-mid", className)} {...rest} />;
 }
 
 /** Notes: where something comes from, what is a sample. */
-export const SMALL = "text-[15px] leading-snug text-bone-dim";
+export const SMALL = "text-body leading-snug text-bone-dim";
 
 /** The boxed label the instrument puts on a part. */
 export function Tag({ lit = false, className, children }: { lit?: boolean; className?: string; children: ReactNode }) {
@@ -123,7 +123,7 @@ export function Channels({ channels, className }: { channels: { name: string; un
     <dl className={cn("max-w-[470px] border-t border-bone/20", className)}>
       {channels.map((c) => (
         <div key={c.name} className="flex items-baseline justify-between gap-5 border-b border-bone/20 py-2.5">
-          <dt className="font-display text-[25px] leading-none tracking-normal text-bone">{c.name}</dt>
+          <dt className="font-display text-2xl leading-none tracking-normal text-bone">{c.name}</dt>
           <dd className="text-right text-base text-bone-dim">{c.unit}</dd>
         </div>
       ))}

@@ -102,7 +102,7 @@ function Person({ account, onChanged, onDeleted }: { account: Account; onChanged
   return (
     <div className="pb-3">
       <div className="px-edge">
-        <p className="text-[1.15em] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{account.username}</p>
+        <p className="text-lead font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{account.username}</p>
         <Facts
           className="mt-1"
           facts={[

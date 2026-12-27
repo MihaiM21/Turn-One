@@ -39,7 +39,7 @@ function Head({ title }: { title: ReactNode }) {
   const level = useLapState((s) => s.level);
   return (
     <div className="flex h-[50px] flex-none items-center gap-2.5 pl-3.5 pr-2.5">
-      <p className="text-ink-mid max-stage:line-clamp-2 max-stage:text-[13px] max-stage:leading-tight stage:truncate">{title}</p>
+      <p className="text-ink-mid max-stage:line-clamp-2 max-stage:text-fine max-stage:leading-tight stage:truncate">{title}</p>
       <LevelPicker level={level} onChange={(id) => rearrange(() => store.setLevel(id))} className="ml-auto" />
     </div>
   );

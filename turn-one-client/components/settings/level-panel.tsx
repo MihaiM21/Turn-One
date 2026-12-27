@@ -26,7 +26,7 @@ export function LevelPanel({ sketches }: { sketches: Record<LevelId, ReactNode> 
               type="button"
               aria-pressed={id === level}
               onClick={() => rearrange(() => chooseLevel(id))}
-              className="flex h-full w-full flex-col rounded bg-[#161616] p-2 text-left transition-colors hover:bg-panel-raised aria-pressed:bg-panel-active aria-pressed:shadow-[inset_0_0_0_2px_var(--color-ink)]"
+              className="flex h-full w-full flex-col rounded bg-panel p-2 text-left transition-colors hover:bg-panel-raised aria-pressed:bg-panel-active aria-pressed:shadow-[inset_0_0_0_2px_var(--color-ink)]"
             >
               {sketches[id]}
               <span className="mb-px mt-2 block text-base font-semibold text-ink">{name}</span>
@@ -37,7 +37,7 @@ export function LevelPanel({ sketches }: { sketches: Record<LevelId, ReactNode> 
       </ul>
       <table className="w-full border-collapse font-figures">
         <thead>
-          <tr className="text-[0.94em] text-ink-dim">
+          <tr className="text-note text-ink-dim">
             <th scope="col" className="pb-2 pl-edge text-left font-medium">
               In a lap
             </th>

@@ -83,7 +83,7 @@ export function SessionPage(props: SessionPageProps) {
           <PendingLink
             key={r.href}
             href={r.href}
-            className={cn("underline decoration-[#5a5a5a] underline-offset-4 hover:text-white hover:decoration-current", r.isSibling ? "text-bone" : "text-bone-dim")}
+            className={cn("underline decoration-bone/35 underline-offset-4 hover:text-white hover:decoration-current", r.isSibling ? "text-bone" : "text-bone-dim")}
           >
             {r.text}
           </PendingLink>

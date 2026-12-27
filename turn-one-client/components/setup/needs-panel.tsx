@@ -14,7 +14,7 @@ export function NeedsPanel() {
         ))}
       </dl>
       <p className="border-t border-panel-line px-edge pb-1 pt-3 font-semibold">What Turn One Link never does</p>
-      <ul className="list-disc space-y-1 pb-3 pl-7 pr-3 leading-snug text-ink-mid">
+      <ul className="list-disc space-y-1 pb-3 pl-7 pr-edge leading-snug text-ink-mid">
         {PRIVACY_POINTS.doesNot.map((point) => (
           <li key={point}>{point}</li>
         ))}

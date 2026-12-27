@@ -56,7 +56,7 @@ export function TriviaPanel({ trivia }: { trivia: ReturnType<typeof useTrivia> }
                 aria-disabled={result !== null || trivia.isSending}
                 onClick={() => !result && !trivia.isSending && trivia.setPicked(letter)}
                 className={cn(
-                  "flex min-h-10 w-full items-center gap-2.5 rounded-key bg-panel-raised px-2.5 py-1.5 text-left transition-colors lg:min-h-8",
+                  "flex min-h-11 w-full items-center gap-2.5 rounded-key bg-panel-raised px-2.5 py-1.5 text-left transition-colors lg:min-h-8",
                   !result && "hover:bg-panel-active",
                   isMine && !result && "bg-panel-active shadow-[inset_0_0_0_2px_var(--color-ink)]",
                   isRight && "shadow-[inset_0_0_0_2px_var(--color-ink)]",

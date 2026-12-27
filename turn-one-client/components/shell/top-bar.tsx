@@ -37,7 +37,7 @@ export function TopBar({ barRef }: { barRef: (element: HTMLElement | null) => vo
         type="button"
         onClick={openSearch}
         aria-label="Search"
-        className={cn("flex press h-10 flex-none items-center gap-2 rounded-well px-edge font-semibold lg:h-8", barWell)}
+        className={cn("flex press h-11 flex-none items-center gap-2 rounded-well px-3 font-semibold lg:h-8", barWell)}
       >
         <Icon name="search" className="size-3.5 stroke-[1.8]" />
         <span className="hidden lg:inline group-has-[[data-crowded]]/bar:max-xl:hidden">Search</span>
@@ -47,7 +47,7 @@ export function TopBar({ barRef }: { barRef: (element: HTMLElement | null) => vo
         href="/notifications"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
         className={cn(
-          "relative grid press size-10 flex-none place-items-center rounded-key text-ink-mid hover:text-ink lg:size-8",
+          "relative grid press size-11 flex-none place-items-center rounded-key text-ink-mid hover:text-ink lg:size-8",
           barKey,
           // A phone has no room for both; the menu has them too.
           hasFilter && "max-stage:hidden",

@@ -58,7 +58,7 @@ export function SignInForm() {
         autoComplete="current-password"
         required
         aside={
-          <Link href="/auth/forgot-password" className="text-[15px] font-medium text-bone-dim underline underline-offset-4 hover:text-white">
+          <Link href="/auth/forgot-password" className="inline-flex min-h-6 items-center text-body font-medium text-bone-dim underline underline-offset-4 hover:text-white">
             Lost it?
           </Link>
         }

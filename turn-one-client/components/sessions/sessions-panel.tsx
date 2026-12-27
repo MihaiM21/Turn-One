@@ -62,7 +62,7 @@ export function SessionsPanel({ current, onOpen, verb, canDelete = false, empty 
       ),
     },
     { title: "Best lap", isLowFirst: true, value: (s) => s.bestLapMs || null, cell: (s) => (s.bestLapMs ? <b className="font-semibold">{formatLapTime(s.bestLapMs)}</b> : <None />) },
-    { title: "Sim", isName: true, value: (s) => simLabel(s.source), cell: (s) => simLabel(s.source), className: "hidden pl-3 @[380px]:table-cell" },
+    { title: "Sim", isName: true, value: (s) => simLabel(s.source), cell: (s) => simLabel(s.source), className: "hidden pl-edge @[380px]:table-cell" },
     { title: "Car", isName: true, value: (s) => carName(s.carModel), cell: (s) => carName(s.carModel) || <None />, className: "hidden max-w-[220px] truncate @[540px]:table-cell" },
     ...(level === "advanced" || level === "expert"
       ? [{ title: "Kind", isName: true, value: sessionKind, cell: (s: SimSession) => sessionKind(s) || <None />, className: "hidden @[680px]:table-cell" }]
@@ -108,7 +108,7 @@ export function SessionsPanel({ current, onOpen, verb, canDelete = false, empty 
           onPick={(s) => (picked ? toggle(s.id) : onOpen(s))}
           pickLabel={(s) => `${picked ? "Pick" : verb} ${s.track || "the session"}, ${format(new Date(s.startedAt), "d MMMM")}`}
         />
-        <p className="border-t border-panel-line px-edge py-2.5 text-[13px] text-ink-dim">
+        <p className="border-t border-panel-line px-edge py-2.5 text-fine text-ink-dim">
           {count(shown.length, "session")}, {count(shown.reduce((sum, s) => sum + s.lapCount, 0), "lap")}
         </p>
       </>
@@ -127,7 +127,7 @@ export function SessionsPanel({ current, onOpen, verb, canDelete = false, empty 
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Find a track or car"
               aria-label="Find a track or car"
-              className="h-9 w-[176px] min-w-0 rounded-key bg-panel-raised px-3 text-base text-ink placeholder:text-ink-dim stage:text-[13px] lg:h-7"
+              className="h-11 w-[176px] min-w-0 rounded-key bg-panel-raised px-3 text-base text-ink placeholder:text-ink-dim stage:text-fine lg:h-7"
             />
             {canDelete ? (
               picked ? (
@@ -166,7 +166,7 @@ const isThisYear = (s: SimSession) => new Date(s.startedAt).getFullYear() === ne
 
 function Tick({ isOn }: { isOn: boolean }) {
   return (
-    <span aria-hidden="true" className={cn("grid size-[15px] flex-none place-items-center rounded-chip ring-1 ring-inset ring-[#7a7a7a]", isOn && "bg-ink text-black ring-ink")}>
+    <span aria-hidden="true" className={cn("grid size-[15px] flex-none place-items-center rounded-chip ring-1 ring-inset ring-panel-strong", isOn && "bg-ink text-black ring-ink")}>
       {isOn ? (
         <svg viewBox="0 0 10 10" className="size-2.5 fill-none stroke-current stroke-2">
           <path d="M1.5 5.5l2.3 2.3 4.7-5.3" />

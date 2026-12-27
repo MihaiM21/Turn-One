@@ -31,11 +31,11 @@ export function LevelChoice({ levels, next }: { levels: LevelCard[]; next: strin
             <button
               type="button"
               onClick={() => pick(id)}
-              className="flex h-full w-full flex-col rounded-lg bg-[#0b0b0b]/90 p-2 text-left ring-1 ring-[#2c2c2c] transition-shadow hover:ring-2 hover:ring-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone stage:p-2.5"
+              className="flex h-full w-full flex-col rounded-lg bg-background/90 p-2 text-left ring-1 ring-panel-active transition-shadow hover:ring-2 hover:ring-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone stage:p-2.5"
             >
               {sketch}
-              <span className="font-display mb-1 mt-3 block text-2xl leading-none tracking-normal text-bone stage:text-[1.75rem]">{name}</span>
-              <span className="block text-balance text-[15px] leading-snug text-[#c6c6c6]">{description}</span>
+              <span className="font-display mb-1 mt-3 block text-2xl leading-none tracking-normal text-bone stage:text-3xl">{name}</span>
+              <span className="block text-balance text-body leading-snug text-bone-mid">{description}</span>
             </button>
           </li>
         ))}

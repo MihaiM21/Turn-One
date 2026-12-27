@@ -9,7 +9,7 @@ export const barWell =
   "bg-[var(--bar-well)] shadow-[var(--bar-well-shadow)] ring-0 hover:bg-[var(--bar-well-hover)] *:aria-pressed:shadow-[var(--key-lit)] max-[85rem]:[&>button]:px-2.5";
 
 /** The name of where you are. */
-export const barTitle = "font-[family-name:var(--font-barlow-condensed)] text-[22px] font-bold leading-none text-ink stage:text-[27px]";
+export const barTitle = "font-[family-name:var(--font-barlow-condensed)] text-xl font-bold leading-none text-ink stage:text-3xl";
 
 /**
  * A box as high as the bar, so that what marks it can stand on the bottom line. Its contents keep the middle line

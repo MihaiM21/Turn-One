@@ -55,7 +55,7 @@ export function GapPanel({ against, note, title = LIVE_PANELS.gap }: { /** "your
       className="flex-1"
       tools={
         <>
-          {against ? <span className="truncate pr-1 text-[13px] text-ink-dim">
+          {against ? <span className="truncate pr-1 text-fine text-ink-dim">
               <span className="max-stage:sr-only">Against </span>
               {against}
             </span> : null}
@@ -81,15 +81,15 @@ export function GapPanel({ against, note, title = LIVE_PANELS.gap }: { /** "your
       {note ? (
         <PanelNote>{note}</PanelNote>
       ) : (
-        <div className={cn("flex h-full flex-col justify-center px-[5%] pb-2 transition-colors duration-200 [container-type:size]", isColoured && (trend > 0 ? "bg-crimson" : "bg-[#00a82a]"))}>
+        <div className={cn("flex h-full flex-col justify-center px-[5%] pb-2 transition-colors duration-200 [container-type:size]", isColoured && (trend > 0 ? "bg-crimson" : "bg-gained-deep"))}>
           <p role="timer" aria-label="Gap in seconds" className="text-center font-figures text-[clamp(30px,46cqh,150px)] font-semibold leading-none">
             {text ?? <span className="text-ink-dim">–</span>}
           </p>
-          <div aria-hidden="true" className={cn("relative mt-[6cqh] h-[clamp(8px,17cqh,48px)]", isColoured ? "bg-black/25" : "bg-[#1c1c1c]")}>
-            <span ref={bar} style={barAt(store.get().gapS)} className={cn("absolute inset-y-0", isColoured ? "bg-ink" : trend > 0 ? "bg-crimson" : trend < 0 ? "bg-[#00a82a]" : "bg-[#8a8a8a]")} />
+          <div aria-hidden="true" className={cn("relative mt-[6cqh] h-[clamp(8px,17cqh,48px)]", isColoured ? "bg-black/25" : "bg-panel")}>
+            <span ref={bar} style={barAt(store.get().gapS)} className={cn("absolute inset-y-0", isColoured ? "bg-ink" : trend > 0 ? "bg-crimson" : trend < 0 ? "bg-gained-deep" : "bg-ink-dim")} />
             <span className="absolute -inset-y-[5px] left-1/2 -ml-px w-0.5 bg-ink" />
           </div>
-          <p aria-hidden="true" className={cn("mt-1.5 flex justify-between font-figures text-[13px] [@container(max-height:120px)]:hidden", isColoured ? "text-white" : "text-ink-dim")}>
+          <p aria-hidden="true" className={cn("mt-1.5 flex justify-between font-figures text-fine [@container(max-height:120px)]:hidden", isColoured ? "text-white" : "text-ink-dim")}>
             <span>1 s quicker</span>
             <span>1 s slower</span>
           </p>

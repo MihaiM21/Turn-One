@@ -25,9 +25,17 @@ export const PALETTE = {
   panelRaised: "#201f1e",
   panelActive: "#2d2b2a",
   panelLine: "#262524",
+  /** An edge you should notice: a menu, a picked row in it. */
+  panelEdge: "#3d3b3a",
+  /** An edge you need: a box to tick, a bar without a meaning. 3 to 1 on black. */
+  panelStrong: "#64615f",
   ink: "#f5f4f2",
   inkMid: "#c5c2bf",
   inkDim: "#a09d9a",
+  /** Scales and labels in a drawing. */
+  faint: "#7d7a78",
+  /** What a screen shows when it shows nothing. */
+  background: "#020202",
 } as const;
 
 export type PaletteColor = keyof typeof PALETTE;

@@ -26,7 +26,7 @@ export interface CornerLabel extends Box {
   number: number;
 }
 
-const FAINT = "#7d7d7d";
+const FAINT = PALETTE.faint;
 /** Height of the speed wall, map units for each km/h, and where it starts beside the track. */
 const WALL_UNITS = 0.3;
 const WALL_FOOT = 8;
@@ -144,7 +144,7 @@ function trackColour(lap: LapView, mode: LapState["colour"], i: number, thicknes
   }
   if (mode === "gear") return [grey(60 + lap.gear[i] * 24), 4.5 * thickness];
   if (lap.brake[i] >= BRAKING) return [PALETTE.brake, 4.5 * thickness];
-  return [lap.throttle[i] >= FULL_THROTTLE ? PALETTE.ink : lap.throttle[i] < BRAKING ? "#565656" : "#9c9c9c", 4.5 * thickness];
+  return [lap.throttle[i] >= FULL_THROTTLE ? PALETTE.ink : lap.throttle[i] < BRAKING ? PALETTE.panelStrong : PALETTE.inkDim, 4.5 * thickness];
 }
 
 /** `wall` is how far the speed wall has faded in, 0 to 1. */
@@ -156,7 +156,7 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
   c.clearRect(0, 0, width, height);
   c.lineJoin = c.lineCap = "round";
 
-  c.strokeStyle = "#222";
+  c.strokeStyle = PALETTE.panelLine;
   c.lineWidth = Math.max(7.2 * thickness, (ROAD_M / lap.metresPerUnit) * k);
   c.beginPath();
   for (let i = 0; i < n; i++) c.lineTo(x(lap.x[i]), y(lap.y[i]));
@@ -170,7 +170,7 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
     const near = 7 * thickness;
     const far = near + (m % 500 ? 4 : 7);
     const [ox, oy] = [lap.outward.x[i], lap.outward.y[i]];
-    c.strokeStyle = m ? "#5e5e5e" : PALETTE.ink;
+    c.strokeStyle = m ? PALETTE.panelStrong : PALETTE.ink;
     c.lineWidth = m ? 1 : 2;
     c.beginPath();
     c.moveTo(x(lap.x[i]) - ox * (m ? near : -near), y(lap.y[i]) - oy * (m ? near : -near));
@@ -190,7 +190,7 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
     c.globalAlpha = wall;
     for (let i = picked[0]; i <= picked[1]; i++) {
       const [tx, ty] = wallTop(lap, lap.speed, i);
-      c.strokeStyle = lap.speed[i] < lap.refSpeed[i] - 2 ? PALETTE.lost : "#6d6d6d";
+      c.strokeStyle = lap.speed[i] < lap.refSpeed[i] - 2 ? PALETTE.lost : PALETTE.panelStrong;
       c.lineWidth = 1.2;
       c.beginPath();
       c.moveTo(x(lap.x[i] + lap.outward.x[i] * WALL_FOOT), y(lap.y[i] + lap.outward.y[i] * WALL_FOOT));
@@ -237,7 +237,7 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
     const corner = lap.corners[label.number - 1];
     const costly = corner.lossS > costlyS;
     const size = costly ? 16 : 14;
-    write(s, corner.name, label.x + 2, label.y + 14, { colour: costly ? PALETTE.ink : "#9a9a9a", size, weight: 600 });
+    write(s, corner.name, label.x + 2, label.y + 14, { colour: costly ? PALETTE.ink : PALETTE.inkDim, size, weight: 600 });
     if (costly && !state.corner) {
       write(s, formatSigned(corner.lossS), label.x + label.width - 2, label.y + 14, { colour: PALETTE.lost, size, weight: 600, align: "right" });
     }
@@ -246,7 +246,7 @@ export function drawTrack(s: Surface, lap: LapView, state: LapState, camera: Cam
   // Both cars at the same moment of their laps.
   const car = (metres: number, colour: string, radius: number) => {
     c.fillStyle = colour;
-    c.strokeStyle = "#020202";
+    c.strokeStyle = PALETTE.background;
     c.lineWidth = 2;
     c.beginPath();
     c.arc(x(valueAt(lap, lap.x, metres)), y(valueAt(lap, lap.y, metres)), radius, 0, 7);

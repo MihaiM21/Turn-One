@@ -10,7 +10,7 @@ import { usePlan } from "@/hooks/use-plan";
 import { rowClass } from "./menu-links";
 import { useShell } from "./shell-context";
 
-const item = "flex h-8 cursor-pointer items-center justify-between gap-4 rounded-key px-2.5 font-medium text-ink outline-none data-[highlighted]:bg-[#383838]";
+const item = "flex h-8 cursor-pointer items-center justify-between gap-4 rounded-key px-2.5 font-medium text-ink outline-none data-[highlighted]:bg-panel-edge";
 
 /**
  * Signs out and goes to the public site, with a fresh page: nothing of the driver's stays in memory, and the
@@ -32,8 +32,8 @@ export function AccountSummary() {
   return (
     <>
       <span className="block truncate font-semibold text-ink">{user?.username}</span>
-      <span className="block truncate text-[13px] text-ink-dim">{user?.email}</span>
-      <span className="mt-1 block text-[13px] text-ink-mid">
+      <span className="block truncate text-fine text-ink-dim">{user?.email}</span>
+      <span className="mt-1 block text-fine text-ink-mid">
         {coins.toLocaleString("en")} coins, {tokens.toLocaleString("en")} tokens
       </span>
     </>
@@ -52,14 +52,14 @@ export function AccountMenu() {
           {user?.username?.[0] ?? "?"}
         </span>
         <span className="min-w-0 truncate">{user?.username ?? "Your account"}</span>
-        <span className="ml-auto text-[13px] capitalize text-ink-dim">{plan === "BASIC" ? "Free" : plan.toLowerCase()}</span>
+        <span className="ml-auto text-fine capitalize text-ink-dim">{plan === "BASIC" ? "Free" : plan.toLowerCase()}</span>
       </Dropdown.Trigger>
       <Dropdown.Portal container={layers}>
-        <Dropdown.Content side="top" align="start" sideOffset={5} className="z-50 w-[232px] rounded bg-[#232323] p-1.5 text-sm text-ink shadow-[0_14px_44px_#000c]">
+        <Dropdown.Content side="top" align="start" sideOffset={5} className="z-50 w-[232px] rounded bg-panel-raised p-1.5 text-sm text-ink shadow-[0_14px_44px_#000c]">
           <Dropdown.Label className="px-2.5 pb-2 pt-1">
             <AccountSummary />
           </Dropdown.Label>
-          <Dropdown.Separator className="mx-1 mb-1.5 border-t border-[#3a3a3a]" />
+          <Dropdown.Separator className="mx-1 mb-1.5 border-t border-panel-edge" />
           <Dropdown.Item asChild className={item}>
             <Link href="/account">Account</Link>
           </Dropdown.Item>

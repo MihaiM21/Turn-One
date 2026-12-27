@@ -50,19 +50,24 @@ const COLUMNS: Column<AdminLap>[] = [
   { title: "Problems", isName: true, cell: (l) => <Problems lap={l} />, className: "w-full" },
 ];
 
-/** The first two by name; the rest are counted, and all of them are in the lap's panel. */
+const chip = "mr-1.5 whitespace-nowrap rounded-chip bg-panel-raised px-1.5 py-0.5 text-note text-ink-mid";
+
+/** The first two by name, or how many where there is no room; all of them are in the lap's panel. */
 function Problems({ lap }: { lap: AdminLap }) {
   if (!lap.problems.length) return lap.edit ? <span className="text-ink-dim">Changed by hand</span> : <None />;
   const names = lap.problems.map((p) => PROBLEMS[p].short);
   return (
-    <span title={names.join(", ")} className="whitespace-normal leading-tight">
-      {names.slice(0, 2).map((name) => (
-        <span key={name} className="mr-1.5 inline-block rounded-chip bg-panel-raised px-1.5 py-0.5 text-[0.9em] text-ink-mid">
-          {name}
-        </span>
-      ))}
-      {names.length > 2 ? <span className="text-ink-dim">+{names.length - 2}</span> : null}
-      {lap.edit ? <span className="text-ink-dim"> · Changed by hand</span> : null}
+    <span title={names.join(", ")} className="leading-tight">
+      <span className={cn(chip, "@[560px]:hidden")}>{names.length === 1 ? "1 problem" : `${names.length} problems`}</span>
+      <span className="hidden whitespace-normal @[560px]:inline">
+        {names.slice(0, 2).map((name) => (
+          <span key={name} className={cn(chip, "inline-block")}>
+            {name}
+          </span>
+        ))}
+        {names.length > 2 ? <span className="text-ink-dim">+{names.length - 2}</span> : null}
+        {lap.edit ? <span className="text-ink-dim"> · Changed by hand</span> : null}
+      </span>
     </span>
   );
 }
@@ -117,7 +122,7 @@ export function LapsPanel({ filters, onFilter, list, summary, picked, onPick, re
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-edge pb-2">
         <div className="min-w-0 flex-1 basis-[240px]">
           {known ? (
-            <p className="text-[1.07em] leading-snug text-ink">{summaryLine(known)}</p>
+            <p className="text-lead leading-snug text-ink">{summaryLine(known)}</p>
           ) : list.error ? null : (
             <p className="text-ink-mid">{summary.error ? problemText(summary.error, "The count of problems didn’t load.") : "Counting the laps…"}</p>
           )}

@@ -64,7 +64,7 @@ function Frame({ children }: { children: ReactNode }) {
         <SideMenu />
         <div className="flex min-h-dvh min-w-0 flex-col max-stage:pb-[calc(54px+env(safe-area-inset-bottom))]">
           <TopBar barRef={setBar} />
-          <div id="content" tabIndex={-1} className="flex-1 bg-background text-base font-normal text-foreground outline-none">
+          <div id="content" tabIndex={-1} className="flex-1 bg-panel text-base font-normal text-foreground outline-none">
             <ClosedLine />
             {children}
           </div>
@@ -83,7 +83,7 @@ const footerLink = "transition-colors hover:text-ink";
 /** Left out on pages that fill the screen with panels (`data-desk`). */
 function AppFooter() {
   return (
-    <footer className="bg-background px-4 pb-6 pt-10 text-[13px] text-ink-dim group-has-[[data-desk]]/app:hidden sm:px-6 lg:px-8">
+    <footer className="bg-panel px-4 pb-6 pt-6 text-fine text-ink-dim group-has-[[data-desk]]/app:hidden sm:px-6 lg:px-8">
       <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
         <li>
           <Link href="/contact" className={footerLink}>
@@ -104,7 +104,7 @@ function AppFooter() {
           <CookieSettingsButton className={footerLink} />
         </li>
       </ul>
-      <LegalDisclaimer className="mt-3 max-w-[90ch] !text-[13px] !text-ink-dim" />
+      <LegalDisclaimer className="mt-3 max-w-[90ch] !text-fine !text-ink-dim" />
     </footer>
   );
 }

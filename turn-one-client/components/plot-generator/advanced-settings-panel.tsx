@@ -44,7 +44,7 @@ const TOGGLES = [
 export function AdvancedSettingsPanel({ open, onOpenChange, settings, onChange, appearanceFootnote, children }: AdvancedSettingsPanelProps) {
   return (
     <div className="border-t border-panel-line">
-      <button type="button" aria-expanded={open} onClick={() => onOpenChange(!open)} className="flex h-10 w-full items-center justify-between px-3 text-left font-semibold hover:bg-[#151515] lg:h-9">
+      <button type="button" aria-expanded={open} onClick={() => onOpenChange(!open)} className="flex h-11 w-full items-center justify-between px-edge text-left font-semibold hover:bg-panel lg:h-9">
         Advanced settings
         <span aria-hidden="true" className="text-ink-dim">{open ? "▴" : "▾"}</span>
       </button>

@@ -13,7 +13,7 @@ const row = "border-t border-panel-line py-3 last:border-b";
 function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
     <section className="mt-11">
-      <h2 className="text-[19px] font-semibold text-ink">{title}</h2>
+      <h2 className="text-xl font-semibold text-ink">{title}</h2>
       {text ? <p className="mt-1 text-pretty text-ink-mid">{text}</p> : null}
       <div className="mt-3.5">{children}</div>
     </section>
@@ -28,7 +28,7 @@ function Rows({ rows }: { rows: DocsRow[] }) {
         <div key={name} className={`${row} grid gap-x-6 gap-y-0.5 sm:grid-cols-[150px_minmax(0,1fr)]`}>
           <dt className="font-semibold text-ink">
             {href ? (
-              <Link href={href} className={linkClass}>
+              <Link href={href} className={`${linkClass} inline-flex min-h-6 items-center max-lg:min-h-11`}>
                 {name}
               </Link>
             ) : (
@@ -45,15 +45,16 @@ function Rows({ rows }: { rows: DocsRow[] }) {
 /** How to get a first lap, what is where, and what to do when something isn't right. */
 export function DocsPage() {
   return (
-    <div className="max-w-[760px] px-4 pb-6 pt-6 text-[15px] font-medium leading-snug sm:px-6 lg:px-8 lg:pt-8">
-      <h1 className="text-2xl font-semibold tracking-[-0.01em] text-ink lg:text-[28px]">{DOCS.title}</h1>
+    <div className="screen m-[var(--desk-gap)] px-4 pb-6 pt-6 text-body font-medium leading-snug sm:px-6 lg:px-8 lg:pt-8">
+      <div className="max-w-[760px]">
+      <h1 className="text-2xl font-semibold tracking-[-0.01em] text-ink lg:text-3xl">{DOCS.title}</h1>
       <p className="mt-1.5 text-pretty text-ink-mid">{DOCS.text}</p>
 
       <Section title="Your first lap">
         <ol>
           {SETUP_STEPS.map((step, i) => (
             <li key={step.title} className={`${row} grid grid-cols-[28px_minmax(0,1fr)]`}>
-              <span className="font-figures text-[17px] font-semibold text-ink-dim">{i + 1}</span>
+              <span className="font-figures text-title font-semibold text-ink-dim">{i + 1}</span>
               <div>
                 <h3 className="font-semibold text-ink">{step.title}</h3>
                 <p className="mt-0.5 text-pretty text-ink-mid">{step.description}</p>
@@ -108,6 +109,7 @@ export function DocsPage() {
           .
         </p>
       </Section>
+      </div>
     </div>
   );
 }

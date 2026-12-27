@@ -140,7 +140,7 @@ function AccountForm({ applies, onBack }: { applies: boolean; onBack: () => void
         </div>
         <FormNote problem={problem} />
       </form>
-      <p className="text-[15px] text-bone-dim">
+      <p className="text-body text-bone-dim">
         With an account you agree to the{" "}
         <Link href="/terms" className={quietLink}>
           Terms

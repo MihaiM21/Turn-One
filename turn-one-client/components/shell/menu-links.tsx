@@ -59,7 +59,7 @@ export function LinkCard({ onNavigate }: { onNavigate?: () => void }) {
         className={cn("mt-1.5 size-[7px] rounded-full", link.kind === "online" ? "bg-gained" : link.kind === "none" ? "bg-crimson" : "bg-ink-dim")}
       />
       <span className="truncate font-semibold text-ink">{title}</span>
-      <span className="col-start-2 truncate text-[13px] text-ink-dim">{text}</span>
+      <span className="col-start-2 truncate text-fine text-ink-dim">{text}</span>
     </Link>
   );
 }

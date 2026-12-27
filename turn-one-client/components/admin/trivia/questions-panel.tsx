@@ -55,7 +55,7 @@ export function QuestionsPanel({ questions, filters, write, picked, onPick }: Qu
         <PanelNote>There is no question yet.</PanelNote>
       ) : (
         <>
-          <p className="px-edge pb-2 text-[1.07em] leading-snug text-ink">
+          <p className="px-edge pb-2 text-lead leading-snug text-ink">
             {count(all.length, "question")}, worth {count(totals.coins, "coin")} and {groupThousands(totals.experience)} XP in all.
           </p>
           <Choices label="How hard">

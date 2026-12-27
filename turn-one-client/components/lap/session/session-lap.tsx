@@ -122,9 +122,9 @@ export function SessionLap({ id }: { id: string }) {
     <div data-crowded className="flex min-w-0 flex-1 items-center gap-2 stage:max-xl:gap-1.5 max-stage:flex-wrap max-stage:px-2 max-stage:pb-2.5">
       <h1 className="flex min-w-0 items-center max-stage:flex-1">
         <span className={cn("min-w-0 px-1.5", barCell, barMarkWide)}>
-          <span className={cn("truncate py-1 group-has-[[data-crowded]]/bar:max-xl:text-[22px] group-has-[[data-crowded]]/bar:min-[1400px]:max-[91rem]:text-[22px]", barTitle)}>{track}</span>
+          <span className={cn("truncate py-1 group-has-[[data-crowded]]/bar:max-xl:text-xl group-has-[[data-crowded]]/bar:min-[1400px]:max-[91rem]:text-xl", barTitle)}>{track}</span>
         </span>
-        <span className="-ml-1.5 hidden flex-none text-[15px] font-medium text-ink-dim min-[95rem]:inline">, {format(new Date(session.startedAt), "d MMM")}</span>
+        <span className="-ml-1.5 hidden flex-none text-body font-medium text-ink-dim min-[95rem]:inline">, {format(new Date(session.startedAt), "d MMM")}</span>
         <span className="sr-only">
           , lap {picked?.lap}
           {picked?.ref ? ` against lap ${picked.ref}` : null}
@@ -133,7 +133,7 @@ export function SessionLap({ id }: { id: string }) {
       {session.isActive ? <span className="flex-none font-semibold text-gained">Live</span> : null}
       {view && !isWide ? <LapGap lap={view} /> : null}
       {picked ? (
-        <div className="flex min-w-0 flex-none items-center gap-2 max-stage:w-full stage:max-xl:gap-1.5 stage:max-xl:[&>label]:text-[13px]">
+        <div className="flex min-w-0 flex-none items-center gap-2 max-stage:w-full stage:max-xl:gap-1.5 stage:max-xl:[&>label]:text-fine">
           <Select label="Lap to read" hideLabel value={picked.lap} options={byNumber.map((l) => ({ value: l.lapNumber, label: nameOf(l) }))} onChange={read} className={cn("max-stage:min-w-0 max-stage:flex-1", barKey)} />
           <span className="flex-none text-ink-dim">against</span>
           <Select
@@ -248,9 +248,9 @@ const ToSessions = () => (
 /** The page while there is no lap to show. */
 function Page({ head, children }: { head?: ReactNode; children: ReactNode }) {
   return (
-    <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
+    <div data-desk className="flex flex-col bg-panel p-[var(--desk-gap)] text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
       {head}
-      <p role="status" className="min-h-[60dvh] flex-1 bg-background px-edge py-2.5 text-[15px] leading-snug text-ink-mid">
+      <p role="status" className="min-h-[60dvh] flex-1 bg-background px-edge py-2.5 text-body leading-snug text-ink-mid">
         {children}
       </p>
     </div>

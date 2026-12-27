@@ -56,7 +56,7 @@ export function DataTable<Row>({ columns, rows, rowKey, sort: initial, isPicked,
               scope="col"
               aria-sort={sort?.by === column.title ? (sort.descending ? "descending" : "ascending") : undefined}
               className={cn(
-                "sticky top-0 z-1 bg-background pb-2 pr-3 align-bottom text-[0.94em] font-medium leading-tight text-ink-dim first:pl-edge last:pr-edge",
+                "sticky top-0 z-1 bg-background pb-2 pr-edge align-bottom text-note font-medium leading-tight text-ink-dim first:pl-edge last:pr-edge",
                 column.isName ? "text-left" : "text-right",
                 column.className,
               )}
@@ -65,7 +65,7 @@ export function DataTable<Row>({ columns, rows, rowKey, sort: initial, isPicked,
                 <button
                   type="button"
                   onClick={() => setSort({ by: column.title, descending: sort?.by === column.title ? !sort.descending : !(column.isName || column.isLowFirst) })}
-                  className={cn("hover:text-ink", column.isName ? "text-left" : "text-right", sort?.by === column.title && "text-ink")}
+                  className={cn("-my-1 min-h-8 hover:text-ink lg:min-h-6", column.isName ? "text-left" : "text-right", sort?.by === column.title && "text-ink")}
                 >
                   {column.title}
                   {sort?.by === column.title ? <span aria-hidden="true">{sort.descending ? " ▾" : " ▴"}</span> : null}
@@ -90,7 +90,7 @@ export function DataTable<Row>({ columns, rows, rowKey, sort: initial, isPicked,
               <td
                 key={column.title}
                 className={cn(
-                  "h-[var(--row,32px)] whitespace-nowrap border-t border-panel-line pr-3 first:pl-edge last:pr-edge",
+                  "h-[var(--row,32px)] whitespace-nowrap border-t border-panel-line pr-edge first:pl-edge last:pr-edge",
                   column.isName ? "text-left" : "text-right",
                   column.className,
                 )}

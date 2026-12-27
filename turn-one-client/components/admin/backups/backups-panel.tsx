@@ -16,7 +16,7 @@ import { BACKUPS_PANELS } from "@/lib/workbench/levels";
 import { DownloadDialog } from "./download-dialog";
 
 const when = (at: string) => format(new Date(at), "d MMM, HH:mm");
-const rowButton = "h-8 rounded-key bg-panel-raised px-2.5 font-sans text-[13px] font-semibold hover:bg-panel-active lg:h-6";
+const rowButton = cn(buttonClass, "h-9 px-2.5 font-sans text-fine lg:h-7");
 
 interface BackupsPanelProps {
   overview: ReturnType<typeof useAnswer<BackupOverview>>;
@@ -96,7 +96,7 @@ export function BackupsPanel({ overview, leftOut, onRestore }: BackupsPanelProps
   return (
     <Panel title={BACKUPS_PANELS.backups} className="flex-1">
       <div className="px-edge pb-3">
-        <p className="max-w-[60ch] text-pretty text-[1.07em] leading-snug text-ink-mid">One file with everything Turn One keeps: accounts, laps, raw data and uploaded files.</p>
+        <p className="max-w-[60ch] text-pretty text-lead leading-snug text-ink-mid">One file with everything Turn One keeps: accounts, laps, raw data and uploaded files.</p>
         <button type="button" disabled={!data || !!running || isStarting} onClick={() => void make()} className={cn(mainButtonClass, "mt-2.5")}>
           {(running && running.origin !== "copied") || isStarting ? "Making a backup…" : "Make a backup"}
         </button>

@@ -22,7 +22,7 @@ export function ClosedLine() {
 
   if (!isClosed) return null;
   return (
-    <p role="status" className="border-b border-panel-line bg-panel-raised px-edge py-2 text-[13px] font-medium text-ink">
+    <p role="status" className="border-b border-panel-line bg-panel-raised px-edge py-2 text-fine font-medium text-ink">
       Turn One is closed for a few minutes. Your laps on Turn One Link are safe.
     </p>
   );

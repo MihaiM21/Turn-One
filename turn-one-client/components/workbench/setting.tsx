@@ -22,9 +22,9 @@ export function Switch({ label, isOn, onChange }: { label: string; isOn: boolean
       aria-checked={isOn}
       aria-label={label}
       onClick={() => onChange(!isOn)}
-      className="group/switch grid h-10 flex-none place-items-center lg:h-8"
+      className="group/switch grid h-11 flex-none place-items-center lg:h-8"
     >
-      <span className="block h-5 w-9 rounded-full bg-[#64615f] p-0.5 transition-colors group-aria-checked/switch:bg-ink">
+      <span className="block h-5 w-9 rounded-full bg-panel-strong p-0.5 transition-colors group-aria-checked/switch:bg-ink">
         <span className="block size-4 rounded-full bg-black transition-[translate,background-color] group-aria-checked/switch:translate-x-4 group-aria-checked/switch:bg-black" />
       </span>
     </button>

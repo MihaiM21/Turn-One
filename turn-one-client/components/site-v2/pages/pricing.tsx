@@ -38,7 +38,7 @@ const line = "border-t border-bone/15 px-1 py-3 stage:px-2 stage:py-3.5";
 
 function PlanTable() {
   return (
-    <table className="w-full table-fixed border-collapse text-[15px] stage:text-[17px]">
+    <table className="w-full table-fixed border-collapse text-body stage:text-title">
       <colgroup>
         <col className="w-[37%]" />
         <col span={3} />
@@ -50,7 +50,7 @@ function PlanTable() {
             <th key={plan.name} scope="col" className="font-display px-0.5 pb-4 align-bottom text-xs leading-none tracking-normal text-bone stage:px-2 stage:text-2xl">
               {plan.name}
               <span className="mt-1.5 block text-[clamp(1.6rem,4.6vw,4.4rem)]">{plan.price}</span>
-              <span className="block pt-1 font-sans text-[13px] font-medium normal-case text-bone-dim">a month</span>
+              <span className="block pt-1 font-sans text-fine font-medium normal-case text-bone-dim">a month</span>
             </th>
           ))}
         </tr>
@@ -75,7 +75,7 @@ function PlanTable() {
 
 const Has = ({ it }: { it: boolean }) => (
   <>
-    <span aria-hidden="true" className={cn("inline-block size-3 rounded-full", it ? "bg-white" : "ring-[1.5px] ring-inset ring-[#555]")} />
+    <span aria-hidden="true" className={cn("inline-block size-3 rounded-full", it ? "bg-white" : "ring-[1.5px] ring-inset ring-panel-strong")} />
     <span className="sr-only">{it ? "Included" : "Not included"}</span>
   </>
 );

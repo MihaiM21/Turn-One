@@ -60,11 +60,11 @@ export function CornerTable({ data, laps }: { data: CornerCompareDto; laps: Corn
       <table className="w-full border-collapse font-figures">
         <thead>
           <tr className="text-ink-dim">
-            <th scope="col" className="sticky top-0 z-1 bg-background pb-1.5 pl-3 pr-2.5 text-left font-medium">
+            <th scope="col" className="sticky top-0 z-1 bg-background pb-1.5 pl-edge pr-2.5 text-left font-medium">
               Corner
             </th>
             {laps.map((l, i) => (
-              <th key={l.id} scope="col" className="sticky top-0 z-1 whitespace-nowrap bg-background pb-1.5 pr-3 text-left font-medium">
+              <th key={l.id} scope="col" className="sticky top-0 z-1 whitespace-nowrap bg-background pb-1.5 pr-edge text-left font-medium">
                 <span aria-hidden="true" className="mr-1.5 inline-block size-2.5 rounded-full" style={{ background: l.color }} />
                 {l.label}
                 {i === 0 ? ", reference" : ""}
@@ -79,16 +79,16 @@ export function CornerTable({ data, laps }: { data: CornerCompareDto; laps: Corn
             const zoom = () => ref && setZoom([ref.entryM - 80, ref.exitM + 80]);
             const name = row.name ?? `T${row.refIndex + 1}`;
             return (
-              <tr key={row.refIndex} onClick={zoom} className={cn("cursor-pointer border-t border-panel-line align-top hover:bg-[#151515]", isAt && "bg-[#242424] hover:bg-[#242424]")}>
-                <th scope="row" className="py-1.5 pl-3 pr-2.5 text-left font-semibold">
-                  <button type="button" aria-label={`Zoom the traces to ${name}`} onClick={(e) => (e.stopPropagation(), zoom())}>
+              <tr key={row.refIndex} onClick={zoom} className={cn("cursor-pointer border-t border-panel-line align-top hover:bg-panel", isAt && "bg-panel-raised hover:bg-panel-raised")}>
+                <th scope="row" className="py-1.5 pl-edge pr-2.5 text-left font-semibold">
+                  <button type="button" className="min-h-6 max-lg:min-h-11" aria-label={`Zoom the traces to ${name}`} onClick={(e) => (e.stopPropagation(), zoom())}>
                     {name}
                   </button>
                 </th>
                 {laps.map((l, i) => {
                   const corner = row.perLap[i];
                   return (
-                    <td key={l.id} className="whitespace-nowrap py-1.5 pr-3">
+                    <td key={l.id} className="whitespace-nowrap py-1.5 pr-edge">
                       {corner ? (
                         <Cell
                           corner={corner}

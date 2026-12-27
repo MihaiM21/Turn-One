@@ -36,7 +36,7 @@ export function SceneList({ items }: { items: SceneListItem[] }) {
             )}
           >
             <span className="font-display block text-[clamp(2rem,3.2vw,3.1rem)] leading-[0.95] tracking-normal text-bone">{item.name}</span>
-            <span className="mt-1 block max-w-[44ch] text-[17px] text-[#cbc4b8]">{item.text}</span>
+            <span className="mt-1 block max-w-[44ch] text-title text-bone-mid">{item.text}</span>
           </Link>
         </li>
       ))}

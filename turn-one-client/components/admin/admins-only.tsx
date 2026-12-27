@@ -24,7 +24,7 @@ export function AdminsOnly({ title, children }: { title: string; children: React
       <InBar>
         <PageHead isTitle />
       </InBar>
-      <div data-desk className="flex flex-col bg-panel text-sm font-medium text-ink stage:h-[calc(100dvh-50px)]">
+      <div data-desk className="flex flex-col bg-panel p-[var(--desk-gap)] text-sm font-medium text-ink stage:h-[calc(100dvh-var(--bar))]">
         <Panel title={title} className="flex-1">
           <PanelNote>This page is for admins.</PanelNote>
         </Panel>

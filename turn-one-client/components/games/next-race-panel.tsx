@@ -37,25 +37,25 @@ export function NextRacePanel() {
   return (
     <Panel title={WEEK_PANELS.next} className="flex-1">
       <div className="px-edge pb-3.5 pt-1">
-        <h2 className="text-[1.6em] font-semibold leading-tight">{weekend.grandPrix}</h2>
+        <h2 className="text-figure font-semibold leading-tight">{weekend.grandPrix}</h2>
         <p className="text-ink-mid">
           {weekend.circuit}, {weekend.country}
         </p>
         <p className="mt-3 text-ink-dim">
           {session.name} {isLive ? "ends" : "starts"} in
         </p>
-        <p className="font-figures text-[1.42em] font-semibold leading-tight">{countdown(isLive ? session.endTime : session.startTime, now)}</p>
+        <p className="font-figures text-figure font-semibold leading-tight">{countdown(isLive ? session.endTime : session.startTime, now)}</p>
       </div>
       <table className="w-full border-collapse font-figures">
         <thead>
-          <tr className="text-[0.94em] text-ink-dim">
-            <th scope="col" className="pb-1.5 pl-3 text-left font-medium">
+          <tr className="text-note text-ink-dim">
+            <th scope="col" className="pb-1.5 pl-edge text-left font-medium">
               Session
             </th>
             <th scope="col" className="pb-1.5 pr-2.5 text-right font-medium">
               Your time
             </th>
-            <th scope="col" className="pb-1.5 pr-3 text-right font-medium">
+            <th scope="col" className="pb-1.5 pr-edge text-right font-medium">
               <span className="sr-only">State</span>
             </th>
           </tr>
@@ -64,12 +64,12 @@ export function NextRacePanel() {
           {weekend.sessions.map((s) => {
             const state = sessionState(s, now);
             return (
-              <tr key={s.name} className={cn(state === "done" && "text-ink-dim", s === session && "bg-[#242424]")}>
-                <th scope="row" className="h-[2.15em] border-t border-panel-line pl-3 pr-2.5 text-left font-semibold">
+              <tr key={s.name} className={cn(state === "done" && "text-ink-dim", s === session && "bg-panel-raised")}>
+                <th scope="row" className="h-[var(--row,32px)] border-t border-panel-line pl-edge pr-2.5 text-left font-semibold">
                   {s.name}
                 </th>
                 <td className="border-t border-panel-line pr-2.5 text-right">{format(s.startTime, "EEE d MMM, HH:mm")}</td>
-                <td className="whitespace-nowrap border-t border-panel-line pr-3 text-right">{s === session && state === "ahead" ? "Next" : STATE[state]}</td>
+                <td className="whitespace-nowrap border-t border-panel-line pr-edge text-right">{s === session && state === "ahead" ? "Next" : STATE[state]}</td>
               </tr>
             );
           })}

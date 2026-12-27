@@ -6,6 +6,6 @@ import { LEVELS, type LevelId } from "@/lib/workbench/levels";
 
 export default function Page() {
   // Drawn here: the browser doesn't need the sample lap for it.
-  const sketches = Object.fromEntries(LEVELS.map(({ id, layout }) => [id, <LevelSketch key={id} layout={layout} className="block w-full bg-[#262626]" />])) as Record<LevelId, ReactNode>;
+  const sketches = Object.fromEntries(LEVELS.map(({ id, layout }) => [id, <LevelSketch key={id} layout={layout} className="block w-full bg-panel-raised" />])) as Record<LevelId, ReactNode>;
   return <SettingsDesk sketches={sketches} />;
 }

@@ -79,7 +79,7 @@ function Results({ race, settled, onSettled }: { race: Race; settled: Settled | 
   return (
     <div className="pb-3">
       <div className="px-edge">
-        <p className="text-[1.15em] font-semibold leading-snug text-ink">{race.name}</p>
+        <p className="text-lead font-semibold leading-snug text-ink">{race.name}</p>
         <p className="leading-snug text-ink-mid">
           {race.place}
           {race.startsAt ? `, ${dayAndTime(race.startsAt)}` : ""}

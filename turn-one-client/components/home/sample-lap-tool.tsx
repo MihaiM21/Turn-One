@@ -13,7 +13,7 @@ export function SampleLapTool({ name, against }: { name: string; against: string
           <strong className="font-semibold text-ink">{name}.</strong> {against}
         </>
       }
-      className="gutter-bleed overflow-hidden ring-1 ring-panel-active stage:mx-0 stage:h-[min(760px,84vh)] stage:rounded-[10px]"
+      className="gutter-bleed overflow-hidden ring-1 ring-panel-active stage:mx-0 stage:h-[min(760px,84vh)] stage:rounded-card"
     />
   );
 }

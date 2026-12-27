@@ -52,13 +52,13 @@ export function Search({ isOpen, onOpenChange }: SearchProps) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed left-1/2 top-[11vh] z-50 w-[min(540px,calc(100vw-24px))] -translate-x-1/2 overflow-hidden rounded-[5px] bg-[#1e1e1e] text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
+          className="fixed left-1/2 top-[11vh] z-50 w-[min(540px,calc(100vw-24px))] -translate-x-1/2 overflow-hidden rounded-card bg-panel-raised text-sm text-ink shadow-[0_24px_80px_#000] outline-none"
         >
           <Dialog.Title className="sr-only">Search</Dialog.Title>
           <Command loop label="Search" filter={(_, query, [title, ...others] = []) => searchScore(query, title, others.join(" "))}>
             <Command.Input
               placeholder={onThisPage.length ? "Go to a page, a corner or a panel" : "Go to a page or a session"}
-              className="h-[50px] w-full border-b border-[#333] bg-transparent px-4 text-[17px] outline-none placeholder:text-ink-dim"
+              className="h-[50px] w-full border-b border-panel-line bg-transparent px-4 text-title outline-none placeholder:text-ink-dim"
             />
             <Command.List className="max-h-[46vh] overflow-auto p-1.5 [scrollbar-color:#4a4a4a_transparent] [scrollbar-width:thin]">
               <Command.Empty className="px-2.5 py-2 text-ink-dim">Nothing by that name</Command.Empty>
@@ -66,7 +66,7 @@ export function Search({ isOpen, onOpenChange }: SearchProps) {
                 <Command.Group
                   key={group.title}
                   heading={group.title}
-                  className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:text-[13px] [&_[cmdk-group-heading]]:text-ink-dim"
+                  className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2.5 [&_[cmdk-group-heading]]:text-fine [&_[cmdk-group-heading]]:text-ink-dim"
                 >
                   {group.commands.map((command, i) => (
                     <Command.Item
@@ -78,7 +78,7 @@ export function Search({ isOpen, onOpenChange }: SearchProps) {
                         onOpenChange(false);
                         command.run();
                       }}
-                      className="flex h-[34px] cursor-pointer items-center justify-between gap-4 rounded-key px-2.5 font-medium data-[selected=true]:bg-[#383838]"
+                      className="flex h-11 cursor-pointer lg:h-9 items-center justify-between gap-4 rounded-key px-2.5 font-medium data-[selected=true]:bg-panel-edge"
                     >
                       <span className="truncate">{command.title}</span>
                       {command.hint ? <span className="flex-none text-ink-dim">{command.hint}</span> : null}
