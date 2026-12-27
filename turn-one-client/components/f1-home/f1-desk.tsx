@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { FocusNotice } from "@/components/app-home/focus-notice";
 import { linkClass } from "@/components/workbench/button";
+import { NextPanel } from "@/components/f1-calendar/next-panel";
 import { Desk } from "@/components/workbench/desk";
 import { useFocus } from "@/hooks/use-focus";
 import { useLatestSession } from "@/hooks/use-latest-session";
@@ -20,6 +21,8 @@ export function F1Desk({ isHome = false }: { isHome?: boolean }) {
   const { focus } = useFocus();
   const panel = (id: F1PanelId): { node: ReactNode; stacked?: string } => {
     switch (id) {
+      case "next":
+        return { node: <NextPanel isShort /> };
       case "result":
         return { node: <ResultPanel latest={latest} /> };
       case "speeds":

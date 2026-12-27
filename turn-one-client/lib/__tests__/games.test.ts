@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countdown, nextSession, racesAhead, sessionState } from "@/lib/games/calendar";
+import { countdown, nextSession, racesAhead, sessionState } from "@/lib/f1/calendar";
 import { dnfProblem, filterPredictions, lapProblem, NO_PICKS, payout, pickLines, readStatus, toPrediction } from "@/lib/games/predictions";
 import { panelForTab } from "@/lib/games/tabs";
 import { PredictionStatus, type Prediction } from "@/types/game-types";

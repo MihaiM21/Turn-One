@@ -282,9 +282,16 @@ export const TIMING_PANELS: Record<TimingPanelId, string> = { timing: "Timing", 
 
 export const TIMING_LAYOUTS = always(row<TimingPanelId>([0.62, "timing"], [0.38, column<TimingPanelId>([0.36, "track"], [0.16, "weather"], [0.28, "control"], [0.2, "radio"])]));
 
-export type F1PanelId = "result" | "speeds" | "drivers" | "teams" | "best" | "plots";
+export type CalendarPanelId = "next" | "weekend" | "season";
+
+export const CALENDAR_PANELS: Record<CalendarPanelId, string> = { next: "Next session", weekend: "Timetable", season: "2027 season" };
+
+export const CALENDAR_LAYOUTS = always(row<CalendarPanelId>([0.46, column<CalendarPanelId>([0.27, "next"], [0.73, "weekend"])], [0.54, "season"]));
+
+export type F1PanelId = "next" | "result" | "speeds" | "drivers" | "teams" | "best" | "plots";
 
 export const F1_PANELS: Record<F1PanelId, string> = {
+  next: "Next session",
   result: "Result",
   speeds: "Top speeds, km/h",
   drivers: "Drivers’ championship",
@@ -295,7 +302,7 @@ export const F1_PANELS: Record<F1PanelId, string> = {
 
 export const F1_LAYOUTS = always(
   row<F1PanelId>(
-    [0.32, "result"],
+    [0.32, column<F1PanelId>([0.2, "next"], [0.8, "result"])],
     [0.68, column<F1PanelId>([0.52, row<F1PanelId>([0.54, "speeds"], [0.46, "drivers"])], [0.48, row<F1PanelId>([0.54, "plots"], [0.46, "teams"])])],
   ),
 );

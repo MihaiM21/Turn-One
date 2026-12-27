@@ -10,6 +10,7 @@ export const SITE_NAV: SiteLink[] = [
   { href: "/download", label: "Turn One Link" },
   { href: "/pricing", label: "Pricing" },
   { href: "/news", label: "News" },
+  { href: "/calendar", label: "Calendar" },
   { href: "/f1", label: "F1 Archive" },
   { href: "/company", label: "Company" },
 ];
