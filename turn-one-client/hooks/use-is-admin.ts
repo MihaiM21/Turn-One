@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 
 const ROLE_CLAIM = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
 
-/** True when the stored JWT carries the ADMIN role. UI only; the backend enforces [Authorize(Roles = "Admin")]. */
+/** What the token says, until the server has answered who this is. UI only; the backend enforces the role. */
 function tokenIsAdmin(): boolean {
   const token = localStorage.getItem("token");
   if (!token) return false;
@@ -22,6 +22,6 @@ function tokenIsAdmin(): boolean {
 export function useIsAdmin(): boolean {
   const { user } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
-  useEffect(() => setIsAdmin(user?.role === "ADMIN" || tokenIsAdmin()), [user]);
+  useEffect(() => setIsAdmin(user ? user.role === "ADMIN" : tokenIsAdmin()), [user]);
   return isAdmin;
 }

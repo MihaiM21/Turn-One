@@ -28,7 +28,7 @@ export function PasswordPanel({ email }: { email: string }) {
     setAnswer(null);
     try {
       await changeUserPassword(getAuthToken() ?? "", typed);
-      setAnswer({ isProblem: false, text: "Your password is changed." });
+      setAnswer({ isProblem: false, text: "Your password is changed. Every other browser is signed out; Turn One Link stays signed in." });
       setTyped(EMPTY);
     } catch (error) {
       setAnswer({ isProblem: true, text: serverSentence(error, "Your password wasn’t changed. Try again.") });

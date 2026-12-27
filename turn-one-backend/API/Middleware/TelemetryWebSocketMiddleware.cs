@@ -64,17 +64,15 @@ public class TelemetryWebSocketMiddleware
                     return;
                 }
 
-                var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier);
-                if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+                // The account and its plan as they are now (H-12), not as they were when the token was issued.
+                var accounts = context.RequestServices.GetRequiredService<API.Security.AccountLookup>();
+                if (!await API.Security.Sessions.IsCurrentAsync(principal, accounts)
+                    || !Guid.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId)
+                    || await accounts.GetAsync(userId) is not { Plan: var plan })
                 {
                     await CloseUnauthorizedAsync(webSocket);
                     return;
                 }
-
-                // The plan as it is now (H-12), not as it was when the token was issued.
-                var plans = context.RequestServices.GetRequiredService<API.Security.PlanLookup>();
-                var plan = await plans.GetAsync(userId)
-                           ?? (Enum.TryParse<PlanType>(principal.FindFirst("Plan")?.Value, out var p) ? p : PlanType.BASIC);
 
                 var modeQuery = context.Request.Query["mode"].ToString().ToLower();
                 var mode = modeQuery == "live" ? TelemetryMode.ExtremeLive : TelemetryMode.Normal;

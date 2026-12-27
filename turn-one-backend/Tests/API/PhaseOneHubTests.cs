@@ -12,6 +12,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Tests.Fixtures;
 
 namespace Tests.API;
 
@@ -41,8 +42,8 @@ public class PhaseOneHubTests
     public async Task Requests_Use_The_Plan_In_The_Database_Not_The_Token()
     {
         var (sp, userId) = Db(nameof(Requests_Use_The_Plan_In_The_Database_Not_The_Token), PlanType.PRO);
-        var lookup = new PlanLookup(new MemoryCache(new MemoryCacheOptions()), sp.GetRequiredService<IServiceScopeFactory>());
-        var transform = new PlanClaimsTransformation(lookup);
+        var lookup = new AccountLookup(new MemoryCache(new MemoryCacheOptions()), sp.GetRequiredService<IServiceScopeFactory>(), Accounts.NoRestores());
+        var transform = new AccountClaimsTransformation(lookup);
 
         // Token still says BASIC (issued before the upgrade).
         var principal = await transform.TransformAsync(Token(userId, "BASIC"));
@@ -55,8 +56,8 @@ public class PhaseOneHubTests
     public async Task A_Plan_Change_Shows_Up_After_Forget()
     {
         var (sp, userId) = Db(nameof(A_Plan_Change_Shows_Up_After_Forget), PlanType.BASIC);
-        var lookup = new PlanLookup(new MemoryCache(new MemoryCacheOptions()), sp.GetRequiredService<IServiceScopeFactory>());
-        (await lookup.GetAsync(userId)).Should().Be(PlanType.BASIC);
+        var lookup = new AccountLookup(new MemoryCache(new MemoryCacheOptions()), sp.GetRequiredService<IServiceScopeFactory>(), Accounts.NoRestores());
+        (await lookup.GetAsync(userId))!.Plan.Should().Be(PlanType.BASIC);
 
         using (var scope = sp.CreateScope())
         {
@@ -65,9 +66,9 @@ public class PhaseOneHubTests
             await db.SaveChangesAsync();
         }
 
-        (await lookup.GetAsync(userId)).Should().Be(PlanType.BASIC); // cached
+        (await lookup.GetAsync(userId))!.Plan.Should().Be(PlanType.BASIC); // cached
         lookup.Forget(userId);
-        (await lookup.GetAsync(userId)).Should().Be(PlanType.ELITE);
+        (await lookup.GetAsync(userId))!.Plan.Should().Be(PlanType.ELITE);
         (await lookup.GetAsync(Guid.NewGuid())).Should().BeNull();
     }
 

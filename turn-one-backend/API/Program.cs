@@ -152,8 +152,9 @@ builder.Services.AddCors(options =>
 });
 
 // Add DbContext configuration for PostgreSQL
-builder.Services.AddDbContext<TurnOneDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<TurnOneDbContext>((services, options) => options
+    .UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+    .AddInterceptors(services.GetRequiredService<API.Security.AccountChanges>()));
 
 // Add health checks
 builder.Services.AddHealthChecks()
@@ -264,26 +265,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 Console.WriteLine($"Authentication failed: {context.Exception.Message}");
                 return Task.CompletedTask;
             },
-            OnTokenValidated = context =>
-            {
-                // After a restore everybody signs in again.
-                if (context.HttpContext.RequestServices.GetRequiredService<RestoreStore>().IsTokenTooOld(context.SecurityToken.ValidFrom))
-                {
-                    context.Fail("This token is from before the data was restored.");
-                    return Task.CompletedTask;
-                }
-
-                // Scoped tokens (overlay) are only valid on the paths their scope allows.
-                if (context.Principal != null)
-                {
-                    var scope = API.Security.TokenScopes.GetScope(context.Principal);
-                    if (scope != null && !API.Security.TokenScopes.IsAllowedPath(scope, context.HttpContext.Request.Path))
-                    {
-                        context.Fail($"Token scope '{scope}' is not valid for this endpoint.");
-                    }
-                }
-                return Task.CompletedTask;
-            }
+            OnTokenValidated = API.Security.Sessions.CheckAsync
         };
 
 
@@ -301,11 +283,12 @@ builder.Services.AddScoped<ILapAnalyticsService, LapAnalyticsService>();
 builder.Services.AddScoped<IOverlayTokenService, OverlayTokenService>();
 builder.Services.AddScoped<IDeviceAuthService, DeviceAuthService>();
 
-// H-12: every request sees the user's current plan, not the one baked into the JWT.
+// H-12: every request sees the account's current plan and role, not the ones baked into the JWT.
 builder.Services.AddMemoryCache();
-builder.Services.AddSingleton<API.Security.PlanLookup>();
+builder.Services.AddSingleton<API.Security.AccountLookup>();
+builder.Services.AddScoped<API.Security.AccountChanges>();
 builder.Services.AddSingleton<API.Security.TurnstileVerifier>();
-builder.Services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, API.Security.PlanClaimsTransformation>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, API.Security.AccountClaimsTransformation>();
 builder.Services.AddScoped<LapUploadService>();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<SimLeaderboardService>();
