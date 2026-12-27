@@ -9,6 +9,7 @@ import { definitelyFuture } from "@/lib/f1/cache-policy"
 import { driverName } from "@/lib/f1/driver-names"
 import { classifyResponse } from "@/lib/f1/outcome"
 import { sessionPath } from "@/lib/f1/session-manifest"
+import { readSnapshot, writeSnapshot } from "@/lib/f1/snapshot"
 import { fetchSessionResults, fetchThrottleAverages, fetchTopSpeeds, sessionTag, type ResultRow, type ThrottleRow, type TopSpeedRow } from "@/lib/plots/server-fetch"
 
 const TTL = 600
@@ -176,17 +177,21 @@ async function readLatest(now: Date): Promise<LatestSession | null> {
 }
 
 // Shared by every page of this process (globalThis: route bundles can each have their own copy of this module).
-// After the first answer nobody waits: the last one is given while a new one is read behind it.
+// After the first answer nobody waits: the last one is given while a new one is read behind it. After a start that is
+// the one the server before had.
 type Memo = { at: number; value: LatestSession | null; reading?: Promise<LatestSession | null> }
 const g = globalThis as unknown as { __f1Latest?: Memo }
-const memo = (g.__f1Latest ??= { at: 0, value: null })
+const memo: Memo = (g.__f1Latest ??= readSnapshot<LatestSession>("latest") ?? { at: 0, value: null })
 
 /** Null when the API has nothing or can't be reached, and never had. */
 export const getLatestSession = cache(async (): Promise<LatestSession | null> => {
   if (memo.value && Date.now() - memo.at < TTL * 1000) return memo.value
   memo.reading ??= readLatest(new Date())
     .then((found) => {
-      if (found) Object.assign(memo, { value: found, at: Date.now() })
+      if (found) {
+        Object.assign(memo, { value: found, at: Date.now() })
+        void writeSnapshot("latest", { at: memo.at, value: found })
+      }
       return memo.value
     })
     .finally(() => (memo.reading = undefined))
