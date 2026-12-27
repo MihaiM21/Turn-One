@@ -11,6 +11,17 @@ public class User
     // Credential material is never serialised, whichever endpoint returns the entity.
     [JsonIgnore]
     public string Password { get; set; } = null!;
+
+    /// <summary>Goes up with every new password: what was signed in before it no longer opens the account.</summary>
+    [JsonIgnore]
+    public int SessionVersion { get; set; }
+
+    public void ChangePassword(string hash)
+    {
+        Password = hash;
+        SessionVersion++;
+    }
+
     public string? AvatarUrl { get; set; }
     public Role Role { get; set; } = Role.USER;
     public int Coins { get; set; } = 0;

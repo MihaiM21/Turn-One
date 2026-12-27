@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Tests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -37,7 +38,7 @@ public class AdminAccountGuardTests
     private static Task<ActionResult> UpdateAsync(TurnOneDbContext db, User user, string email, string username = "renamed", string? password = null)
     {
         var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()) }, "test");
-        var controller = new UserController(new UserService(db), db)
+        var controller = new UserController(new UserService(db), Accounts.Auth(db), db)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } },
         };
@@ -128,7 +129,7 @@ public class AdminAccountGuardTests
     private static Task<ActionResult> ChangeAsync(TurnOneDbContext db, User user, string? current, string? next, string? again)
     {
         var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()) }, "test");
-        var controller = new UserController(new UserService(db), db)
+        var controller = new UserController(new UserService(db), Accounts.Auth(db), db)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) } },
         };
@@ -144,7 +145,7 @@ public class AdminAccountGuardTests
         user.PasswordResetToken = "still open";
         await db.SaveChangesAsync();
 
-        (await ChangeAsync(db, user, Password, "another-password", "another-password")).Should().BeOfType<NoContentResult>();
+        (await ChangeAsync(db, user, Password, "another-password", "another-password")).Should().BeOfType<OkObjectResult>();
 
         var stored = await db.Users.AsNoTracking().SingleAsync();
         BCrypt.Net.BCrypt.Verify("another-password", stored.Password).Should().BeTrue();
@@ -167,7 +168,9 @@ public class AdminAccountGuardTests
         var result = await ChangeAsync(db, user, current, next, again);
 
         result.Should().BeOfType<BadRequestObjectResult>().Subject.Value!.ToString().Should().Contain(why);
-        (await db.Users.AsNoTracking().SingleAsync()).Password.Should().Be(Hash);
+        var stored = await db.Users.AsNoTracking().SingleAsync();
+        stored.Password.Should().Be(Hash);
+        stored.SessionVersion.Should().Be(0, "nobody is signed out by it");
     }
 
     [Theory]

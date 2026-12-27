@@ -88,7 +88,7 @@ namespace Infrastructure.Services
             if (!Passwords.Match(change.CurrentPassword, user.Password)) throw new ProfileRefusedException("That password isn't right.");
             if (next == change.CurrentPassword) throw new ProfileRefusedException("That is the password you already have.");
 
-            user.Password = BCrypt.Net.BCrypt.HashPassword(next);
+            user.ChangePassword(BCrypt.Net.BCrypt.HashPassword(next));
             user.PasswordResetToken = null;
             user.PasswordResetTokenExpires = null;
             await _context.SaveChangesAsync();

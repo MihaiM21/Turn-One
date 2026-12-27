@@ -1643,6 +1643,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
 
+                    b.Property<int>("SessionVersion")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Tokens")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")

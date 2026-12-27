@@ -27,7 +27,7 @@ public class UserSerializationTests
         keys.Should().NotContain(new[]
         {
             "password", "emailConfirmationToken", "emailConfirmationTokenExpires",
-            "passwordResetToken", "passwordResetTokenExpires",
+            "passwordResetToken", "passwordResetTokenExpires", "sessionVersion",
         });
         keys.Should().Contain(new[] { "id", "email", "username", "tokens" });
         json.Should().NotContain("$2a$11$hash").And.NotContain("reset-token").And.NotContain("confirm-token");
