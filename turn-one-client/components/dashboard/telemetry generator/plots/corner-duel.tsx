@@ -1,6 +1,7 @@
 'use client';
 
 import { LineChart, Line, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
+import { cornerName } from '@/lib/plots/corner-name'
 import { CornerDuelData } from '@/types/plot-types-v2'
 import { AdvancedPlotSettings } from '@/types/plot-types'
 
@@ -57,14 +58,14 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
     const v2 = c.min_speed_kmh?.[data.driver2]
     const delta = typeof v1 === 'number' && typeof v2 === 'number' ? v1 - v2 : null
     return {
-      corner: `T${c.number}`,
+      corner: cornerName(c),
       apex_delta_kmh: delta,
       beneficiary: c.beneficiary,
     }
   })
 
   const gainData = data.corners.map((c) => ({
-    corner: `T${c.number}`,
+    corner: cornerName(c),
     delta_gain_s: c.delta_gain_s,
     beneficiary: c.beneficiary,
   }))
@@ -119,6 +120,7 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
         <p className="text-title font-semibold text-ink">Speed at the slowest point of each corner</p>
         <p className="mb-2 text-body text-ink-mid">
           Bars up: <span style={{ color: d1Color }}>{data.driver1}</span> carried more speed. Bars down: <span style={{ color: d2Color }}>{data.driver2}</span> did.
+          {data.corners.some((c) => c.number === null) && ' A corner we have no number for is named by how far into the lap it is.'}
         </p>
         <div style={{ height: `${Math.round(settings.chartHeight * 0.3)}px` }}>
           <ResponsiveContainer width="100%" height="100%">
@@ -188,7 +190,7 @@ export function CornerDuelGraph({ data, advancedSettings }: CornerDuelGraphProps
                     <div style={{ backgroundColor: 'var(--popover)', border: '1px solid #374151', borderRadius: '8px', padding: '8px 12px' }}>
                       <p style={{ color: '#F9FAFB', marginBottom: 4 }}>{label}</p>
                       <p style={{ color, margin: 0 }}>
-                        {row.beneficiary ?? '-'} gained {Math.abs(row.delta_gain_s).toFixed(3)}s
+                        {row.delta_gain_s === null ? 'No data' : `${row.beneficiary ?? '-'} gained ${Math.abs(row.delta_gain_s).toFixed(3)}s`}
                       </p>
                     </div>
                   )
