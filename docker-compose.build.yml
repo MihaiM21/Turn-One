@@ -1,0 +1,20 @@
+# How the two images are built: on GitHub (pipeline.yml) and on your own machine (docker-compose.local.yml). Never on a
+# server: what runs there has been built once and tested.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+
+  client:
+    build:
+      context: .
+      dockerfile: docker/client/Dockerfile
+      # Written into the pages when the image is built: changing one means building again. For the servers they are in
+      # docker/site.dev.env and docker/site.production.env.
+      args:
+        - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:?}
+        - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:?}
+        - NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+        - NEXT_PUBLIC_DISCORD_URL=${NEXT_PUBLIC_DISCORD_URL:-}
+        - NEXT_PUBLIC_GOOGLE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_VERIFICATION:-}

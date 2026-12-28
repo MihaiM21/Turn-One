@@ -92,8 +92,15 @@ Sign in at http://localhost:3000 with the account at the end of `docker/local.en
 data. Add `down -v` instead of `up --build` to remove it with its data.
 
 On a server only `docker-compose.yml` is used, and PostgreSQL and InfluxDB run outside it. The values come from the server's
-settings: the ones marked `:?` in that file have to be there, or nothing starts. The images GitHub builds need the same
-list of names and nothing else. The site's addresses are written into its image: `docker/site.*.env`.
+settings: the ones marked `:?` in that file have to be there, or nothing starts.
+
+A server never builds, it downloads what GitHub built from `docker-compose.build.yml` after the tests of a push:
+
+- `IMAGE_TAG` says which images: `dev` or `master` for the newest of a branch, `master-<first 12 characters of the
+  commit>` for one version. The last 15 of each branch are kept.
+- The images are private, so the server is signed in to ghcr.io with a token that can only read packages.
+- Deploy after the "Docker images" job of the push is done. Before that the tag still holds the version before it.
+- The site's addresses are written into its image. They are in `docker/site.*.env`, not in the server's settings.
 
 ## 🧪 Testing
 

@@ -59,7 +59,7 @@ or hard-reset, and the existing worktrees (`.claude/worktrees/*`) must be recrea
 7. Ask GitHub Support to purge cached views and PR refs for the old commits
    (GitHub keeps `refs/pull/*` and cached commit pages otherwise).
 8. Delete `stash@{0}` locally (`git stash drop`) — it contains the SMTP password.
-9. Re-clone everywhere (Coolify builds from GitHub, so it just follows).
+9. Re-clone everywhere (Coolify reads `docker-compose.yml` from GitHub and downloads the images, so it just follows).
 
 ## 5. Keep it from happening again
 

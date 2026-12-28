@@ -1,15 +1,15 @@
 # Turn One: the API and the website. Its databases run on their own, so a deploy never touches them: PostgreSQL is
 # reached through DATABASE_URL, and InfluxDB, with the raw telemetry, through INFLUXDB_URL (docker-compose.influxdb.yml).
-# On your own machine, with both databases (ReadMe.md):
+# A server only downloads the images; GitHub builds them on every push to dev and master (docker-compose.build.yml).
+# On your own machine, built from your code and with both databases (ReadMe.md):
 #   docker compose --env-file docker/local.env -f docker-compose.yml -f docker-compose.local.yml up --build
 #
 # A name ending in :? has to be set, or nothing starts. Leave it bare: Coolify takes text after the "?" as the value.
 # Ports are open on the server itself only. Visitors come in through the proxy, on the domain of each service.
 services:
   api:
-    build:
-      context: .
-      dockerfile: docker/api/Dockerfile
+    # dev or master for the newest of a branch, or one version, such as master-50b0c0212345, to go back to it.
+    image: ghcr.io/mihaim21/turn-one-api:${IMAGE_TAG:?}
     ports:
       - "127.0.0.1:${API_PORT:-5271}:5271"
     environment:
@@ -69,16 +69,8 @@ services:
     restart: unless-stopped
 
   client:
-    build:
-      context: .
-      dockerfile: docker/client/Dockerfile
-      # Written into the pages when the image is built: changing one means building again.
-      args:
-        - NEXT_PUBLIC_BACKEND_URL=${NEXT_PUBLIC_BACKEND_URL:?}
-        - NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:?}
-        - NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
-        - NEXT_PUBLIC_DISCORD_URL=${NEXT_PUBLIC_DISCORD_URL:-}
-        - NEXT_PUBLIC_GOOGLE_VERIFICATION=${NEXT_PUBLIC_GOOGLE_VERIFICATION:-}
+    # Its public addresses (NEXT_PUBLIC_*) are written into the image, so they are not settings of the server.
+    image: ghcr.io/mihaim21/turn-one-client:${IMAGE_TAG:?}
     ports:
       - "127.0.0.1:${CLIENT_PORT:-3000}:3000"
     environment:
