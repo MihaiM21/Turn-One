@@ -13,7 +13,7 @@ RUN npm ci
 FROM base AS builder
 WORKDIR /app
 
-# Written into the pages at build time (docker-compose.yml, build args)
+# Written into the pages at build time (docker-compose.build.yml, build args)
 ARG NEXT_PUBLIC_BACKEND_URL
 ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
 ARG NEXT_PUBLIC_SITE_URL

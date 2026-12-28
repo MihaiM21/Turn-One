@@ -1,12 +1,21 @@
-# The whole stack on your own machine: docker-compose.yml plus PostgreSQL and InfluxDB. Not for a server.
+# The whole stack on your own machine: docker-compose.yml, built from your code, plus PostgreSQL and InfluxDB. Not for
+# a server.
 #   docker compose --env-file docker/local.env -f docker-compose.yml -f docker-compose.local.yml up --build
 services:
   api:
+    extends:
+      file: docker-compose.build.yml
+      service: api
     depends_on:
       postgres:
         condition: service_healthy
       influxdb:
         condition: service_healthy
+
+  client:
+    extends:
+      file: docker-compose.build.yml
+      service: client
 
   postgres:
     image: postgres:17-alpine
