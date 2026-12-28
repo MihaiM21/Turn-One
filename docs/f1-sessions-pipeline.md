@@ -22,6 +22,7 @@ Everything is driven by `lib/f1/catalog.ts`, which reads the external F1 API (`F
 | Top speeds / throttle | `top-speed-telemetry-data`, `throttle-comparison-data` | same |
 
 - Events are addressed by their numeric **key**, not their name: the API's name lookup is brittle (`Barcelona Grand Prix` 404s, `Monza Grand Prix` 404s) while keys resolve every event.
+- The results are each driver's best lap, in the session's official order: a race comes by who finished where, and whoever was quicker than the winner has a gap of 0. `lib/f1/lap-order.ts` puts the quickest lap first and counts the gaps again, except in qualifying.
 - The event list only contains weekends the API already knows about; later rounds are shown on `/f1` from `lib/constants/f1_races.ts` as plain "Coming up" text.
 - Nothing is prerendered at build (`generateStaticParams` returns `[]`); pages render on first request and are ISR-cached. A build never needs the F1 API. The `/f1` index, the landing page and the sitemap fall back to request-time rendering if the API is unreachable *during* a build — give the build `F1_API_URL`/`F1_API_KEY` to make them fully static.
 

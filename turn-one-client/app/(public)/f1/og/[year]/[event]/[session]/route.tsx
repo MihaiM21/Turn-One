@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og"
 import { driverName } from "@/lib/f1/driver-names"
 import { getSeasonCatalog } from "@/lib/f1/catalog"
+import { isQualifying } from "@/lib/f1/lap-order"
 import { isSupportedYear } from "@/lib/f1/session-manifest"
 
 // Social card for one session page: event, session, and the top three of the
@@ -8,6 +9,8 @@ import { isSupportedYear } from "@/lib/f1/session-manifest"
 // isn't published gets no card (404) rather than a card with made-up content.
 
 const SIZE = { width: 1200, height: 630 }
+/** Outside qualifying the three are the quickest laps, not the podium. */
+const FASTEST = ["Fastest lap", "2nd fastest", "3rd fastest"]
 const HEADERS = { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ year: string; event: string; session: string }> }) {
@@ -46,7 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ year: s
         <div style={{ display: "flex", gap: 24 }}>
           {top.map((r, i) => (
             <div key={r.Driver} style={{ display: "flex", flexDirection: "column", flex: 1, borderTop: "4px solid #3f3f46", paddingTop: 12 }}>
-              <div style={{ display: "flex", fontSize: 24, color: "#a1a1aa" }}>P{i + 1}</div>
+              <div style={{ display: "flex", fontSize: 24, color: "#a1a1aa" }}>{isQualifying(session.code) ? `P${i + 1}` : FASTEST[i]}</div>
               <div style={{ display: "flex", fontSize: 32, fontWeight: 700 }}>{driverName(r.Driver)}</div>
               <div style={{ display: "flex", fontSize: 30, color: "#d4d4d8" }}>{r.LapTime}</div>
             </div>
