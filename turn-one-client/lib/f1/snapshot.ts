@@ -11,8 +11,8 @@ import { readFileSync } from "node:fs"
 import { mkdir, rename, writeFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
 
-/** Raise it when the shape of what is saved changes: older files are then ignored. */
-const VERSION = 1
+/** Raise it when what is saved changes, in shape or in order: older files are then ignored. */
+const VERSION = 2
 
 export interface Snapshot<T> {
   /** When it was read from the API, in ms. */

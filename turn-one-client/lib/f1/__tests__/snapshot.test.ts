@@ -28,7 +28,7 @@ it("gives back what was saved, the newest of it, and leaves no half files", asyn
 
 it("starts from nothing when the file is broken or from another version", () => {
   mkdirSync(folder(), { recursive: true })
-  for (const text of ['{"version":1,"at":1000,"val', "null", '{"version":0,"at":1000,"value":{}}', '{"version":1,"value":{}}', '{"version":1,"at":1000,"value":null}']) {
+  for (const text of ['{"version":2,"at":1000,"val', "null", '{"version":1,"at":1000,"value":{}}', '{"version":2,"value":{}}', '{"version":2,"at":1000,"value":null}']) {
     writeFileSync(join(folder(), "latest.json"), text)
     expect(readSnapshot("latest"), text).toBeNull()
   }

@@ -1,13 +1,14 @@
 // Pure formatting only — every fact here comes directly from the fetched
 // data. No invented commentary, no generated prose.
 //
-// What the data is: `qualifying-results-data` returns each driver's BEST LAP of
-// the session, fastest first. In Qualifying / Sprint Qualifying that is the
-// qualifying order; in a Race / Sprint it is the fastest-lap ranking, NOT the
-// finishing order. Copy on these pages must never call it "results" of the race
-// without saying so — see `resultsHeading`.
+// What the data is: each driver's BEST LAP of the session. In Qualifying /
+// Sprint Qualifying it is in the qualifying order; in a Race / Sprint it is the
+// fastest-lap ranking (`fastestFirst`), NOT the finishing order. Copy on these
+// pages must never call it "results" of the race without saying so — see
+// `resultsHeading`.
 
 import { driverName } from "@/lib/f1/driver-names"
+import { isQualifying } from "@/lib/f1/lap-order"
 
 interface TopSpeedRow {
   team: string
@@ -35,8 +36,6 @@ export interface SessionSummaryFacts {
 
 /** A gap this large is an incomplete or aborted lap, not pace — not worth a sentence (or a search snippet). */
 const MAX_PLAUSIBLE_GAP_SECONDS = 10
-
-const isQualifying = (code: string) => code === "Q" || code === "SQ"
 
 /** Heading for the classification table. */
 export function resultsHeading(code: string): string {

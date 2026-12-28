@@ -9,6 +9,7 @@
 // whereas keys resolve every event.
 
 import { apiGet, type CacheMode } from "@/lib/f1/api"
+import { fastestFirst } from "@/lib/f1/lap-order"
 import { classifyResponse, type Outcome } from "@/lib/f1/outcome"
 
 export interface EventRef {
@@ -103,7 +104,9 @@ function shaped<T>(o: Outcome<unknown>, shape: (raw: unknown) => T[]): Outcome<T
 
 export async function fetchSessionResults(ev: EventRef, code: string, opts: FetchOpts): Promise<Outcome<ResultRow[]>> {
   const res = await apiGet(`qualifying-results-data?${query(ev, code)}`, cacheFor(ev, code, opts))
-  return shaped(classifyResponse(res), (raw) => pickArray<ResultRow>(raw).filter((r) => typeof r?.Driver === "string" && typeof r?.LapTime === "string"))
+  return shaped(classifyResponse(res), (raw) =>
+    fastestFirst(pickArray<ResultRow>(raw).filter((r) => typeof r?.Driver === "string" && typeof r?.LapTime === "string"), code),
+  )
 }
 
 export async function fetchTopSpeeds(ev: EventRef, code: string, opts: FetchOpts): Promise<Outcome<TopSpeedRow[]>> {

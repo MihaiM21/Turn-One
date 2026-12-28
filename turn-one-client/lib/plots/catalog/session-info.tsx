@@ -11,6 +11,7 @@ import { SessionWeatherGraph } from "@/components/dashboard/telemetry generator/
 import { TrackMapGraph } from "@/components/dashboard/telemetry generator/plots/track-map"
 import type { SessionResultsData } from "@/types/plot-types"
 import type { SessionWeatherData, TrackMapData } from "@/types/plot-types-v2"
+import { fastestFirst } from "@/lib/f1/lap-order"
 import { pickArray } from "../helpers"
 import type { PlotDefinition } from "../types"
 
@@ -20,7 +21,7 @@ export const SESSION_INFO_PLOTS: PlotDefinition[] = [
   {
     key: "session_results",
     explainer: {
-      whatItShows: "The order at the end of the session, with each driver's best lap and how far behind the quickest they were.",
+      whatItShows: "Each driver's best lap of the session, and how far behind the quickest it was. In a race this isn't the finishing order.",
       howToRead: [
         "Rows run from fastest at the top to slowest at the bottom.",
         "The delta is the gap to the quickest lap, in seconds.",
@@ -40,9 +41,9 @@ export const SESSION_INFO_PLOTS: PlotDefinition[] = [
     driverRequirement: { kind: "none" },
     shareable: true,
     emptyMessage: "No session results returned for the selected session",
-    fetch: async ({ token, year, eventName, sessionName }) => {
+    fetch: async ({ token, year, eventName, sessionName, sessionCode }) => {
       const raw = await fetchSessionResults(token, year, eventName, sessionName, "v2")
-      return pickArray<SessionResultsData>(raw)
+      return fastestFirst(pickArray<SessionResultsData>(raw), sessionCode)
     },
     render: (data, settings) => {
       const d = data as SessionResultsData[]
