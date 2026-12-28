@@ -336,12 +336,13 @@ export interface CornerDuelDeltaPoint {
 }
 
 export interface CornerDuelCorner {
-  number: number;
+  /** Null when the corner matches no numbered one of the circuit. */
+  number: number | null;
   apex_distance_m: number;
   min_speed_kmh: Record<string, number | null>;
   braking_point_m: Record<string, number | null>;
-  delta_gain_s: number;
-  beneficiary: string;
+  delta_gain_s: number | null;
+  beneficiary: string | null;
 }
 
 export interface CornerDuelSessionInfo {
