@@ -35,7 +35,7 @@ import type {
 } from "@/types/plot-types-v2"
 import type { TyreStintEntry } from "@/types/news-types"
 import { pickArray } from "../helpers"
-import type { PlotDefinition } from "../types"
+import type { PlotDefinition, StatItem } from "../types"
 
 const CATEGORY = "Race Strategy"
 
@@ -166,24 +166,27 @@ export const RACE_STRATEGY_PLOTS: PlotDefinition[] = [
         advancedSettings={settings}
       />
     ),
-    stats: (data) => {
+    // No figure names the winner: with a few drivers picked, the closest of them needn't have won.
+    stats: (data, ctx) => {
       const d = data as RaceGapsData
       if (!d.length) return null
-      const finalGaps = d.map((x) => {
-        const laps = x.laps.filter((l) => l.gap_s !== null)
-        return { driver: x.driver, lap: laps[laps.length - 1]?.lap ?? 0, gap: laps.length > 0 ? laps[laps.length - 1].gap_s! : 0 }
-      })
-      // Who crossed the line first. Penalties can still give the win to somebody else.
-      const lastLap = Math.max(...finalGaps.map((x) => x.lap))
-      const first = finalGaps.filter((x) => x.lap === lastLap).sort((a, b) => a.gap - b.gap)[0]
-      const largest = [...finalGaps].sort((a, b) => b.gap - a.gap)[0]
-      const avg = finalGaps.reduce((a, c) => a + c.gap, 0) / (finalGaps.length || 1)
-      return [
-        { label: "First over the line", value: first?.driver ?? "-", sub: "before penalties" },
-        { label: "Largest Gap", value: largest ? `+${largest.gap.toFixed(3)}s` : "-", sub: largest?.driver },
-        { label: "Average Gap", value: `${avg.toFixed(3)}s` },
-        { label: "Drivers", value: d.length },
-      ]
+      const figures: StatItem[] = []
+      if (ctx.options.reference !== "average") {
+        const finalGaps = d.map((x) => ({ driver: x.driver, gap: x.laps.filter((l) => l.gap_s !== null).at(-1)?.gap_s ?? 0 }))
+        const largest = [...finalGaps].sort((a, b) => b.gap - a.gap)[0]
+        const avg = finalGaps.reduce((a, c) => a + c.gap, 0) / finalGaps.length
+        figures.push(
+          { label: "Largest Gap", value: `+${largest.gap.toFixed(3)}s`, sub: largest.driver },
+          { label: "Average Gap", value: `${avg.toFixed(3)}s` },
+        )
+      }
+      figures.push({ label: "Drivers", value: d.length })
+      // Without lap 1 everybody starts level on lap 2, so the order at the end can differ from the result.
+      const firstLap = Math.min(...d.flatMap((x) => x.laps.map((l) => l.lap)))
+      if (firstLap > 1 && Number.isFinite(firstLap)) {
+        figures.push({ label: "Counted from", value: `Lap ${firstLap}`, sub: "lap 1 is missing" })
+      }
+      return figures
     },
   },
   {
