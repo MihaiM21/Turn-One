@@ -36,7 +36,7 @@ export const SETUP_STEPS: SetupStep[] = [
 
 export const REQUIREMENTS = [
     { label: "Operating system", value: "Windows 10 (build 19041) or Windows 11" },
-    { label: "Game", value: "ACC, iRacing, or EA SPORTS F1 25, including the 2026 Season Pack (UDP telemetry on, port 20777, format 2025 or 2026); Assetto Corsa is experimental" },
+    { label: "Game", value: "ACC, iRacing, or EA SPORTS F1 25, including the 2026 Season Pack (UDP telemetry on, port 20777, format 2025 or 2026). F1 25 and iRacing have early support; Assetto Corsa is experimental" },
     { label: "Connection", value: "Broadband — Link streams roughly 40 KB/s while you're on track" },
     { label: "Account", value: "A free Turn One account" },
 ];
@@ -75,7 +75,7 @@ export const TROUBLESHOOTING = [
     {
         question: "Can I use it with iRacing, Assetto Corsa or F1 25?",
         answer:
-            "Yes. Turn One Link supports ACC, Assetto Corsa, iRacing, and EA SPORTS F1 25 (including the 2026 Season Pack) over UDP. Le Mans Ultimate and rFactor 2 are not yet supported — tell us if you want them next on Discord.",
+            "Yes. Turn One Link supports ACC, Assetto Corsa, iRacing, and EA SPORTS F1 25 (including the 2026 Season Pack) over UDP. F1 25 and iRacing have early support: still to be proven on real laps, so tell us if one looks wrong. Le Mans Ultimate and rFactor 2 are not yet supported — tell us if you want them next on Discord.",
     },
     {
         question: "Does it affect my frame rate?",

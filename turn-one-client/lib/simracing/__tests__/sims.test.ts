@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardSimForFilter, matchesSimFilter, simLabel, simMeta } from "@/lib/simracing/sims";
+import { boardSimForFilter, matchesSimFilter, simLabel, simMeta, supportOf } from "@/lib/simracing/sims";
 import { readInitialSimFilter } from "@/lib/simracing/sim-filter";
 import { formatLastSeen, summariseDevices } from "@/lib/simracing/link-status";
 
@@ -16,8 +16,14 @@ describe("simMeta", () => {
     });
 
     it("marks Assetto Corsa experimental and keeps it out of the filters", () => {
-        expect(simMeta("Ac")?.experimental).toBe(true);
+        expect(simMeta("Ac")?.support).toBe("experimental");
         expect(simMeta("Ac")?.filter).toBeNull();
+    });
+
+    it("says early support for the games no real lap has proven yet, and nothing for ACC", () => {
+        expect(["F1_25", "f1_26", "IRacing"].map((s) => simMeta(s)?.support)).toEqual(["early", "early", "early"]);
+        expect(supportOf(simMeta("IRacing")!)?.label).toBe("early support");
+        expect(supportOf(simMeta("Acc")!)).toBeNull();
     });
 
     it("falls back to the raw value for unknown sims", () => {

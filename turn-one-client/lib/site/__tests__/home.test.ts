@@ -67,9 +67,11 @@ describe("the wording", () => {
     expect(JSON.stringify(ANATOMY)).not.toMatch(/F1 26|\bDRS\b|Pirelli/);
   });
 
-  it("names every sim we support, and marks the experimental one", () => {
+  it("names every sim we support, and says which ones aren’t fully supported yet", () => {
     expect(shared.WORKS_WITH.rows.map((r) => r.name)).toEqual(["Assetto Corsa Competizione", "EA SPORTS F1 25", "iRacing", "Assetto Corsa"]);
-    expect(shared.WORKS_WITH.rows.map((r) => r.text.startsWith("Experimental"))).toEqual([false, false, false, true]);
+    expect(shared.WORKS_WITH.rows.map((r) => r.text.split(":")[0])).toEqual([expect.stringMatching(/^Reads/), "Early support", "Early support", "Experimental"]);
+    const sims = home.FAQ.items.find((q) => q.question === "Which sims work?")!.answer;
+    expect(sims).toMatch(/F1 25 .* and iRacing have early support/);
     expect(shared.WORKS_WITH.rows[1].note).toBe("PC, PS5, Xbox");
   });
 });

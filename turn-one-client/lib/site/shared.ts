@@ -1,4 +1,4 @@
-import { SIMS } from "@/lib/simracing/sims";
+import { SIMS, supportOf } from "@/lib/simracing/sims";
 import { SOCIAL_LINKS } from "@/lib/social-links";
 
 /** Words more than one public page uses. The rest is in a file per page. */
@@ -41,7 +41,7 @@ export const WORKS_WITH = {
     const sim = SIMS.find((s) => s.id === id)!;
     return {
       name,
-      text: `${sim.experimental ? "Experimental: laps are recorded but don’t rank yet. " : ""}Reads ${sim.reads}${more}.`,
+      text: [supportOf(sim)?.note, `Reads ${sim.reads}${more}.`].filter(Boolean).join(" "),
       note: sim.platforms.join(", "),
     };
   }),
