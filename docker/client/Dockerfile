@@ -1,7 +1,7 @@
 # Multi-stage build for optimized production image
 
 # Base image
-FROM node:24-slim AS base
+FROM node:26-slim AS base
 WORKDIR /app
 
 # Install dependencies only when needed
