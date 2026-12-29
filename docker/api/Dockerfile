@@ -1,6 +1,6 @@
 # Multi-stage build for optimized production image
 # The Alpine version is named on purpose: 3.24 has the PostgreSQL 16, 17 and 18 clients installed below, 3.25 has no 16.
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine3.24 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine3.24 AS base
 WORKDIR /app
 EXPOSE 5271
 
