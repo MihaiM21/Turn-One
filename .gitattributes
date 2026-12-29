@@ -1,0 +1,4 @@
+# These run or are read on Linux, also from a Windows checkout
+*.sh text eol=lf
+*.env text eol=lf
+*.jq text eol=lf

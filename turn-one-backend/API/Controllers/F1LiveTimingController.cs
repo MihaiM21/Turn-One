@@ -17,13 +17,14 @@ public class F1LiveTimingController : ControllerBase
     {
         _httpClientFactory = httpClientFactory;
         _logger = logger;
-        _baseUrl = (configuration["F1:LiveTimingUrl"]
-            ?? "https://f1-proxy.YOUR-WORKER.workers.dev").TrimEnd('/');
+        _baseUrl = (configuration["F1:LiveTimingUrl"] ?? "").TrimEnd('/');
     }
 
     [HttpGet("negotiate")]
     public async Task<IActionResult> ProxyNegotiate()
     {
+        if (_baseUrl.Length == 0) return StatusCode(503, new { error = "F1 live timing service unavailable" });
+
         try
         {
             var httpClient = _httpClientFactory.CreateClient();
@@ -80,6 +81,9 @@ public class F1LiveTimingController : ControllerBase
     [HttpGet("status")]
     public async Task<IActionResult> CheckF1Status()
     {
+        if (_baseUrl.Length == 0)
+            return Ok(new { available = false, statusCode = 0, hasActiveSession = false, timestamp = DateTime.UtcNow });
+
         try
         {
             var httpClient = _httpClientFactory.CreateClient();

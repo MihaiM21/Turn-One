@@ -17,6 +17,7 @@ import { definitelyFuture, ttlSeconds } from "@/lib/f1/cache-policy"
 import { findCopied } from "@/lib/f1/integrity"
 import { classifyResponse, type Outcome } from "@/lib/f1/outcome"
 import { SEO_SESSIONS, eventSlug, findSessionByApiName, type SeoSessionSlug } from "@/lib/f1/session-manifest"
+import { readSnapshot, writeSnapshot } from "@/lib/f1/snapshot"
 import { fetchSessionResults, type ResultRow } from "@/lib/plots/server-fetch"
 
 const CATALOG_TTL = 6 * 60 * 60
@@ -222,30 +223,44 @@ async function buildCatalog(year: number, previous?: SeasonCatalog): Promise<Sea
 // page render wants it. Share it process-wide (globalThis, because route
 // bundles can each get their own copy of this module): concurrent renders join
 // one in-flight build instead of each firing their own burst at the API, and a
-// failed refresh keeps serving the last good catalog.
+// failed refresh keeps serving the last good catalog. The first one after a start
+// is the one the server before had (lib/f1/snapshot.ts), refreshed behind it.
 const MEMO_TTL_MS = 5 * 60 * 1000
-type Memo = { at: number; value?: SeasonCatalog; inflight?: Promise<SeasonCatalog> }
+type Memo = { at: number; value?: SeasonCatalog; inflight?: Promise<SeasonCatalog>; startedAt?: number }
 const g = globalThis as unknown as { __f1CatalogMemo?: Map<number, Memo> }
 const memo = (g.__f1CatalogMemo ??= new Map<number, Memo>())
 
 /** Forget a season's catalog so the next read rebuilds it (used when a session is published). */
 export function invalidateCatalog(year: number) {
-  memo.delete(year)
+  // Known to be empty, not unknown: the snapshot doesn't have the new session either.
+  memo.set(year, { at: 0 })
 }
 
-/** A cold build is paced by the API's rate limit and can take minutes; a page render must not hang that long. */
-const COLD_DEADLINE_MS = 25_000
+const snapshotName = (year: number) => `catalog-${year}`
+
+/** Pages that list a season refuse a catalog with failed probes, so one is no use to the next server. */
+const hasFailedProbes = (cat: SeasonCatalog) => cat.events.some((e) => e.sessions.some((s) => s.status === "error"))
+
+/**
+ * A cold build is paced by the API's rate limit and can take minutes; a page render must not hang that long. Counted
+ * from the start of the build: once it has taken this long it is a slow one, and the next page is told so at once.
+ */
+const COLD_DEADLINE_MS = 10_000
+const LEAST_WAIT_MS = 500
 
 function ensureCatalog(year: number): Promise<SeasonCatalog> | SeasonCatalog {
-  const m: Memo = memo.get(year) ?? { at: 0 }
+  const m: Memo = memo.get(year) ?? readSnapshot<SeasonCatalog>(snapshotName(year)) ?? { at: 0 }
   memo.set(year, m)
   if (m.value && Date.now() - m.at < MEMO_TTL_MS) return m.value
 
   if (!m.inflight) {
+    m.startedAt = Date.now()
     m.inflight = buildCatalog(year, m.value)
       .then((v) => {
         m.value = v
         m.at = Date.now()
+        // Not from a build that was overtaken by a published session.
+        if (memo.get(year) === m && !hasFailedProbes(v)) void writeSnapshot(snapshotName(year), { at: m.at, value: v })
         return v
       })
       .finally(() => {
@@ -263,9 +278,10 @@ async function loadCatalog(year: number): Promise<SeasonCatalog> {
   if (!(got instanceof Promise)) return got
   // No catalog yet: wait for the build, but not forever. It keeps running behind
   // this call, so the next render finds it ready (or still joins the same build).
+  const waited = Date.now() - (memo.get(year)?.startedAt ?? Date.now())
   let timer: ReturnType<typeof setTimeout> | undefined
   const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new UpstreamUnavailableError(`season ${year}`, "catalog is still warming up")), COLD_DEADLINE_MS)
+    timer = setTimeout(() => reject(new UpstreamUnavailableError(`season ${year}`, "catalog is still warming up")), Math.max(LEAST_WAIT_MS, COLD_DEADLINE_MS - waited))
   })
   try {
     return await Promise.race([got, deadline])
@@ -282,7 +298,9 @@ async function loadCatalog(year: number): Promise<SeasonCatalog> {
 export async function warmCatalogs(years: number[]): Promise<void> {
   for (const year of years) {
     try {
-      await ensureCatalog(year)
+      // With an older catalog at hand it answers at once; one season at a time all the same.
+      ensureCatalog(year)
+      await memo.get(year)?.inflight
     } catch (e) {
       console.error(`[f1-catalog] warm ${year} failed:`, e)
     }

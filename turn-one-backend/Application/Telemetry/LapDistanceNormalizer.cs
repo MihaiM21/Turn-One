@@ -19,6 +19,15 @@ public sealed class NormalizedLap
     public required int Gaps { get; init; }
     /// <summary>Set when <see cref="Kind"/> is Aborted / Partial for a data reason.</summary>
     public string? Reason { get; init; }
+    /// <summary>The car never got to the line, so there is no lap time to measure.</summary>
+    public bool IsUnfinished { get; init; }
+
+    /// <summary>The same samples as less than a lap. Pit laps and broken ones keep their own kind.</summary>
+    public NormalizedLap AsPartial(string reason, bool isUnfinished) => new()
+    {
+        Ticks = Ticks, DistanceM = DistanceM, DistanceSource = DistanceSource, Coverage = Coverage, Gaps = Gaps,
+        Kind = Kind == LapKind.Flying ? LapKind.Partial : Kind, Reason = Reason ?? reason, IsUnfinished = isUnfinished
+    };
 }
 
 public static class LapDistanceNormalizer
@@ -32,6 +41,24 @@ public static class LapDistanceNormalizer
     public const float MinCoverage = 0.97f;
     /// <summary>Speed-integrated length within this fraction of the known length is rescaled onto it.</summary>
     public const float RescaleTolerance = 0.04f;
+    /// <summary>Samples spanning less than this fraction of the sim's own lap time aren't the whole lap.</summary>
+    public const float MinTimeCoverage = 0.95f;
+
+    /// <summary>
+    /// What distance alone can't tell: a lap the car never finished, and one whose samples are only a piece of the
+    /// time the sim gave it. The second also holds when the track length, and so the coverage, is unknown.
+    /// </summary>
+    public static NormalizedLap CheckAgainstTiming(NormalizedLap lap, LapCompleteInfo? complete, bool isUnfinished)
+    {
+        if (lap.Ticks.Count < 2) return lap;
+        if (complete is not { LapTimeMs: > 0 })
+            return isUnfinished ? lap.AsPartial("the recording stopped before the line", isUnfinished: true) : lap;
+
+        var recordedMs = lap.Ticks[^1].T - lap.Ticks[0].T;
+        return recordedMs < MinTimeCoverage * complete.LapTimeMs
+            ? lap.AsPartial($"{recordedMs / 1000f:F0} s recorded of a {complete.LapTimeMs / 1000f:F0} s lap", isUnfinished: false)
+            : lap;
+    }
 
     /// <summary>
     /// Builds the distance axis for one lap's ticks.
@@ -70,6 +97,7 @@ public static class LapDistanceNormalizer
         if (hasLapDist)
         {
             float? prev = null;
+            var lineCrossedAt = 0; // ticks before this one are still behind the line
             for (var i = 0; i < ticks.Count; i++)
             {
                 var t = ticks[i];
@@ -81,9 +109,10 @@ public static class LapDistanceNormalizer
                     d = prev.Value;
                 }
 
-                // Pre-line negative distance (F1) or S/F jitter on the first sample.
+                // Pre-line negative distance (F1), or a car still behind the line: jitter, or waiting on the grid.
                 if (d < 0) d = 0;
-                if (prev == null && hasLength && d > length * 0.9f) d = 0;
+                if (prev == null && hasLength && d > length * NearLineFraction) lineCrossedAt = FirstAtStart(ticks, i, length);
+                if (i < lineCrossedAt) d = 0;
 
                 if (prev != null)
                 {
@@ -148,9 +177,11 @@ public static class LapDistanceNormalizer
 
         var distance = dist.ToArray();
         var lengthM = distance.Length == 0 ? 0 : distance[^1];
-        var coverage = hasLength ? lengthM / length : 1f;
+        var startM = distance.Length == 0 ? 0 : distance[0];
+        var startsLate = hasLength && startM > (1 - MinCoverage) * length;
+        var coverage = hasLength ? (lengthM - (startsLate ? startM : 0)) / length : 1f;
 
-        var kind = Classify(kept, coverage, maxGapM, aborted, ref reason);
+        var kind = Classify(kept, coverage, startsLate ? startM : 0, maxGapM, aborted, ref reason);
 
         return new NormalizedLap
         {
@@ -164,8 +195,22 @@ public static class LapDistanceNormalizer
         };
     }
 
+    private const float NearLineFraction = 0.9f;
+
     /// <summary>A lap-distance channel spanning less than this is treated as absent (constant / all-zero).</summary>
     public const float MinDistanceSpanM = 10f;
+
+    /// <summary>
+    /// The first tick after <paramref name="from"/> at the start of the lap, or 0 when the buffer never gets
+    /// there. A car that begins near the end of the track and gets there was behind the line all along, however
+    /// long it waited. One that joined the lap there doesn't: the lap counter changes at the line.
+    /// </summary>
+    private static int FirstAtStart(IReadOnlyList<TickV2> ticks, int from, float length)
+    {
+        for (var i = from + 1; i < ticks.Count; i++)
+            if (ticks[i].LapDistM < length * (1 - NearLineFraction)) return i;
+        return 0;
+    }
 
     private static float DistanceSpan(IReadOnlyList<TickV2> ticks)
     {
@@ -182,7 +227,7 @@ public static class LapDistanceNormalizer
 
     private static float SpeedOrZero(TickV2 t) => float.IsNaN(t.Speed) ? 0f : MathF.Max(0f, t.Speed);
 
-    private static LapKind Classify(List<TickV2> kept, float coverage, float maxGapM, bool aborted, ref string? reason)
+    private static LapKind Classify(List<TickV2> kept, float coverage, float lateStartM, float maxGapM, bool aborted, ref string? reason)
     {
         if (aborted) return LapKind.Aborted;
         if (kept.Count < 2) { reason ??= "too few ticks"; return LapKind.Partial; }
@@ -197,6 +242,7 @@ public static class LapDistanceNormalizer
         if (anyPit) return LapKind.Pit;
 
         if (maxGapM > MaxGapM) { reason ??= $"data gap of {maxGapM:F0} m"; return LapKind.Partial; }
+        if (lateStartM > 0) { reason ??= $"started {lateStartM:F0} m after the line"; return LapKind.Partial; }
         if (coverage < MinCoverage) { reason ??= $"covered {coverage:P0} of the track"; return LapKind.Partial; }
         return LapKind.Flying;
     }

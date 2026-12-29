@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-provider';
-import { DiamondLoader } from '@/components/ui/diamond-loader';
+import { Waiting } from '@/components/shell/waiting';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -15,16 +15,14 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      router.push('/auth/login');
+      // Come back here after signing in (e.g. /link?code=… from Turn One Link).
+      const here = window.location.pathname + window.location.search;
+      router.push(`/auth/login?next=${encodeURIComponent(here)}`);
     }
   }, [isAuthenticated, loading, router]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <DiamondLoader size={44} label="Checking your session…" />
-      </div>
-    );
+    return <Waiting />;
   }
 
   if (!isAuthenticated) {

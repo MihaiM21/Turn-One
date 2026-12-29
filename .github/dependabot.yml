@@ -1,65 +1,40 @@
+# Read from the default branch. One pull request per ecosystem for small updates, and one each for the big ones.
 version: 2
 updates:
-  # Enable version updates for npm
-  - package-ecosystem: "npm"
-    directory: "/turn-one-client"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 10
-    target-branch: "develop"
-    reviewers:
-      - "MihaiM21"
-    assignees:
-      - "MihaiM21"
-    commit-message:
-      prefix: "chore(deps)"
-      include: "scope"
-
-  # Enable version updates for NuGet
-  - package-ecosystem: "nuget"
-    directory: "/turn-one-backend"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 10
-    target-branch: "develop"
-    reviewers:
-      - "MihaiM21"
-    assignees:
-      - "MihaiM21"
-    commit-message:
-      prefix: "chore(deps)"
-      include: "scope"
-
-  # Enable version updates for GitHub Actions
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
+  - package-ecosystem: npm
+    directory: /turn-one-client
+    schedule: { interval: weekly, day: monday }
+    target-branch: dev
     open-pull-requests-limit: 5
-    target-branch: "develop"
-    reviewers:
-      - "MihaiM21"
-    assignees:
-      - "MihaiM21"
-    commit-message:
-      prefix: "chore(ci)"
-      include: "scope"
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      small: { update-types: [minor, patch] }
+    ignore:
+      # The lint setup doesn't work with 10 yet
+      - dependency-name: eslint
+        update-types: ["version-update:semver-major"]
 
-  # Enable version updates for Docker
-  - package-ecosystem: "docker"
-    directory: "/docker"
-    schedule:
-      interval: "weekly"
-      day: "monday"
+  - package-ecosystem: nuget
+    directory: /turn-one-backend
+    schedule: { interval: weekly, day: monday }
+    target-branch: dev
     open-pull-requests-limit: 5
-    target-branch: "develop"
-    reviewers:
-      - "MihaiM21"
-    assignees:
-      - "MihaiM21"
-    commit-message:
-      prefix: "chore(docker)"
-      include: "scope"
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      small: { update-types: [minor, patch] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    target-branch: dev
+    commit-message: { prefix: ci }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: docker
+    directories: [/docker/api, /docker/client]
+    schedule: { interval: monthly }
+    target-branch: dev
+    commit-message: { prefix: chore, include: scope }
+    groups:
+      images: { patterns: ["*"], update-types: [minor, patch] }

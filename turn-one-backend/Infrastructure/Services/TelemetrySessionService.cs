@@ -1,3 +1,4 @@
+using Domain.Telemetry;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Telemetry;
@@ -23,6 +24,7 @@ public class TelemetrySessionService : ITelemetrySessionService
         DateTime startedAt)
     {
         var existing = await _context.TelemetrySessions.FindAsync(sessionId);
+        EnsureOwner(existing, userId);
 
         if (existing != null)
         {
@@ -39,26 +41,7 @@ public class TelemetrySessionService : ITelemetrySessionService
             return existing;
         }
 
-        // Enforce plan-based session limit (active sessions only)
-        int sessionLimit = plan switch
-        {
-            PlanType.BASIC => 1,
-            PlanType.PRO => 5,
-            PlanType.ELITE => 15,
-            _ => 1
-        };
-
-        var userSessions = await _context.TelemetrySessions
-            .Where(s => s.UserId == userId)
-            .OrderByDescending(s => s.StartedAt)
-            .ToListAsync();
-
-        if (userSessions.Count >= sessionLimit)
-        {
-            var toDelete = userSessions.Skip(sessionLimit - 1).ToList();
-            _context.TelemetrySessions.RemoveRange(toDelete);
-        }
-
+        // A user's sessions are never deleted to make room for a new one (plan decision D5).
         var newSession = new TelemetrySession
         {
             Id = sessionId,
@@ -96,6 +79,7 @@ public class TelemetrySessionService : ITelemetrySessionService
     public async Task<TelemetrySession> StartOrUpsertSessionV2Async(StartSessionV2Request request)
     {
         var existing = await _context.TelemetrySessions.FindAsync(request.SessionId);
+        EnsureOwner(existing, request.UserId);
         TelemetrySession session;
 
         if (existing != null)
@@ -109,25 +93,7 @@ public class TelemetrySessionService : ITelemetrySessionService
         }
         else
         {
-            int sessionLimit = request.Plan switch
-            {
-                PlanType.BASIC => 1,
-                PlanType.PRO => 5,
-                PlanType.ELITE => 15,
-                _ => 1
-            };
-
-            var userSessions = await _context.TelemetrySessions
-                .Where(s => s.UserId == request.UserId)
-                .OrderByDescending(s => s.StartedAt)
-                .ToListAsync();
-
-            if (userSessions.Count >= sessionLimit)
-            {
-                var toDelete = userSessions.Skip(sessionLimit - 1).ToList();
-                _context.TelemetrySessions.RemoveRange(toDelete);
-            }
-
+            // A user's sessions are never deleted to make room for a new one (plan decision D5).
             var newSession = new TelemetrySession
             {
                 Id = request.SessionId,
@@ -158,11 +124,18 @@ public class TelemetrySessionService : ITelemetrySessionService
             session = newSession;
         }
 
-        if (!string.IsNullOrEmpty(request.TrackId))
-            session.TrackProfileId = (await UpsertTrackProfileAsync(request)).Id;
+        if (SimIds.Normalize(request.TrackId) is { } trackId)
+            session.TrackProfileId = (await UpsertTrackProfileAsync(request, trackId)).Id;
 
         await _context.SaveChangesAsync();
         return session;
+    }
+
+    // Session ids are chosen by the client, so a known id must never be taken over by another user.
+    private static void EnsureOwner(TelemetrySession? existing, Guid userId)
+    {
+        if (existing != null && existing.UserId != userId)
+            throw new UnauthorizedAccessException($"Session {existing.Id} belongs to another user.");
     }
 
     private static void ApplyV2Fields(TelemetrySession session, StartSessionV2Request request)
@@ -176,14 +149,14 @@ public class TelemetrySessionService : ITelemetrySessionService
         session.TickRateHz = request.TickRateHz;
         session.CarId = request.CarId;
         if (!string.IsNullOrEmpty(request.CarName)) session.CarModel = request.CarName;
+        if (!string.IsNullOrEmpty(request.CarClass)) session.CarClass = request.CarClass.Length > 64 ? request.CarClass[..64] : request.CarClass;
         if (!string.IsNullOrEmpty(request.TrackName)) session.Track = request.TrackName;
         session.SessionType = request.SessionTypeRaw ?? WireEnums.SessionTypeName(request.SessionKind);
         if (!string.IsNullOrEmpty(request.Driver)) session.DriverName = request.Driver;
     }
 
-    private async Task<TrackProfile> UpsertTrackProfileAsync(StartSessionV2Request request)
+    private async Task<TrackProfile> UpsertTrackProfileAsync(StartSessionV2Request request, string trackId)
     {
-        var trackId = request.TrackId!;
         var profile = await _context.TrackProfiles
             .FirstOrDefaultAsync(p => p.Source == request.Source && p.TrackId == trackId);
 
@@ -194,7 +167,7 @@ public class TelemetrySessionService : ITelemetrySessionService
                 Id = Guid.NewGuid(),
                 Source = request.Source,
                 TrackId = trackId,
-                DisplayName = request.TrackName ?? trackId,
+                DisplayName = request.TrackName ?? request.TrackId!,
                 LengthM = request.TrackLengthM ?? 0f,
                 SectorCount = (short)(request.SectorCount ?? 3),
                 SectorBoundariesM = request.SectorBoundariesM ?? Array.Empty<float>(),
@@ -218,16 +191,37 @@ public class TelemetrySessionService : ITelemetrySessionService
         return profile;
     }
 
+    public async Task<Guid?> GetSessionOwnerAsync(Guid sessionId)
+    {
+        return await _context.TelemetrySessions
+            .Where(s => s.Id == sessionId)
+            .Select(s => (Guid?)s.UserId)
+            .FirstOrDefaultAsync();
+    }
+
     public async Task EndSessionAsync(Guid sessionId, DateTime endedAt, int completedLaps, int bestLapMs)
     {
         var session = await _context.TelemetrySessions.FindAsync(sessionId);
         if (session != null)
         {
+            // ACC opens a session for a moment while it is still loading, before it knows the track or the car.
+            if (completedLaps <= 0 && string.IsNullOrWhiteSpace(session.Track) && string.IsNullOrWhiteSpace(session.TrackId)
+                && !await _context.TelemetryLaps.AnyAsync(l => l.SessionId == sessionId))
+            {
+                _context.TelemetrySessions.Remove(session);
+                await _context.SaveChangesAsync();
+                return;
+            }
+
             session.Status = TelemetrySessionStatus.Ended;
             session.IsActive = false;
             session.EndedAt = endedAt;
             if (completedLaps > 0) session.LapCount = completedLaps;
-            if (bestLapMs > 0) session.BestLapMs = bestLapMs;
+            // The server keeps its own best from the lap records; the client's figure only fills a gap,
+            // and only when it is a believable lap (BUG-019).
+            if (!LapPlausibility.IsPlausible(session.BestLapMs, session.TrackLengthM)
+                && LapPlausibility.IsPlausible(bestLapMs, session.TrackLengthM))
+                session.BestLapMs = bestLapMs;
             await _context.SaveChangesAsync();
         }
     }
@@ -342,16 +336,6 @@ public class TelemetrySessionService : ITelemetrySessionService
         }
     }
 
-    public async Task DeleteSessionAsync(Guid sessionId, Guid userId)
-    {
-        var session = await _context.TelemetrySessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId);
-        if (session != null)
-        {
-            _context.TelemetrySessions.Remove(session);
-            await _context.SaveChangesAsync();
-        }
-    }
-
     public async Task RecordLapAsync(TelemetryLap lap)
     {
         _context.TelemetryLaps.Add(lap);
@@ -360,24 +344,31 @@ public class TelemetrySessionService : ITelemetrySessionService
         if (session != null)
         {
             session.LapCount = Math.Max(session.LapCount, lap.LapNumber);
-            if (lap.LapTimeMs.HasValue && lap.LapTimeMs.Value > 0)
-            {
-                session.BestLapMs = session.BestLapMs == 0
-                    ? lap.LapTimeMs.Value
-                    : Math.Min(session.BestLapMs, lap.LapTimeMs.Value);
-            }
+            session.BestLapMs = LapPlausibility.NextSessionBest(session.BestLapMs, lap.LapTimeMs, lap.IsValid, session.TrackLengthM);
         }
 
         await _context.SaveChangesAsync();
     }
 
-    public async Task<List<SimUser>> GetLeaderboardsAsync(int limit = 50)
+    public async Task<List<DriverTotalsDto>> GetDriverTotalsAsync(int limit = 50)
     {
-        return await _context.SimUsers
+        var drivers = await _context.SimUsers.AsNoTracking()
             .Include(u => u.User)
+            .Where(u => u.LeaderboardVisibility != LeaderboardVisibility.Hidden)
             .OrderByDescending(u => u.TotalDistanceKm)
             .Take(limit)
             .ToListAsync();
+        return drivers.Select(u => new DriverTotalsDto
+        {
+            Id = u.Id,
+            Username = u.LeaderboardVisibility == LeaderboardVisibility.Public ? u.User.Username : SimLeaderboardService.AnonymousName(u.UserId),
+            TotalDistanceKm = u.TotalDistanceKm,
+            TotalLaps = u.TotalLaps,
+            TotalSessions = u.TotalSessions,
+            HighestSpeedKmh = u.HighestSpeedKmh,
+            TotalPlayTimeSeconds = u.TotalPlayTimeSeconds,
+            LastSessionAt = u.LastSessionAt,
+        }).ToList();
     }
 
     public async Task UpdateSimUserStatsAsync(Guid userId, double distanceKm, int playTimeSeconds, float highestSpeedKmh)

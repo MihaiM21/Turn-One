@@ -30,10 +30,14 @@ export interface CoachingChatReply {
     provider: string;
 }
 
+const NOTHING_SAID: CoachingChatMessage[] = [];
+
 export function useCoaching(sessionId: string | undefined, lapNumber: number | null) {
     const [tips, setTips] = useState<CoachingTip[]>([]);
     const [tipsStatus, setTipsStatus] = useState<"idle" | "loading" | "ok" | "locked" | "error">("idle");
-    const [history, setHistory] = useState<CoachingChatMessage[]>([]);
+    // A conversation is about one session: with another one picked it starts again.
+    const [talk, setTalk] = useState<{ about?: string; messages: CoachingChatMessage[] }>({ messages: [] });
+    const history = talk.about === sessionId ? talk.messages : NOTHING_SAID;
     const [chatStatus, setChatStatus] = useState<"idle" | "sending" | "locked" | "error">("idle");
 
     const loadTips = useCallback(async () => {
@@ -61,6 +65,7 @@ export function useCoaching(sessionId: string | undefined, lapNumber: number | n
     const sendMessage = useCallback(
         async (message: string) => {
             if (!sessionId || !message.trim()) return;
+            const setHistory = (messages: CoachingChatMessage[]) => setTalk({ about: sessionId, messages });
             const userMsg: CoachingChatMessage = { role: "user", content: message };
             const nextHistory = [...history, userMsg];
             setHistory(nextHistory);
@@ -85,5 +90,8 @@ export function useCoaching(sessionId: string | undefined, lapNumber: number | n
         [sessionId, history]
     );
 
-    return { tips, tipsStatus, loadTips, history, chatStatus, sendMessage };
+    /** What was said is gone: the coach isn't reminded of it either. */
+    const clearHistory = useCallback(() => setTalk({ messages: [] }), []);
+
+    return { tips, tipsStatus, loadTips, history, chatStatus, sendMessage, clearHistory };
 }

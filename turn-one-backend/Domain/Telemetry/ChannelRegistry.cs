@@ -29,7 +29,7 @@ public enum ChannelAggregation
 /// <param name="MsgType">Influx <c>msgType</c> tag the field lives under: <c>tick</c> for protocol v2, <c>physics</c>/<c>graphics</c> for v1.</param>
 /// <param name="Unit">Display unit, empty for dimensionless.</param>
 /// <param name="Kind">Signal shape.</param>
-/// <param name="MinPlan">Lowest plan allowed to read (and, for lap records, store) this channel.</param>
+/// <param name="MinPlan">Lowest plan allowed to read this channel from another driver's lap. Owners read every channel of their own laps, and lap records store them all.</param>
 /// <param name="Sources">Sims known to provide it; <c>null</c> = all.</param>
 public sealed record ChannelDef(
     string Key,
@@ -165,7 +165,7 @@ public static class ChannelRegistry
     private static IEnumerable<ChannelDef> PCorners(string field, string unit, PlanType min = PlanType.PRO)
         => CornerSuffixes.Select(s => P(field + s, unit, ChannelKind.Continuous, min));
 
-    /// <summary>Protocol v2 channels. BASIC gets enough for a two-lap speed/pedal overlay on a map; everything else is PRO+.</summary>
+    /// <summary>Protocol v2 channels. The plan split only applies to other drivers' laps; see <see cref="Domain.PlanFeatures.ChannelPlan"/>.</summary>
     public static readonly IReadOnlyList<ChannelDef> V2 = new List<ChannelDef>
     {
         T(Lap, "", ChannelKind.Discrete, PlanType.BASIC),
@@ -314,7 +314,7 @@ public static class ChannelRegistry
     public static IReadOnlyList<string> AllowedFor(PlanType plan) =>
         All.Where(d => plan >= d.MinPlan).Select(d => d.Key).Distinct(StringComparer.Ordinal).ToList();
 
-    /// <summary>v2 keys readable by <paramref name="plan"/> — the set a processed lap record stores for that plan.</summary>
+    /// <summary>v2 keys readable by <paramref name="plan"/>. Processed lap records store every v2 channel the sim sent.</summary>
     public static IReadOnlyList<string> V2AllowedFor(PlanType plan) =>
         V2.Where(d => plan >= d.MinPlan).Select(d => d.Key).ToList();
 

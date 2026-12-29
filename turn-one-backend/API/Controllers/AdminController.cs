@@ -1,3 +1,4 @@
+using Infrastructure.Services;
 using System.Security.Claims;
 using Application.DTOs;
 using Application.Interfaces;
@@ -153,7 +154,7 @@ public class AdminController : ControllerBase
     }
 
     [HttpDelete("users/{userId:guid}")]
-    public async Task<ActionResult> DeleteUser(Guid userId)
+    public async Task<ActionResult> DeleteUser(Guid userId, [FromServices] TelemetryEraser eraser)
     {
         try
         {
@@ -164,6 +165,7 @@ public class AdminController : ControllerBase
                 return BadRequest(new { message = "Cannot delete your own account" });
             }
 
+            await eraser.EraseRawOfAsync(userId);
             var success = await _adminService.DeleteUserAsync(userId);
             if (!success)
             {

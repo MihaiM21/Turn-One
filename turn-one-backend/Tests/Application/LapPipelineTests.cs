@@ -68,6 +68,103 @@ public class LapPipelineTests
         LapDistanceNormalizer.Normalize(ticks, 4000f).Kind.Should().Be(LapKind.OutLap);
     }
 
+    /// <summary>A recording that begins <paramref name="fromM"/> into the lap.</summary>
+    private static List<TickV2> From(float fromM) => new SyntheticLap().Generate().Where(t => t.LapDistM >= fromM).ToList();
+
+    [Theory]
+    [InlineData(3760f)]
+    [InlineData(1600f)]
+    [InlineData(160f)]
+    public void A_Lap_Whose_Samples_Start_Late_Is_Partial(float fromM)
+    {
+        var lap = LapDistanceNormalizer.Normalize(From(fromM), 4000f);
+
+        lap.Kind.Should().Be(LapKind.Partial);
+        lap.Reason.Should().Contain("after the line");
+        lap.DistanceM[0].Should().BeGreaterThanOrEqualTo(fromM);
+        lap.Coverage.Should().BeApproximately((4000f - fromM) / 4000f, 0.01f);
+    }
+
+    [Fact]
+    public void A_Start_Just_After_The_Line_Is_Still_A_Full_Lap()
+    {
+        var lap = LapDistanceNormalizer.Normalize(From(100f), 4000f);
+
+        lap.Kind.Should().Be(LapKind.Flying);
+        lap.Coverage.Should().BeGreaterThanOrEqualTo(LapDistanceNormalizer.MinCoverage);
+    }
+
+    [Fact]
+    public void Samples_From_Before_The_Line_That_Fall_Back_To_The_Start_Are_Jitter()
+    {
+        var ticks = new SyntheticLap().Generate();
+        foreach (var t in ticks.Take(3)) t.V[TickLayout.LapDistM] = 3999f;
+
+        var lap = LapDistanceNormalizer.Normalize(ticks, 4000f);
+
+        lap.Kind.Should().Be(LapKind.Flying);
+        lap.DistanceM.Take(3).Should().OnlyContain(d => d == 0f);
+    }
+
+    [Fact]
+    public void An_Out_Lap_From_The_Pits_May_Start_Anywhere()
+    {
+        var ticks = From(1600f);
+        foreach (var t in ticks.Take(40)) t.V[TickLayout.Pit] = 1f;
+
+        LapDistanceNormalizer.Normalize(ticks, 4000f).Kind.Should().Be(LapKind.OutLap);
+    }
+
+    /// <summary>20 s on the grid, 100 m behind the line, then the lap; the lap clock runs from the lights.</summary>
+    private static List<TickV2> GridStart()
+    {
+        var lap = new SyntheticLap().Generate();
+        var ticks = new List<TickV2>();
+        for (var i = 0; i < 400 + 40 + lap.Count; i++)
+        {
+            var driving = i - 440;
+            var source = lap[Math.Max(0, driving)];
+            var t = TickV2.Empty(lap[0].T + i * 50L);
+            Array.Copy(source.V, t.V, t.V.Length);
+            t.V[TickLayout.LapTimeMs] = i * 50f;
+            if (driving < 0)
+            {
+                // 400 ticks standing still, then 40 rolling up to the line.
+                t.V[TickLayout.LapDistM] = 3900f + Math.Max(0, i - 400) * 2.5f;
+                t.V[TickLayout.Speed] = i < 400 ? 0f : 180f;
+            }
+            ticks.Add(t);
+        }
+        return ticks;
+    }
+
+    [Fact]
+    public void A_Grid_Start_Is_A_Full_Lap_With_A_Running_Clock()
+    {
+        var ticks = GridStart();
+
+        var lap = LapDistanceNormalizer.Normalize(ticks, 4000f);
+
+        lap.Kind.Should().Be(LapKind.Flying);
+        lap.Coverage.Should().BeApproximately(1f, 0.01f);
+        lap.LengthM.Should().BeApproximately(4000f, 2f);
+        lap.DistanceM.Take(440).Should().OnlyContain(d => d == 0f);
+        var time = LapResampler.Resample(lap).Get(ChannelRegistry.TimeMs)!;
+        time.Should().BeInAscendingOrder();
+        time[0].Should().Be(0f);
+        time[1].Should().BeApproximately(22_000f, 200f, "the car crossed the line 22 s after the lights");
+        time[^1].Should().BeApproximately(ticks[^1].LapTimeMs, 100f);
+    }
+
+    [Fact]
+    public void The_Last_Stretch_With_The_Counter_Changing_Just_After_The_Line_Stays_Partial()
+    {
+        var ticks = From(3760f);
+        ticks.AddRange(new SyntheticLap { StartT = ticks[^1].T + 50 }.Generate().Skip(1).Take(4));
+
+        LapDistanceNormalizer.Normalize(ticks, 4000f).Kind.Should().Be(LapKind.Partial);
+    }
+
     [Fact]
     public void Resampler_Produces_2m_Grid_With_Monotonic_Time()
     {

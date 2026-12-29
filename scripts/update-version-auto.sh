@@ -8,6 +8,7 @@
 FROM_COMMIT=""
 TO_COMMIT="HEAD"
 FORCE=false
+BUMP=""
 DRY_RUN=false
 PRE_RELEASE=""
 BUILD_METADATA=""
@@ -36,6 +37,10 @@ while [[ $# -gt 0 ]]; do
         --force)
             FORCE=true
             shift
+            ;;
+        --bump)
+            BUMP="$2"
+            shift 2
             ;;
         --dry-run)
             DRY_RUN=true
@@ -74,6 +79,7 @@ while [[ $# -gt 0 ]]; do
             echo "  -f, --from: Starting commit (optional, defaults to last version tag)"
             echo "  -t, --to: Ending commit (defaults to HEAD)"
             echo "  --force: Force version bump even without conventional commits"
+            echo "  --bump: major, minor or patch, whatever the commits say"
             echo "  --dry-run: Show what would be done without making changes"
             echo "  -p, --pre-release: Add pre-release label (e.g., alpha, beta, rc.1)"
             echo "  -b, --build: Add build metadata"
@@ -138,7 +144,8 @@ get_commits() {
         commit_range=$to
     fi
     
-    git log "$commit_range" --pretty=format:"%H|%s|%b" 2>/dev/null
+    # A body has lines and a subject may have a "|": fields end in 0x1f and commits in 0x1e.
+    git log "$commit_range" --no-merges --pretty=format:"%H%x1f%s%x1f%b%x1e" 2>/dev/null
 }
 
 get_commit_type() {
@@ -173,8 +180,10 @@ analyze_commits() {
     local has_feature=false
     local has_fix=false
     
-    while IFS='|' read -r hash subject body; do
+    while IFS=$'\x1f' read -r -d $'\x1e' hash subject body; do
+        hash="${hash//[[:space:]]/}"
         [ -z "$hash" ] && continue
+        [[ $subject =~ ^chore:[[:space:]]bump[[:space:]]version ]] && continue
         
         local short_hash="${hash:0:7}"
         local full_message="$subject"$'\n'"$body"
@@ -210,15 +219,15 @@ analyze_commits() {
         esac
     done <<< "$commits"
     
-    # Determine bump type
+    # Set, not printed: reading it with $(…) would lose the lists filled above
     if [ "$has_breaking" = true ]; then
-        echo "major"
+        bump_type="major"
     elif [ "$has_feature" = true ]; then
-        echo "minor"
+        bump_type="minor"
     elif [ "$has_fix" = true ]; then
-        echo "patch"
+        bump_type="patch"
     else
-        echo "none"
+        bump_type="none"
     fi
 }
 
@@ -251,59 +260,60 @@ update_package_json() {
 }
 
 clean_commit_message() {
-    local message=$1
-    echo "$message" | sed -E 's/^\[?(major|breaking|feat(ure)?|fix|perf(ormance)?)\]?:?[[:space:]]*//'
+    # "fix(account): text" becomes "**account:** text", and "fix: text" becomes "text"
+    local type='\[?(major|breaking|feat(ure)?|fix|perf(ormance)?|patch)\]?'
+    sed -E "s/^$type\(([^)]+)\)!?:?[[:space:]]*/**\4:** /; s/^$type!?:?[[:space:]]+//" <<< "$1"
 }
 
 generate_changelog_entry() {
     local version=$1
     local date=$(date +%Y-%m-%d)
-    local entry="## [$version] - $date\n\n"
+    local entry="## [$version] - $date"$'\n\n'
     
     # Breaking changes
     if [ ${#BREAKING_COMMITS[@]} -gt 0 ]; then
-        entry+="### 💥 BREAKING CHANGES\n\n"
+        entry+="### 💥 BREAKING CHANGES"$'\n\n'
         for commit in "${BREAKING_COMMITS[@]}"; do
             IFS='|' read -r hash message <<< "$commit"
             local clean_msg=$(clean_commit_message "$message")
-            entry+="- $clean_msg ($hash)\n"
+            entry+="- $clean_msg ($hash)"$'\n'
         done
-        entry+="\n"
+        entry+=$'\n'
     fi
     
     # Features
     if [ ${#FEATURE_COMMITS[@]} -gt 0 ]; then
-        entry+="### ✨ Features\n\n"
+        entry+="### ✨ Features"$'\n\n'
         for commit in "${FEATURE_COMMITS[@]}"; do
             IFS='|' read -r hash message <<< "$commit"
             local clean_msg=$(clean_commit_message "$message")
-            entry+="- $clean_msg ($hash)\n"
+            entry+="- $clean_msg ($hash)"$'\n'
         done
-        entry+="\n"
+        entry+=$'\n'
     fi
     
     # Fixes
     if [ ${#FIX_COMMITS[@]} -gt 0 ]; then
-        entry+="### 🐛 Bug Fixes\n\n"
+        entry+="### 🐛 Bug Fixes"$'\n\n'
         for commit in "${FIX_COMMITS[@]}"; do
             IFS='|' read -r hash message <<< "$commit"
             local clean_msg=$(clean_commit_message "$message")
-            entry+="- $clean_msg ($hash)\n"
+            entry+="- $clean_msg ($hash)"$'\n'
         done
-        entry+="\n"
+        entry+=$'\n'
     fi
     
     # Other changes
     if [ ${#OTHER_COMMITS[@]} -gt 0 ]; then
-        entry+="### 🔧 Other Changes\n\n"
+        entry+="### 🔧 Other Changes"$'\n\n'
         for commit in "${OTHER_COMMITS[@]}"; do
             IFS='|' read -r hash message type <<< "$commit"
-            entry+="- $message ($hash)\n"
+            entry+="- $message ($hash)"$'\n'
         done
-        entry+="\n"
+        entry+=$'\n'
     fi
     
-    echo -e "$entry"
+    printf '%s' "$entry"
 }
 
 update_changelog() {
@@ -319,9 +329,9 @@ update_changelog() {
         
         if [ -z "$rest" ]; then
             rest=$(cat "$file")
-            echo -e "$rest\n\n$entry" > "$file"
+            printf '%s\n\n%s\n' "$rest" "$entry" > "$file"
         else
-            echo -e "$header\n$entry$rest" > "$file"
+            printf '%s\n\n%s\n\n%s\n' "$header" "$entry" "$rest" > "$file"
         fi
     else
         local header="# Changelog\n\nAll notable changes to this project will be documented in this file.\n\nThe format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n"
@@ -335,7 +345,7 @@ update_changelog() {
 echo -e "\n${CYAN}🔍 Analyzing commits for version update...${NC}\n"
 
 commits=$(get_commits "$FROM_COMMIT" "$TO_COMMIT")
-commit_count=$(echo "$commits" | grep -c "^" || echo "0")
+commit_count=$(tr -cd '\036' <<< "$commits" | wc -c)
 
 if [ "$commit_count" -eq 0 ]; then
     echo -e "${YELLOW}No commits found in range.${NC}"
@@ -347,7 +357,8 @@ fi
 
 echo -e "${GRAY}Found $commit_count commit(s)${NC}\n"
 
-bump_type=$(analyze_commits "$commits")
+analyze_commits "$commits"
+if [ -n "$BUMP" ]; then bump_type="$BUMP"; fi
 
 if [ "$bump_type" = "none" ] && [ "$FORCE" = false ]; then
     echo -e "${YELLOW}No version bump needed (no feat/fix/breaking commits found).${NC}"

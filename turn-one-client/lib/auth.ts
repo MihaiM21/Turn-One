@@ -1,5 +1,6 @@
 import { LoginData, RegisterData, AuthResponse } from '../types/auth-types';
 import { getAuthToken, notifyUnauthorized } from './auth-utils';
+import { ClosedError, noticeAnswer } from './maintenance';
 
 const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 'https://backend.t1f1.com/api';
 
@@ -78,6 +79,7 @@ export const getCurrentUser = async (): Promise<AuthUser> => {
   }
 
   if (!response.ok) {
+    if (noticeAnswer(response.status, await response.json().catch(() => null))) throw new ClosedError();
     throw new Error('Failed to get user data');
   }
 

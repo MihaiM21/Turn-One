@@ -1,109 +1,82 @@
-'use client';
+import type { AdvancedPlotSettings } from '@/types/plot-types'
+import type { RacePaceHeatmapData } from '@/types/plot-types-v2'
 
-import { RacePaceHeatmapData } from '@/types/plot-types-v2'
-import { AdvancedPlotSettings } from '@/types/plot-types'
-import { deltaToColor, LAP_STATUS_COLORS } from '@/lib/color-scale'
+// From the colour of the screen to green or red, so an ordinary lap stays dark and the others light up.
+const ORDINARY = [38, 38, 36]
+const QUICK = [0, 214, 70]
+const SLOW = [255, 64, 80]
+const PIT = '#6b6a66'
+const SAFETY_CAR = '#e2a50e'
 
-interface RacePaceHeatmapGraphProps {
-  data: RacePaceHeatmapData
-  advancedSettings?: AdvancedPlotSettings
+const shade = (share: number) => {
+  const to = share < 0 ? QUICK : SLOW
+  // The root lifts small differences, which are most of them.
+  const t = Math.min(1, Math.sqrt(Math.abs(share)))
+  return `rgb(${ORDINARY.map((from, i) => Math.round(from + (to[i] - from) * t)).join(' ')})`
 }
 
-export function RacePaceHeatmapGraph({ data, advancedSettings }: RacePaceHeatmapGraphProps) {
-  const settings = advancedSettings || {
-    showGrid: true,
-    showLegend: true,
-    animateChart: true,
-    chartHeight: 700,
-    lineThickness: 2,
-    showDataLabels: false,
-  }
+/** Every lap of every driver against the typical lap of the field at that moment. */
+export function RacePaceHeatmapGraph({ data, advancedSettings }: { data: RacePaceHeatmapData; advancedSettings?: AdvancedPlotSettings }) {
+  const { chartHeight = 700, textScale = 1, showLegend = true } = advancedSettings ?? {}
+  const laps = data.laps
+  const safetyCar = new Set(data.sc_laps ?? [])
+  // The one lap in twenty that is furthest off would leave the rest without colour.
+  const sizes = data.drivers
+    .flatMap((d) => (data.grid[d] ?? []).filter((v, i): v is number => v !== null && !data.pit_laps?.[d]?.includes(laps[i])))
+    .map(Math.abs)
+    .sort((a, b) => a - b)
+  const most = sizes[Math.floor(sizes.length * 0.95)] || 1
 
-  if (!data || !data.grid || !data.drivers || data.drivers.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-[400px] text-muted-foreground">
-        No race pace heatmap data available
-      </div>
-    )
-  }
-
-  const s = settings.textScale ?? 1
-  const cellFont = Math.round(10 * s)
-  const cellSize = Math.max(24, Math.round(28 * s))
-
-  const allDeltas = Object.values(data.grid).flat().filter((v): v is number => v !== null)
-  const maxAbs = allDeltas.length > 0 ? Math.max(...allDeltas.map((v) => Math.abs(v))) : 1
-  const scLaps = new Set(data.sc_laps ?? [])
+  const text = Math.min(14, Math.max(10, (chartHeight / (data.drivers.length + 4)) * 0.62)) * textScale
+  const columns = { display: 'grid', gridTemplateColumns: `3.2em repeat(${laps.length}, minmax(0, 1fr))` }
+  const legend: [string, string][] = [
+    [shade(-1), 'Quicker than the field'],
+    [shade(0), 'As quick'],
+    [shade(1), 'Slower'],
+    [PIT, 'Pit stop'],
+    ...(safetyCar.size ? [[SAFETY_CAR, 'Safety car'] as [string, string]] : []),
+  ]
 
   return (
-    <div className="space-y-3">
-      <div
-        className="overflow-auto border border-zinc-800"
-        style={{ maxHeight: `${settings.chartHeight}px` }}
-      >
-        <table className="border-collapse" style={{ fontSize: `${cellFont}px` }}>
-          <thead>
-            <tr>
-              <th
-                className="sticky left-0 top-0 z-20 bg-zinc-950 border-b border-r border-zinc-800 px-2 py-1 text-left text-zinc-400"
-                style={{ minWidth: cellSize * 2 }}
-              >
-                Driver
-              </th>
-              {data.laps.map((lap) => (
-                <th
-                  key={lap}
-                  className="sticky top-0 z-10 bg-zinc-950 border-b border-zinc-800 text-zinc-500 font-normal"
-                  style={{ width: cellSize, minWidth: cellSize }}
-                >
-                  {lap % 5 === 0 || lap === data.laps[0] ? lap : ''}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {data.drivers.map((driver) => {
-              const row = data.grid[driver] ?? []
-              const pitLapsForDriver = new Set(data.pit_laps?.[driver] ?? [])
+    <div className="flex flex-col" style={{ height: chartHeight, fontSize: text, color: '#a8a49a' }}>
+      {showLegend ? (
+        <div className="flex flex-none flex-wrap" style={{ gap: '0.4em 1.6em', padding: '0.3em 0 0.8em 3.2em' }}>
+          {legend.map(([colour, name]) => (
+            <span key={name} className="flex items-center" style={{ gap: '0.55em', color: '#c9c5bb' }}>
+              <span style={{ width: '0.9em', height: '0.9em', borderRadius: 2, background: colour, boxShadow: 'inset 0 0 0 1px #f2efe826' }} />
+              {name}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {data.drivers.map((driver) => (
+          <div key={driver} className="min-h-0 flex-1" style={columns}>
+            <b className="self-center" style={{ color: '#f2efe8' }}>
+              {driver}
+            </b>
+            {laps.map((lap, i) => {
+              const off = data.grid[driver]?.[i] ?? null
+              const isPit = data.pit_laps?.[driver]?.includes(lap)
+              const said = off === null ? 'no time' : `${off > 0 ? '+' : '−'}${Math.abs(off).toFixed(3)} s`
               return (
-                <tr key={driver}>
-                  <td className="sticky left-0 z-10 bg-zinc-950 border-r border-zinc-800 px-2 py-0.5 font-mono font-semibold text-zinc-200">
-                    {driver}
-                  </td>
-                  {data.laps.map((lap, i) => {
-                    const value = row[i] ?? null
-                    const isPit = pitLapsForDriver.has(lap)
-                    const isSC = scLaps.has(lap)
-                    const overrideColor = isPit
-                      ? LAP_STATUS_COLORS.pit
-                      : isSC
-                      ? LAP_STATUS_COLORS.safety_car
-                      : ''
-                    const bg = value === null
-                      ? (overrideColor || '#27272a')
-                      : (overrideColor || deltaToColor(value, maxAbs))
-                    const status = isPit ? 'pit' : isSC ? 'safety car' : 'green'
-                    return (
-                      <td
-                        key={lap}
-                        title={`${driver} — Lap ${lap}: ${value !== null ? `${value > 0 ? '+' : ''}${value.toFixed(3)}s` : '-'} (${status})`}
-                        style={{ backgroundColor: bg, width: cellSize, height: cellSize }}
-                        className="text-center border border-zinc-900/50"
-                      />
-                    )
-                  })}
-                </tr>
+                <span
+                  key={lap}
+                  title={`${driver}, lap ${lap}: ${said}${isPit ? ', pit stop' : safetyCar.has(lap) ? ', safety car' : ''}`}
+                  style={{ margin: '0 1px 1px 0', borderRadius: 1, background: isPit ? PIT : safetyCar.has(lap) ? SAFETY_CAR : off === null ? 'transparent' : shade(off / most) }}
+                />
               )
             })}
-          </tbody>
-        </table>
+          </div>
+        ))}
       </div>
-      <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-400">
-        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: deltaToColor(-maxAbs, maxAbs) }} /> Faster than median</span>
-        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-zinc-500" /> On median</span>
-        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: deltaToColor(maxAbs, maxAbs) }} /> Slower than median</span>
-        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: LAP_STATUS_COLORS.pit }} /> Pit</span>
-        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: LAP_STATUS_COLORS.safety_car }} /> Safety car</span>
+      <div aria-hidden="true" className="flex-none" style={{ ...columns, height: '1.9em' }}>
+        <span />
+        {laps.map((lap) => (
+          <span key={lap} className="relative">
+            {lap % 10 === 0 ? <span className="absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap">{lap === 10 ? 'Lap 10' : lap}</span> : null}
+          </span>
+        ))}
       </div>
     </div>
   )

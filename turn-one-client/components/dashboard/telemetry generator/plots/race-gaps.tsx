@@ -66,12 +66,15 @@ export function RaceGapsGraph({ data, reference, advancedSettings }: RaceGapsGra
             allowDataOverflow
             stroke="#9CA3AF"
             tick={{ fontSize: tickFontSize }}
-            label={{ value: 'Lap', position: 'insideBottom', offset: -5, fill: '#9CA3AF' }}
+            tickFormatter={(lap) => `Lap ${lap}`}
           />
           <YAxis
             stroke="#9CA3AF"
             tick={{ fontSize: tickFontSize }}
-            label={{ value: reference === 'leader' ? 'Gap to leader (s)' : 'Gap vs avg pace (s)', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
+            // The leader on top, whoever loses time falls away. Against the average pace the API already has it that way up.
+            reversed={reference === 'leader'}
+            width={Math.round(64 * s)}
+            tickFormatter={(gap) => (gap ? `${gap > 0 ? '+' : '−'}${Math.abs(gap)} s` : reference === 'leader' ? 'Leader' : 'Average')}
           />
           <Tooltip
             content={({ active, payload, label }) => {

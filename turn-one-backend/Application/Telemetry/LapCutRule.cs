@@ -26,6 +26,21 @@ public static class LapCutRule
     /// <summary>A lap clock that drops by more than this within the same lap number is a restart, not jitter.</summary>
     public const float LapClockResetMs = 5_000f;
 
+    /// <summary>How long after its clock restarts a sim may still report the lap it just finished.</summary>
+    public const float LateCounterMs = 2_000f;
+
+    /// <summary>
+    /// ACC restarts the lap clock at the line and moves the lap counter a tick later, which looks like
+    /// <see cref="LapCutDecision.Restart"/> for that one tick. When the counter follows this soon, the buffer that
+    /// was put aside at the restart is a whole lap, and what came since belongs to the new one.
+    /// </summary>
+    public static bool IsLateCounter(int currentLap, int tickLap, float tickLapTimeMs) =>
+        currentLap > 0 && tickLap == currentLap + 1 && tickLapTimeMs is >= 0 and < LateCounterMs;
+
+    /// <summary>Whether a buffer put aside at a restart can still turn out to be a whole lap.</summary>
+    public static bool CanStillCount(int currentLap, int tickLap, float tickLapTimeMs) =>
+        tickLap == currentLap && tickLapTimeMs is >= 0 and < LateCounterMs;
+
     /// <summary>
     /// <paramref name="currentLap"/>: lap number the buffer currently belongs to (0 = no lap started yet).
     /// <paramref name="tickLap"/>: lap number reported on the incoming tick.
@@ -52,7 +67,9 @@ public static class LapCutRule
             var nearStart = currentLap == 0
                 || length <= 0
                 || float.IsNaN(tickLapDistM)
-                || tickLapDistM < StartOfLapFraction * length;
+                || tickLapDistM < StartOfLapFraction * length
+                // Counter and clock moved together: that is the line, wherever the sim says the car is.
+                || lastLapTimeMs - tickLapTimeMs > LapClockResetMs;
 
             return nearStart ? LapCutDecision.CutAndStart : LapCutDecision.Continue;
         }

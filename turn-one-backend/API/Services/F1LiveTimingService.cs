@@ -41,8 +41,7 @@ public class F1LiveTimingService
         _logger = logger;
         _httpClientFactory = httpClientFactory;
         _hubContext = hubContext;
-        _baseUrl = (configuration["F1:LiveTimingUrl"]
-            ?? "https://f1-proxy.YOUR-WORKER.workers.dev").TrimEnd('/');
+        _baseUrl = (configuration["F1:LiveTimingUrl"] ?? "").TrimEnd('/');
 
         var appDataPath = Path.Combine(AppContext.BaseDirectory, "Data", "F1LiveData");
         Directory.CreateDirectory(appDataPath);
@@ -53,6 +52,12 @@ public class F1LiveTimingService
 
     public Task StartAsync()
     {
+        if (_baseUrl.Length == 0)
+        {
+            _logger.LogInformation("F1 live timing is off: F1_LIVETIMING_URL is not set");
+            return Task.CompletedTask;
+        }
+
         if (_cancellationTokenSource != null)
         {
             _logger.LogWarning("F1 live timing service is already running");

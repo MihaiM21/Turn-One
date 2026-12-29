@@ -12,7 +12,8 @@ public interface ILapReprocessService
     /// When set, only sessions owned by this user are eligible — used by the caller-facing
     /// <c>POST sessions/{id}/reprocess</c> endpoints so a non-admin can't reprocess someone else's data.
     /// </param>
-    Guid Enqueue(ReprocessRequestDto req, Guid? restrictToUser);
+    /// <param name="lapNumber">When set, only this lap of the chosen sessions is redone.</param>
+    Guid Enqueue(ReprocessRequestDto req, Guid? restrictToUser, int? lapNumber = null);
 
     ReprocessStatusDto? GetStatus(Guid jobId);
 }

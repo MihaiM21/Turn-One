@@ -58,41 +58,38 @@ export function FormGuideGraph({ data, advancedSettings }: FormGuideGraphProps) 
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-zinc-500">
-        Each line is a driver&apos;s {data.window}-round rolling average finishing position — lower is better.
-        Hover a driver below to isolate their line.
+      <p className="text-pretty text-body text-ink-mid">
+        Where each driver finished, averaged over {data.window} races. The best is on top. Point at a name below to see only that line.
       </p>
 
-      <div className="flex items-center gap-1.5">
-        {(['race', 'quali', 'both'] as const).map((mode) => (
-          <button
-            key={mode}
-            onClick={() => setSeriesMode(mode)}
-            className={`rounded border px-2 py-1 text-xs transition-colors ${
-              seriesMode === mode
-                ? 'border-blue-500 bg-blue-500/10 text-blue-400'
-                : 'border-zinc-700 text-zinc-400 hover:border-zinc-500'
-            }`}
-          >
-            {mode === 'race' ? 'Race' : mode === 'quali' ? 'Qualifying' : 'Both'}
-          </button>
-        ))}
-        {seriesMode === 'both' && (
-          <span className="ml-2 text-[10px] text-zinc-500">Solid = Race · Dashed = Qualifying</span>
-        )}
+      <div className="flex items-center gap-4">
+        <div role="group" aria-label="What is averaged" className="flex w-fit rounded-key bg-panel p-0.5 text-body font-medium">
+          {(['race', 'quali', 'both'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={seriesMode === mode}
+              onClick={() => setSeriesMode(mode)}
+              className={`press min-h-11 rounded-chip px-3 lg:min-h-7 ${seriesMode === mode ? 'bg-panel-active text-ink' : 'text-ink-mid hover:text-ink'}`}
+            >
+              {mode === 'race' ? 'Race' : mode === 'quali' ? 'Qualifying' : 'Both'}
+            </button>
+          ))}
+        </div>
+        {seriesMode === 'both' && <span className="text-body text-ink-mid">Solid is the race, dashed is qualifying</span>}
       </div>
 
-      <div style={{ height: `${settings.chartHeight}px` }}>
+      <div style={{ height: `${Math.max(260, settings.chartHeight - 100)}px` }}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ right: 30, top: 10 }}>
             {settings.showGrid && <CartesianGrid strokeDasharray="3 3" stroke="#374151" />}
-            <XAxis dataKey="round" stroke="#9CA3AF" tick={{ fontSize: tickFontSize }} label={{ value: 'Round', position: 'insideBottom', offset: -5, fill: '#9CA3AF' }} />
+            <XAxis dataKey="round" stroke="#9CA3AF" tick={{ fontSize: tickFontSize }} tickFormatter={(round) => `R${round}`} />
             <YAxis
               domain={[1, Math.ceil(maxPos)]}
               reversed
               stroke="#9CA3AF"
               tick={{ fontSize: tickFontSize }}
-              label={{ value: 'Rolling avg finish', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
+              tickFormatter={(place) => `P${Math.round(place)}`}
             />
             <Tooltip
               content={({ active, payload, label }) => {
@@ -155,11 +152,11 @@ export function FormGuideGraph({ data, advancedSettings }: FormGuideGraphProps) 
               key={driver.tla}
               onMouseEnter={() => setHoveredDriver(driver.tla)}
               onMouseLeave={() => setHoveredDriver(null)}
-              className="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs transition-opacity hover:bg-zinc-800/60"
+              className="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs transition-opacity hover:bg-border/60"
               style={{ opacity: hoveredDriver && hoveredDriver !== driver.tla ? 0.4 : 1 }}
             >
               <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: driver.color }} />
-              <span className="font-mono text-zinc-300">{driver.tla}</span>
+              <span className="font-mono text-foreground/85">{driver.tla}</span>
             </button>
           ))}
         </div>

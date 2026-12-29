@@ -9,6 +9,7 @@ namespace API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "ADMIN")]
 public class ImageController : ControllerBase
 {
     private readonly IWebHostEnvironment _environment;
@@ -23,7 +24,6 @@ public class ImageController : ControllerBase
     }
 
     // POST: api/image/upload - Upload image (Admin only)
-    [Authorize]
     [HttpPost("upload")]
     public async Task<IActionResult> UploadImage([FromForm] IFormFile file)
     {
@@ -114,7 +114,6 @@ public class ImageController : ControllerBase
     }
 
     // GET: api/image - Get all uploaded images (Admin only)
-    [Authorize]
     [HttpGet]
     public async Task<IActionResult> GetImages()
     {
@@ -144,7 +143,6 @@ public class ImageController : ControllerBase
     }
 
     // DELETE: api/image/{id} - Delete image (Admin only)
-    [Authorize]
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteImage(Guid id)
     {
@@ -179,7 +177,6 @@ public class ImageController : ControllerBase
     }
 
     // PUT: api/image/{id} - Update image metadata (Admin only)
-    [Authorize]
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateMedia(Guid id, [FromBody] UpdateMediaDto dto)
     {

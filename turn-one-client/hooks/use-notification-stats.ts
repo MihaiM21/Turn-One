@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { getAuthToken } from '@/lib/auth-utils';
+import { useInboxRefresh } from '@/lib/inbox-events';
 
 interface NotificationStats {
   totalNotifications: number;
@@ -51,6 +52,8 @@ export function useNotificationStats() {
     
     return () => clearInterval(interval);
   }, []);
+
+  useInboxRefresh(fetchStats);
 
   return { stats, loading, refetch: fetchStats };
 }

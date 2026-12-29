@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,8 +53,16 @@ namespace Infrastructure.Services
             // Award the gifts
             user.Coins += DAILY_GIFT_COINS;
             user.LastDailyGiftDate = DateTime.UtcNow;
+            _context.CoinTransactions.Add(new CoinTransaction
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                Amount = DAILY_GIFT_COINS,
+                Type = CoinTransactionType.DAILY_GIFT,
+                Description = "Daily gift",
+                CreatedAt = DateTime.UtcNow,
+            });
 
-            // Save changes to update the user's coins and last gift date
             await _context.SaveChangesAsync();
 
             // Add experience points using the level system service

@@ -1,0 +1,30 @@
+# InfluxDB, with the raw telemetry of every lap, as a stack of its own next to docker-compose.yml. A deploy of the app
+# doesn't restart it, and deleting the app doesn't delete it. The API reaches it through INFLUXDB_URL:
+# http://<the server>:<INFLUXDB_PORT>. In the server's firewall, leave the port open to yourself only.
+# Two of them on one server, such as dev and production, need two ports.
+# The user, the organisation, the bucket and the token are set at the first start only.
+services:
+  influxdb:
+    image: influxdb:2.7
+    ports:
+      - "${INFLUXDB_PORT:-8086}:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=${INFLUXDB_USERNAME:-turnone}
+      - DOCKER_INFLUXDB_INIT_PASSWORD=${INFLUXDB_PASSWORD:?}
+      - DOCKER_INFLUXDB_INIT_ORG=${INFLUXDB_ORG:-TurnOne}
+      - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_BUCKET:-telemetry}
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_TOKEN:?}
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+      - influxdb-config:/etc/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  influxdb-data:
+  influxdb-config:

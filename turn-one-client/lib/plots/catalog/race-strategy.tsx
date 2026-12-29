@@ -35,7 +35,7 @@ import type {
 } from "@/types/plot-types-v2"
 import type { TyreStintEntry } from "@/types/news-types"
 import { pickArray } from "../helpers"
-import type { PlotDefinition } from "../types"
+import type { PlotDefinition, StatItem } from "../types"
 
 const CATEGORY = "Race Strategy"
 
@@ -83,11 +83,11 @@ export const RACE_STRATEGY_PLOTS: PlotDefinition[] = [
       const driverCount = [...new Set(d.map((s) => s.driver))].length
       const totalLaps = Math.max(...d.map((s) => s.end_lap))
       const compounds = [...new Set(d.map((s) => s.compound.toUpperCase()))]
-      const avgStops = (d.reduce((acc, s) => acc + s.stint_number, 0) / driverCount / driverCount).toFixed(1)
+      const avgStops = ((d.length - driverCount) / driverCount).toFixed(1)
       return [
         { label: "Drivers", value: driverCount },
         { label: "Total Laps", value: totalLaps },
-        { label: "Compounds Used", value: compounds.join(", ") },
+        { label: "Compounds Used", value: compounds.map((c) => c.charAt(0) + c.slice(1).toLowerCase()).join(", ") },
         { label: "Avg Pit Stops", value: avgStops },
       ]
     },
@@ -166,21 +166,27 @@ export const RACE_STRATEGY_PLOTS: PlotDefinition[] = [
         advancedSettings={settings}
       />
     ),
-    stats: (data) => {
+    // No figure names the winner: with a few drivers picked, the closest of them needn't have won.
+    stats: (data, ctx) => {
       const d = data as RaceGapsData
       if (!d.length) return null
-      const finalGaps = d.map((x) => {
-        const laps = x.laps.filter((l) => l.gap_s !== null)
-        return { driver: x.driver, gap: laps.length > 0 ? laps[laps.length - 1].gap_s! : 0 }
-      })
-      const largest = [...finalGaps].sort((a, b) => b.gap - a.gap)[0]
-      const avg = finalGaps.reduce((a, c) => a + c.gap, 0) / (finalGaps.length || 1)
-      return [
-        { label: "Winner", value: d[0]?.driver || "-" },
-        { label: "Largest Gap", value: largest ? `+${largest.gap.toFixed(3)}s` : "-", sub: largest?.driver },
-        { label: "Average Gap", value: `${avg.toFixed(3)}s` },
-        { label: "Drivers", value: d.length },
-      ]
+      const figures: StatItem[] = []
+      if (ctx.options.reference !== "average") {
+        const finalGaps = d.map((x) => ({ driver: x.driver, gap: x.laps.filter((l) => l.gap_s !== null).at(-1)?.gap_s ?? 0 }))
+        const largest = [...finalGaps].sort((a, b) => b.gap - a.gap)[0]
+        const avg = finalGaps.reduce((a, c) => a + c.gap, 0) / finalGaps.length
+        figures.push(
+          { label: "Largest Gap", value: `+${largest.gap.toFixed(3)}s`, sub: largest.driver },
+          { label: "Average Gap", value: `${avg.toFixed(3)}s` },
+        )
+      }
+      figures.push({ label: "Drivers", value: d.length })
+      // Without lap 1 everybody starts level on lap 2, so the order at the end can differ from the result.
+      const firstLap = Math.min(...d.flatMap((x) => x.laps.map((l) => l.lap)))
+      if (firstLap > 1 && Number.isFinite(firstLap)) {
+        figures.push({ label: "Counted from", value: `Lap ${firstLap}`, sub: "lap 1 is missing" })
+      }
+      return figures
     },
   },
   {
@@ -243,13 +249,12 @@ export const RACE_STRATEGY_PLOTS: PlotDefinition[] = [
       const d = data as PitStrategyData | null
       if (!d) return null
       const undercuts = d.undercuts ?? []
-      const bestUndercut = [...undercuts].sort((a, b) => (b.gain_s ?? -Infinity) - (a.gain_s ?? -Infinity))[0]
+      const worked = undercuts.filter((u) => u.worked)
       const fastest = d.summary?.fastest_stop
       return [
         { label: "Fastest Stop", value: fastest ? `${fastest.pit_lane_time_s.toFixed(3)}s` : "-", sub: fastest?.driver || "-" },
         { label: "Total Stops", value: d.stops.length },
-        { label: "Best Undercut", value: bestUndercut && typeof bestUndercut.gain_s === "number" ? `+${bestUndercut.gain_s.toFixed(3)}s` : "-", sub: bestUndercut ? `${bestUndercut.attacker ?? "-"} vs ${bestUndercut.attacked ?? "-"}` : "-" },
-        { label: "Undercuts Tried", value: undercuts.length },
+        { label: "Undercuts that worked", value: `${worked.length} of ${undercuts.length}`, sub: worked.map((u) => u.attacker).join(", ") },
       ]
     },
   },

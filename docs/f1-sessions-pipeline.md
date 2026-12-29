@@ -22,6 +22,7 @@ Everything is driven by `lib/f1/catalog.ts`, which reads the external F1 API (`F
 | Top speeds / throttle | `top-speed-telemetry-data`, `throttle-comparison-data` | same |
 
 - Events are addressed by their numeric **key**, not their name: the API's name lookup is brittle (`Barcelona Grand Prix` 404s, `Monza Grand Prix` 404s) while keys resolve every event.
+- The results are each driver's best lap, in the session's official order: a race comes by who finished where, and whoever was quicker than the winner has a gap of 0. `lib/f1/lap-order.ts` puts the quickest lap first and counts the gaps again, except in qualifying.
 - The event list only contains weekends the API already knows about; later rounds are shown on `/f1` from `lib/constants/f1_races.ts` as plain "Coming up" text.
 - Nothing is prerendered at build (`generateStaticParams` returns `[]`); pages render on first request and are ISR-cached. A build never needs the F1 API. The `/f1` index, the landing page and the sitemap fall back to request-time rendering if the API is unreachable *during* a build — give the build `F1_API_URL`/`F1_API_KEY` to make them fully static.
 
@@ -37,9 +38,14 @@ Everything is driven by `lib/f1/catalog.ts`, which reads the external F1 API (`F
 
 ### Cold vs warm start
 
-The F1 API allows 60 requests/min per key, shared with every other consumer. A cold catalog build is ~100 calls, so `lib/f1/api.ts` paces requests (40/min window, global pause on 429) and the server starts building the catalog at boot (`instrumentation.ts`) and on every sweep. Cold, expect about 1-2 minutes before everything is listed; pages that are asked for earlier fail after 25 s and work on the next try.
+The F1 API allows 60 requests/min per key, shared with every other consumer. A cold catalog build is ~100 calls, so `lib/f1/api.ts` paces requests (40/min window, global pause on 429) and the server starts building the catalog at boot (`instrumentation.ts`) and on every sweep. Cold, expect about 2 minutes before everything is listed.
 
-The saved API responses live in `/app/.next/cache`, which `docker-compose.yml` mounts as the named volume `client-cache`, so a redeploy starts warm (a restart with the cache kept was ready in ~4 s). Without the volume every deploy is cold. `npm run warm:f1 -- <site url>` fills everything on demand.
+A redeploy starts warm, from two things in `/app/.next/cache`, which `docker-compose.yml` mounts as the named volume `client-cache`:
+
+- **Snapshots** (`f1-snapshots/`, `lib/f1/snapshot.ts`): the last whole catalog of each season and the last session, as JSON. The pages answer with them from the first second, also while the F1 API is down, and the catalogs are read again behind them. A page made in that time can be up to 10 minutes behind (its ISR lifetime).
+- **Next's data cache** (`fetch-cache/`): the API's single answers. It only works while a page or a route is being answered, so the reading at boot can't use it. That is why the snapshots exist.
+
+Without the volume every deploy is cold. A page asked for in that time fails with a 500 (so nothing empty is cached or indexed) 10 s after the reading began, at once if it began earlier, and shows `app/(public)/f1/error.tsx`, which asks again every ten seconds until the data is there. `npm run warm:f1 -- <site url>` fills everything on demand.
 
 ### Cache policy (`lib/f1/cache-policy.ts`)
 

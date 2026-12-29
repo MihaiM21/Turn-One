@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from 'recharts'
+import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
 import { SessionResultsData, AdvancedPlotSettings } from '@/types/plot-types'
 
 interface SessionResultsGraphProps {
@@ -76,7 +76,7 @@ export function SessionResultsGraph({ data, deltaDomain, height = 700, advancedS
             itemStyle={{ color: '#F9FAFB' }}
             formatter={(value) => [
               <span key="v" style={{ color: '#F9FAFB' }}>
-                +{Number(value).toFixed(3)}s behind leader
+                +{Number(value).toFixed(3)}s behind the quickest
               </span>,
               'Gap',
             ]}
@@ -93,7 +93,6 @@ export function SessionResultsGraph({ data, deltaDomain, height = 700, advancedS
               )
             }}
           />
-          {settings.showLegend && <Legend />}
 
           <Bar dataKey="LapTimeDelta" radius={[0, 4, 4, 0]} isAnimationActive={settings.animateChart}>
             {sortedData.map((entry, index) => (
@@ -133,7 +132,7 @@ export function SessionResultsGraph({ data, deltaDomain, height = 700, advancedS
                       fontSize={Math.round(10 * s)}
                       dominantBaseline="middle"
                     >
-                      {entry.LapTimeDelta === 0 ? 'POLE' : `+${entry.LapTimeDelta.toFixed(3)}s`}
+                      {entry.LapTimeDelta === 0 ? 'FASTEST' : `+${entry.LapTimeDelta.toFixed(3)}s`}
                     </text>
                   </g>
                 )

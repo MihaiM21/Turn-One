@@ -13,7 +13,7 @@ interface LegalDisclaimerProps {
 export function LegalDisclaimer({ variant = "full", className }: LegalDisclaimerProps) {
   if (variant === "minimal") {
     return (
-      <p className={`text-[10px] leading-relaxed text-muted-foreground/70 ${className ?? ""}`}>
+      <p className={`text-xs leading-relaxed text-muted-foreground ${className ?? ""}`}>
         {TRADEMARK_DISCLAIMER}
       </p>
     )

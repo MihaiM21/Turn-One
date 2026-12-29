@@ -1,4 +1,5 @@
-import { UserProfileUpdate } from "@/types/user-types";
+import { holdUnauthorized, setAuthToken } from "@/lib/auth-utils";
+import { PasswordChangeRequest, UserProfileUpdate } from "@/types/user-types";
 
 // Use environment variable, or localhost for development, or the default production URL
 const API_URL = process.env.NEXT_PUBLIC_BACKEND_URL || 
@@ -67,12 +68,21 @@ export const updateUserProfile = async (token: string, profileData: UserProfileU
 
   // Backend returns 204 No Content on success — normalize to ApiResponse shape
   if (result === null) {
-    return { success: true, data: profileData } as any;
+    return { success: true } as any;
   }
 
   // Otherwise assume backend returned an ApiResponse-like object
   return result;
 }
+
+/** Same address as the server sees it: only another one asks for the password. */
+export const isNewEmail = (saved: string, typed: string) => typed.trim() !== '' && typed.trim().toLowerCase() !== saved.trim().toLowerCase();
+
+/** What the server said, without what `fetchWithAuth` puts in front of it. */
+export const serverSentence = (error: unknown, otherwise: string) =>
+  error instanceof Error && error.message.startsWith('API error: ') && !/^API error: \d{3} /.test(error.message)
+    ? error.message.slice('API error: '.length)
+    : otherwise;
 
 export const fetchTokenStatus = async (token: string) => {
   return fetchWithAuth('subscription/token-status', token);
@@ -90,16 +100,29 @@ export const updateUserPreferences = async (token: string, preferences: any) => 
   });
 }
 
-export const changeUserPassword = async (token: string, passwordData: any) => {
-  // Note: Change password endpoint doesn't exist in backend yet
-  // This would need to be implemented in AuthController
-  return fetchWithAuth('user/change-password', token, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(passwordData),
-  });
+/** Longer than a request that left with the old token takes to come back. */
+const OLD_REQUESTS_MS = 10_000;
+
+/**
+ * A new password ends every sign-in, the one it is changed from too, so the answer has a new token for this
+ * browser. What the page asked for with the old one in the meantime may be refused; that signs nobody out.
+ */
+export const changeUserPassword = async (token: string, passwordData: PasswordChangeRequest) => {
+  const letGo = holdUnauthorized();
+  try {
+    const answer: { token: string } = await fetchWithAuth('user/change-password', token, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(passwordData),
+    });
+    setAuthToken(answer.token);
+    setTimeout(letGo, OLD_REQUESTS_MS);
+  } catch (error) {
+    letGo();
+    throw error;
+  }
 }
 
 // Token Management API functions

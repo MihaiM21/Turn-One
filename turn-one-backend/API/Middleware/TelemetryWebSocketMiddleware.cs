@@ -48,22 +48,31 @@ public class TelemetryWebSocketMiddleware
                     return;
                 }
 
-                var principal = ValidateToken(token);
+                var principal = ValidateToken(token, context.RequestServices.GetRequiredService<Infrastructure.Services.Restore.RestoreStore>());
                 if (principal == null)
                 {
                     await CloseUnauthorizedAsync(webSocket);
                     return;
                 }
 
-                var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier);
-                if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+                // Scoped tokens may ingest only if their scope allows this path (Link's device token
+                // does; an overlay token never does).
+                var scope = API.Security.TokenScopes.GetScope(principal);
+                if (scope != null && !API.Security.TokenScopes.IsAllowedPath(scope, context.Request.Path))
                 {
                     await CloseUnauthorizedAsync(webSocket);
                     return;
                 }
 
-                var planClaim = principal.FindFirst("Plan")?.Value;
-                var plan = Enum.TryParse<PlanType>(planClaim, out var p) ? p : PlanType.BASIC;
+                // The account and its plan as they are now (H-12), not as they were when the token was issued.
+                var accounts = context.RequestServices.GetRequiredService<API.Security.AccountLookup>();
+                if (!await API.Security.Sessions.IsCurrentAsync(principal, accounts)
+                    || !Guid.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId)
+                    || await accounts.GetAsync(userId) is not { Plan: var plan })
+                {
+                    await CloseUnauthorizedAsync(webSocket);
+                    return;
+                }
 
                 var modeQuery = context.Request.Query["mode"].ToString().ToLower();
                 var mode = modeQuery == "live" ? TelemetryMode.ExtremeLive : TelemetryMode.Normal;
@@ -96,13 +105,13 @@ public class TelemetryWebSocketMiddleware
         }
     }
 
-    private ClaimsPrincipal? ValidateToken(string token)
+    private ClaimsPrincipal? ValidateToken(string token, Infrastructure.Services.Restore.RestoreStore restores)
     {
         try
         {
             var tokenHandler = new JwtSecurityTokenHandler();
             var key = Encoding.ASCII.GetBytes(_configuration["JWT:Key"]!);
-            return tokenHandler.ValidateToken(token, new TokenValidationParameters
+            var principal = tokenHandler.ValidateToken(token, new TokenValidationParameters
             {
                 ValidateIssuerSigningKey = true,
                 IssuerSigningKey = new SymmetricSecurityKey(key),
@@ -112,6 +121,7 @@ public class TelemetryWebSocketMiddleware
                 ValidAudience = _configuration["JWT:Audience"],
                 ClockSkew = TimeSpan.Zero
             }, out SecurityToken validatedToken);
+            return restores.IsTokenTooOld(validatedToken.ValidFrom) ? null : principal;
         }
         catch
         {
@@ -194,7 +204,13 @@ public class TelemetryWebSocketMiddleware
                     root.TryGetProperty("data", out var dataProp);
                     var data = dataProp.ValueKind != JsonValueKind.Undefined ? dataProp.Clone() : default;
 
-                    await ingestionService.ProcessFrameAsync(userId, plan, mode, sessionId, msgType, data, clientTs, schemaVersion);
+                    var accepted = await ingestionService.ProcessFrameAsync(userId, plan, mode, sessionId, msgType, data, clientTs, schemaVersion);
+                    if (!accepted)
+                    {
+                        // Frame for someone else's session — drop the connection.
+                        await CloseUnauthorizedAsync(webSocket);
+                        return;
+                    }
                 }
                 catch (Exception ex)
                 {

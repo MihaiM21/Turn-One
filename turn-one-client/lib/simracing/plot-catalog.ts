@@ -1,7 +1,8 @@
 /**
  * The analysis page's "more plots" catalog: a declarative list of the extra overlay
- * visualizations, each keyed so the page can group them into category tabs and gate the PRO ones
- * behind `PlanGate` without every plot component knowing about plans or layout.
+ * visualizations, each keyed so the page can group them into category tabs without every plot
+ * component knowing about layout. None is gated: the plan limits which laps can be picked
+ * (`lap-picker.tsx`), not how they are drawn.
  *
  * Each entry's `render` returns the plot's JSX by delegating to a component under
  * `components/dashboard/simracing/plots/`; this file stays `.ts` (no JSX) so the catalog itself can
@@ -59,8 +60,6 @@ export interface SimPlotDefinition {
     minLaps: number;
     /** Channel keys (from `LapOverlayDto.channels`) every one of which must be present. */
     requiresChannels?: string[];
-    /** Wrapped in `PlanGate required="PRO"` when mounted. */
-    isPro?: boolean;
     explainer: SimPlotExplainer;
     isEmpty?: (ctx: SimPlotContext) => boolean;
     render: (ctx: SimPlotContext) => ReactNode;
@@ -98,7 +97,6 @@ export const SIM_PLOTS: SimPlotDefinition[] = [
         description: "Apex speed and time gained or lost, corner by corner, against the reference lap.",
         category: "corners",
         minLaps: 2,
-        isPro: true,
         explainer: {
             what:
                 "For each corner, a pair of bars per lap: how much faster or slower its apex speed was than the reference lap, and how much time it gained or lost through the corner.",
@@ -119,7 +117,6 @@ export const SIM_PLOTS: SimPlotDefinition[] = [
         description: "Braking distance before the apex and throttle-on distance after it, per corner and lap.",
         category: "corners",
         minLaps: 2,
-        isPro: true,
         explainer: {
             what:
                 "For every corner, a row of dots marking how far before the apex each lap started braking, and a second row marking how far after the apex each lap got back to throttle.",
@@ -178,7 +175,6 @@ export const SIM_PLOTS: SimPlotDefinition[] = [
         category: "inputs",
         minLaps: 2,
         requiresChannels: ["gLat", "gLong"],
-        isPro: true,
         explainer: {
             what: "Every lap's lateral-vs-longitudinal G plotted as a scatter, coloured by lap, over the same axes.",
             howToRead:
@@ -199,7 +195,6 @@ export const SIM_PLOTS: SimPlotDefinition[] = [
         category: "car",
         minLaps: 2,
         requiresChannels: ["tyreTemp_fl", "tyreTemp_fr", "tyreTemp_rl", "tyreTemp_rr"],
-        isPro: true,
         explainer: {
             what: "Four small panels, one per corner of the car, tracing that tyre's temperature (or pressure, via the toggle) against distance for every lap.",
             howToRead: "Higher lines mean a hotter (or higher-pressure) tyre at that point on track.",
@@ -219,7 +214,6 @@ export const SIM_PLOTS: SimPlotDefinition[] = [
         category: "car",
         minLaps: 2,
         requiresChannels: ["fuel"],
-        isPro: true,
         explainer: {
             what: "A bar per lap showing fuel used (first reading minus last), with a line tracking lap time across the same laps.",
             howToRead: "Taller bars burned more fuel; watch whether a heavier-fuel lap is also a slower one.",

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Domain.Enums;
 
 namespace Domain.Entities;
@@ -7,9 +8,24 @@ public class User
     public Guid Id { get; set; }
     public string Email { get; set; } = null!;
     public string Username { get; set; } = null!;
+    // Credential material is never serialised, whichever endpoint returns the entity.
+    [JsonIgnore]
     public string Password { get; set; } = null!;
+
+    /// <summary>Goes up with every new password: what was signed in before it no longer opens the account.</summary>
+    [JsonIgnore]
+    public int SessionVersion { get; set; }
+
+    public void ChangePassword(string hash)
+    {
+        Password = hash;
+        SessionVersion++;
+    }
+
     public string? AvatarUrl { get; set; }
     public Role Role { get; set; } = Role.USER;
+    /// <summary>Null when they were never asked: accounts from before the question.</summary>
+    public Focus? Focus { get; set; }
     public int Coins { get; set; } = 0;
     public int Level { get; set; } = 1;
     public int Experience { get; set; } = 0;
@@ -37,10 +53,14 @@ public class User
     
     // Email confirmation
     public bool IsEmailConfirmed { get; set; } = false;
+    [JsonIgnore]
     public string? EmailConfirmationToken { get; set; }
+    [JsonIgnore]
     public DateTime? EmailConfirmationTokenExpires { get; set; }
     
     // Password reset
+    [JsonIgnore]
     public string? PasswordResetToken { get; set; }
+    [JsonIgnore]
     public DateTime? PasswordResetTokenExpires { get; set; }
 }

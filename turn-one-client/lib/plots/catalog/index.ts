@@ -89,6 +89,12 @@ export function isSessionRestricted(def: PlotDefinition, sessionCode: string): b
   return !def.sessionCodes.includes(sessionCode)
 }
 
+/** The session to show a plot for: the open one when it works there, or else the race, qualifying or whatever does. */
+export function sessionFor(def: PlotDefinition, open: string, available: readonly string[]): string {
+  if (!isSessionRestricted(def, open)) return open
+  return ["R", "Q", "S", ...available].find((code) => available.includes(code) && !isSessionRestricted(def, code)) ?? open
+}
+
 export function isPlotDataEmpty(def: PlotDefinition, data: unknown): boolean {
   if (def.isEmpty) return def.isEmpty(data)
   if (data == null) return true

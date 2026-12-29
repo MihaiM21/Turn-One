@@ -80,7 +80,7 @@ function publish(k: SessionKey, ev: CatalogEvent, session: CatalogSession, origi
   revalidateTag(sessionTag(eventRef(ev), session.code), { expire: 0 })
   revalidateTag(catalogTag(ev.year), { expire: 0 })
   invalidateCatalog(ev.year)
-  const paths = [sessionPath(k.year, k.event, k.session), eventPath(k.year, k.event), yearPath(k.year), "/f1", "/"]
+  const paths = [sessionPath(k.year, k.event, k.session), eventPath(k.year, k.event), yearPath(k.year), "/f1", "/news", "/"]
   for (const p of paths) revalidatePath(p)
   published.add(keyOf(k))
   console.info(`[f1-publish] published ${keyOf(k)}`)

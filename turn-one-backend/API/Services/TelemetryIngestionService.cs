@@ -1,3 +1,4 @@
+using Domain.Telemetry;
 using API.Hubs;
 using Application.DTOs;
 using Application.Interfaces;
@@ -7,6 +8,7 @@ using Domain.Enums;
 using Microsoft.AspNetCore.SignalR;
 using System.Collections.Concurrent;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Channels;
 
 namespace API.Services;
@@ -46,6 +48,15 @@ public class TelemetrySessionContext
     public int CurrentLap { get; set; }
     public LapBuffer? Buffer { get; set; }
     public DateTime? CurrentLapStartedAt { get; set; }
+
+    /// <summary>What was recorded before the lap clock last restarted: a whole lap when the lap counter follows, an out-lap when it doesn't.</summary>
+    public (LapBuffer Buffer, DateTime StartedAt, float LineOffsetM)? Aside { get; set; }
+
+    /// <summary>Makes the distance of every tick start at the timing line.</summary>
+    public Application.Telemetry.LapLine Line { get; set; } = new(SimSource.Acc);
+
+    /// <summary>What <see cref="Line"/> said when the open <see cref="Buffer"/> was started.</summary>
+    public float BufferLineOffsetM { get; set; }
 
     /// <summary>Laps cut from the buffer and enqueued to the lap processor, awaiting a <c>lap_complete</c> frame (or the worker's grace-period timeout).</summary>
     public ConcurrentDictionary<int, LapJob> PendingJobs { get; set; } = new();
@@ -90,43 +101,59 @@ public class TelemetryIngestionService
         _logger = logger;
     }
 
-    public async Task ProcessFrameAsync(Guid userId, PlanType plan, TelemetryMode mode, Guid? sessionId, string messageType, JsonElement payload, long clientTs, int schemaVersion = 1)
+    /// <summary>Handles one frame. Returns false when the frame targets a session owned by another user (the caller should drop the connection).</summary>
+    public async Task<bool> ProcessFrameAsync(Guid userId, PlanType plan, TelemetryMode mode, Guid? sessionId, string messageType, JsonElement payload, long clientTs, int schemaVersion = 1)
     {
+        if (sessionId.HasValue && !await IsOwnerOrUnclaimedAsync(userId, sessionId.Value))
+        {
+            _logger.LogWarning("Rejected {MessageType} from user {UserId} for session {SessionId} owned by another user", messageType, userId, sessionId);
+            return false;
+        }
+
+        TickV2? tick = null;
+        var raw = payload;
+        if (schemaVersion == 2 && messageType == "tick" && sessionId.HasValue && _activeSessions.TryGetValue(sessionId.Value, out var live))
+        {
+            tick = TickV2.FromJson(clientTs, payload);
+            // Everybody who watches gets the distance from the line; the archive keeps what the sim said.
+            if (live.Line.Correct(tick, live.TrackLengthM)) payload = WithLapDistance(payload, tick.LapDistM);
+        }
+
         // Always push to the private user SignalR group
         await _hubContext.Clients.Group($"telemetry_{userId}").SendAsync("ReceiveTelemetry", messageType, payload, clientTs);
 
         if (schemaVersion == 2)
         {
-            await ProcessV2FrameAsync(userId, plan, mode, sessionId, messageType, payload, clientTs);
-            return;
+            await ProcessV2FrameAsync(userId, plan, mode, sessionId, messageType, payload, clientTs, tick, raw);
+            return true;
         }
 
         switch (messageType)
         {
             case "session_start":
                 await HandleSessionStartAsync(userId, plan, mode, sessionId, payload, clientTs);
-                return;
+                return true;
 
             case "session_end":
                 await HandleSessionEndAsync(userId, sessionId, payload, clientTs);
-                return;
+                return true;
 
             case "session_pause":
                 await HandleSessionPauseAsync(sessionId, clientTs);
-                return;
+                return true;
 
             case "session_resume":
                 await HandleSessionResumeAsync(sessionId, clientTs);
-                return;
+                return true;
 
             case "client_heartbeat":
                 await HandleHeartbeatAsync(sessionId, payload, clientTs);
-                return;
+                return true;
         }
 
         // physics / graphics / static frames
         var context = await GetOrCreateContextAsync(userId, plan, mode, sessionId, messageType, payload);
-        if (context == null) return;
+        if (context == null) return true;
 
         // Spectator push
         if (context.Visibility == TelemetryVisibility.Public)
@@ -164,7 +191,7 @@ public class TelemetryIngestionService
             {
                 var now = DateTimeOffset.UtcNow.DateTime;
                 await EndSessionInternalAsync(context, now, context.LapCount, context.BestLapMs);
-                return;
+                return true;
             }
         }
         else if (messageType == "physics")
@@ -189,13 +216,29 @@ public class TelemetryIngestionService
             };
             await _tickChannel.Writer.WriteAsync(new TickItem { Plan = plan, Record = record });
         }
+        return true;
+    }
+
+    /// <summary>
+    /// Session ids are client-chosen and public sessions are listed, so every frame is checked
+    /// against the session's owner: the in-memory context first, then the database.
+    /// </summary>
+    private async Task<bool> IsOwnerOrUnclaimedAsync(Guid userId, Guid sessionId)
+    {
+        if (_activeSessions.TryGetValue(sessionId, out var active))
+            return active.UserId == userId;
+
+        using var scope = _scopeFactory.CreateScope();
+        var svc = scope.ServiceProvider.GetRequiredService<ITelemetrySessionService>();
+        var owner = await svc.GetSessionOwnerAsync(sessionId);
+        return owner == null || owner == userId;
     }
 
     // ==================================================================================
     // Protocol v2
     // ==================================================================================
 
-    private async Task ProcessV2FrameAsync(Guid userId, PlanType plan, TelemetryMode mode, Guid? sessionId, string messageType, JsonElement payload, long clientTs)
+    private async Task ProcessV2FrameAsync(Guid userId, PlanType plan, TelemetryMode mode, Guid? sessionId, string messageType, JsonElement payload, long clientTs, TickV2? tick, JsonElement raw)
     {
         switch (messageType)
         {
@@ -204,7 +247,7 @@ public class TelemetryIngestionService
                 return;
 
             case "tick":
-                if (sessionId.HasValue) await HandleTickV2Async(userId, sessionId.Value, payload, clientTs);
+                if (sessionId.HasValue) await HandleTickV2Async(userId, sessionId.Value, payload, clientTs, tick, raw);
                 else _logger.LogWarning("v2 tick with no sessionId from user {UserId}", userId);
                 return;
 
@@ -234,14 +277,12 @@ public class TelemetryIngestionService
         }
     }
 
-    private async Task HandleSessionStartV2Async(Guid userId, PlanType plan, TelemetryMode mode, Guid? sessionId, JsonElement payload, long clientTs)
+    /// <summary>
+    /// Parses a v2 <c>session_start</c> payload into the request the session service upserts. Shared by
+    /// the live socket and lap uploads (HCR-007) so both create identical sessions.
+    /// </summary>
+    public static StartSessionV2Request BuildSessionStartV2(Guid sessionId, Guid userId, PlanType plan, TelemetryMode mode, JsonElement payload, long clientTs)
     {
-        if (sessionId == null)
-        {
-            _logger.LogWarning("v2 session_start received with no sessionId from user {UserId}", userId);
-            return;
-        }
-
         string? source = payload.TryGetProperty("source", out var srcProp) ? srcProp.GetString() : null;
         string? trackId = payload.TryGetProperty("trackId", out var tidProp) ? tidProp.GetString() : null;
         string? trackName = payload.TryGetProperty("trackName", out var tnProp) ? tnProp.GetString() : null;
@@ -255,11 +296,12 @@ public class TelemetryIngestionService
                 .Select(e => e.GetSingle())
                 .ToArray();
 
-        string? carId = null, carName = null;
+        string? carId = null, carName = null, carClass = null;
         if (payload.TryGetProperty("car", out var carProp) && carProp.ValueKind == JsonValueKind.Object)
         {
             carId = carProp.TryGetProperty("id", out var cIdP) ? cIdP.GetString() : null;
             carName = carProp.TryGetProperty("name", out var cNameP) ? cNameP.GetString() : null;
+            carClass = carProp.TryGetProperty("class", out var cClassP) && cClassP.ValueKind == JsonValueKind.String ? cClassP.GetString() : null;
         }
 
         string sessionType = payload.TryGetProperty("sessionType", out var stProp) ? (stProp.GetString() ?? "other") : "other";
@@ -277,30 +319,50 @@ public class TelemetryIngestionService
         if (trackLengthM is null or <= 0 && simSource == SimSource.Acc)
             trackLengthM = Infrastructure.Data.AccTrackLengths.Lookup(trackId);
 
+        return new StartSessionV2Request
+        {
+            SessionId = sessionId,
+            UserId = userId,
+            Plan = plan,
+            Mode = mode,
+            Source = simSource,
+            TrackId = trackId,
+            TrackName = trackName,
+            TrackLengthM = trackLengthM,
+            SectorCount = sectorCount,
+            SectorBoundariesM = sectorBoundariesM,
+            CarId = carId,
+            CarName = carName,
+            CarClass = string.IsNullOrWhiteSpace(carClass) ? null : carClass.Trim(),
+            SessionKind = normalizedType,
+            SessionTypeRaw = sessionTypeRaw ?? sessionType,
+            Driver = driver,
+            TickRateHz = tickRateHz,
+            StartedAt = startedAt
+        };
+    }
+
+    private async Task HandleSessionStartV2Async(Guid userId, PlanType plan, TelemetryMode mode, Guid? sessionId, JsonElement payload, long clientTs)
+    {
+        if (sessionId == null)
+        {
+            _logger.LogWarning("v2 session_start received with no sessionId from user {UserId}", userId);
+            return;
+        }
+
+        var request = BuildSessionStartV2(sessionId.Value, userId, plan, mode, payload, clientTs);
+        var simSource = request.Source;
+        var trackId = request.TrackId;
+        var trackName = request.TrackName;
+        var trackLengthM = request.TrackLengthM;
+        var sectorCount = request.SectorCount;
+        var carId = request.CarId;
+
         try
         {
             using var scope = _scopeFactory.CreateScope();
             var svc = scope.ServiceProvider.GetRequiredService<ITelemetrySessionService>();
-            var session = await svc.StartOrUpsertSessionV2Async(new StartSessionV2Request
-            {
-                SessionId = sessionId.Value,
-                UserId = userId,
-                Plan = plan,
-                Mode = mode,
-                Source = simSource,
-                TrackId = trackId,
-                TrackName = trackName,
-                TrackLengthM = trackLengthM,
-                SectorCount = sectorCount,
-                SectorBoundariesM = sectorBoundariesM,
-                CarId = carId,
-                CarName = carName,
-                SessionKind = normalizedType,
-                SessionTypeRaw = sessionTypeRaw ?? sessionType,
-                Driver = driver,
-                TickRateHz = tickRateHz,
-                StartedAt = startedAt
-            });
+            var session = await svc.StartOrUpsertSessionV2Async(request);
 
             var context = new TelemetrySessionContext
             {
@@ -319,6 +381,7 @@ public class TelemetryIngestionService
                 TrackLengthM = trackLengthM ?? session.TrackLengthM,
                 SectorCount = sectorCount ?? session.SectorCount,
                 CarId = carId ?? session.CarId,
+                Line = new LapLine(simSource),
             };
 
             // session_start is an upsert — a late/repeated one shouldn't blow away an in-progress buffer.
@@ -326,6 +389,9 @@ public class TelemetryIngestionService
             {
                 context.CurrentLap = existing.CurrentLap;
                 context.Buffer = existing.Buffer;
+                context.Aside = existing.Aside;
+                context.Line = existing.Line;
+                context.BufferLineOffsetM = existing.BufferLineOffsetM;
                 context.CurrentLapStartedAt = existing.CurrentLapStartedAt;
                 context.MaxSpeedKmh = existing.MaxSpeedKmh;
                 context.MaxRpm = existing.MaxRpm;
@@ -342,7 +408,14 @@ public class TelemetryIngestionService
         }
     }
 
-    private async Task HandleTickV2Async(Guid userId, Guid sessionId, JsonElement payload, long clientTs)
+    private static JsonElement WithLapDistance(JsonElement payload, float lapDistM)
+    {
+        var copy = JsonObject.Create(payload)!;
+        copy["lapDistM"] = lapDistM;
+        return JsonSerializer.SerializeToElement(copy);
+    }
+
+    private async Task HandleTickV2Async(Guid userId, Guid sessionId, JsonElement payload, long clientTs, TickV2? parsed, JsonElement raw)
     {
         if (!_activeSessions.TryGetValue(sessionId, out var context))
         {
@@ -350,7 +423,7 @@ public class TelemetryIngestionService
             return;
         }
 
-        var tick = TickV2.FromJson(clientTs, payload);
+        var tick = parsed ?? TickV2.FromJson(clientTs, payload);
 
         // Spectator push
         if (context.Visibility == TelemetryVisibility.Public)
@@ -364,7 +437,7 @@ public class TelemetryIngestionService
                 SessionId = sessionId,
                 Timestamp = DateTimeOffset.FromUnixTimeMilliseconds(clientTs).UtcDateTime,
                 MessageType = "tick",
-                Payload = payload
+                Payload = raw
             };
             await _tickChannel.Writer.WriteAsync(new TickItem { Plan = context.Plan, Record = record });
         }
@@ -373,18 +446,32 @@ public class TelemetryIngestionService
         var rpm = tick.Get(Domain.Telemetry.ChannelRegistry.Rpm);
         if (!float.IsNaN(rpm)) context.MaxRpm = Math.Max(context.MaxRpm, (int)rpm);
 
+        if (context.Aside is { } whole)
+        {
+            if (LapCutRule.IsLateCounter(context.CurrentLap, tick.Lap, tick.LapTimeMs))
+            {
+                await EnqueueLapJobAsync(context, context.CurrentLap, whole.Buffer, whole.StartedAt, whole.LineOffsetM);
+                context.Aside = null;
+                context.CurrentLap = tick.Lap;
+                context.Buffer!.Add(tick);
+                return;
+            }
+            if (!LapCutRule.CanStillCount(context.CurrentLap, tick.Lap, tick.LapTimeMs)) context.Aside = null;
+        }
+
         var lastLapTime = context.Buffer?.Last?.LapTimeMs ?? float.NaN;
         var decision = LapCutRule.Decide(context.CurrentLap, tick.Lap, tick.LapDistM, context.TrackLengthM, lastLapTime, tick.LapTimeMs);
         switch (decision)
         {
             case LapCutDecision.Restart:
-                _logger.LogInformation("Lap clock restarted within lap {Lap} of session {SessionId} ({From} -> {To} ms) — pit-exit out-lap stub, restarting buffer", context.CurrentLap, sessionId, lastLapTime, tick.LapTimeMs);
+                _logger.LogInformation("Lap clock restarted within lap {Lap} of session {SessionId} ({From} -> {To} ms) — restarting the buffer", context.CurrentLap, sessionId, lastLapTime, tick.LapTimeMs);
+                if (context.Buffer != null) context.Aside = (context.Buffer, context.CurrentLapStartedAt ?? DateTime.UtcNow, context.BufferLineOffsetM);
                 StartNewBuffer(context, tick.Lap, tick);
                 break;
 
             case LapCutDecision.CutAndStart:
                 if (context.CurrentLap > 0 && context.Buffer != null)
-                    await EnqueueLapJobAsync(context, context.CurrentLap, context.Buffer, context.CurrentLapStartedAt ?? DateTime.UtcNow, context.Buffer.Overflowed ? "overflow" : null);
+                    await EnqueueLapJobAsync(context, context.CurrentLap, context.Buffer, context.CurrentLapStartedAt ?? DateTime.UtcNow, context.BufferLineOffsetM);
                 StartNewBuffer(context, tick.Lap, tick);
                 break;
 
@@ -428,7 +515,9 @@ public class TelemetryIngestionService
         {
             using var scope = _scopeFactory.CreateScope();
             var processor = scope.ServiceProvider.GetRequiredService<ILapProcessor>();
-            await processor.ApplyLapCompleteAsync(sessionId, info);
+            // The board was checked against the old time and verdict.
+            if (await processor.ApplyLapCompleteAsync(sessionId, info) is { } lapId)
+                await scope.ServiceProvider.GetRequiredService<Infrastructure.Services.SimLeaderboardService>().OnLapProcessedAsync(lapId);
         }
         catch (Exception ex)
         {
@@ -469,18 +558,30 @@ public class TelemetryIngestionService
         await _hubContext.Clients.Group($"telemetry_{userId}").SendAsync("SessionEnded", sessionId);
     }
 
-    /// <summary>Enqueues the open buffer as a Partial-kind job when it covers ≥ 90% of the track length; otherwise drops it. Used by session_end and the sweeper.</summary>
+    /// <summary>
+    /// What to do with the lap being driven when the recording stops: the sim was closed, or the connection dropped.
+    /// A lap whose clock had just restarted at the line is whole. An open one is kept when it covers at least 90 %
+    /// of the track, but as unfinished: it has no lap time and never counts, unless the sim timed it after all.
+    /// </summary>
     private async Task FlushOpenBufferIfSignificantAsync(TelemetrySessionContext context)
     {
         if (context.Buffer == null || context.CurrentLap <= 0) return;
 
         var buffer = context.Buffer;
         var length = context.TrackLengthM ?? 0f;
+        if (context.Aside is { } whole && length > 0 && EstimateCoverageM(whole.Buffer) >= LapDistanceNormalizer.MinCoverage * length)
+        {
+            await EnqueueLapJobAsync(context, context.CurrentLap, whole.Buffer, whole.StartedAt, whole.LineOffsetM);
+            context.Aside = null;
+            context.Buffer = null;
+            return;
+        }
+
         var covered = EstimateCoverageM(buffer);
 
         if (length > 0 && covered >= PartialLapMinCoverage * length)
         {
-            await EnqueueLapJobAsync(context, context.CurrentLap, buffer, context.CurrentLapStartedAt ?? DateTime.UtcNow, buffer.Overflowed ? "overflow" : null);
+            await EnqueueLapJobAsync(context, context.CurrentLap, buffer, context.CurrentLapStartedAt ?? DateTime.UtcNow, context.BufferLineOffsetM, isUnfinished: true);
         }
 
         context.Buffer = null;
@@ -506,7 +607,7 @@ public class TelemetryIngestionService
         return d;
     }
 
-    private async Task EnqueueLapJobAsync(TelemetrySessionContext context, int lapNumber, LapBuffer buffer, DateTime lapStartedAt, string? skipReason)
+    private async Task EnqueueLapJobAsync(TelemetrySessionContext context, int lapNumber, LapBuffer buffer, DateTime lapStartedAt, float lineOffsetM, bool isUnfinished = false)
     {
         var job = new LapJob
         {
@@ -514,7 +615,6 @@ public class TelemetryIngestionService
             {
                 SessionId = context.SessionId,
                 UserId = context.UserId,
-                Plan = context.Plan,
                 Source = context.Source,
                 TrackId = context.TrackId,
                 TrackName = context.TrackName,
@@ -525,7 +625,9 @@ public class TelemetryIngestionService
             LapNumber = lapNumber,
             Ticks = buffer.Ticks,
             LapStartedAt = lapStartedAt,
-            SkipReason = skipReason
+            SkipReason = buffer.Overflowed ? "overflow" : null,
+            LineOffsetM = lineOffsetM,
+            IsUnfinished = isUnfinished
         };
 
         if (context.EarlyCompletes.TryRemove(lapNumber, out var early))
@@ -554,9 +656,10 @@ public class TelemetryIngestionService
         _bufferRegistry.Register(context.SessionId, buffer);
         context.CurrentLap = newLap;
         context.CurrentLapStartedAt = DateTimeOffset.FromUnixTimeMilliseconds(firstTick.T).UtcDateTime;
+        context.BufferLineOffsetM = context.Line.OffsetM;
     }
 
-    private static LapCompleteInfo ParseLapCompleteInfo(JsonElement payload)
+    public static LapCompleteInfo ParseLapCompleteInfo(JsonElement payload)
     {
         int lap = payload.TryGetProperty("lap", out var lapProp) && lapProp.ValueKind == JsonValueKind.Number ? lapProp.GetInt32() : 0;
         int lapTimeMs = payload.TryGetProperty("lapTimeMs", out var ltProp) && ltProp.ValueKind == JsonValueKind.Number ? ltProp.GetInt32() : 0;
@@ -591,11 +694,24 @@ public class TelemetryIngestionService
     // Shared (v1 + v2) session lifecycle
     // ==================================================================================
 
+    /// <summary>Queues an uploaded lap (HCR-007) for the same processor live laps go through.</summary>
+    public bool EnqueueUploadedLap(LapJob job) => _lapJobChannel.Writer.TryWrite(job);
+
     /// <summary>Called by <see cref="LapProcessingWorker"/> once a lap job is done (or given up on) so a lap_complete that never showed up doesn't leak a PendingJobs entry.</summary>
     public void RemovePendingJob(Guid sessionId, int lapNumber)
     {
         if (_activeSessions.TryGetValue(sessionId, out var context))
             context.PendingJobs.TryRemove(lapNumber, out _);
+    }
+
+    /// <summary>Drops the live sessions and what is queued for them, after the data was replaced.</summary>
+    public void Forget()
+    {
+        foreach (var sessionId in _activeSessions.Keys) _bufferRegistry.Unregister(sessionId);
+        _activeSessions.Clear();
+        _userToSession.Clear();
+        while (_tickChannel.Reader.TryRead(out _)) { }
+        while (_lapJobChannel.Reader.TryRead(out var job)) job.Completion?.TrySetCanceled();
     }
 
     // Called by the sweeper to close stale sessions
@@ -791,13 +907,8 @@ public class TelemetryIngestionService
             int? lastTime = graphicsPayload.TryGetProperty("iLastTime", out var lt) ? lt.GetInt32() : null;
             if (lastTime == 2147483647) lastTime = null;
 
-            // Only valid laps count towards the session best.
-            if (lastTime.HasValue && lastTime.Value > 0 && context.CurrentLapValid)
-            {
-                context.BestLapMs = context.BestLapMs == 0
-                    ? lastTime.Value
-                    : Math.Min(context.BestLapMs, lastTime.Value);
-            }
+            // Only valid, believable laps count towards the session best (BUG-019).
+            context.BestLapMs = LapPlausibility.NextSessionBest(context.BestLapMs, lastTime, context.CurrentLapValid);
 
             var lap = new TelemetryLap
             {

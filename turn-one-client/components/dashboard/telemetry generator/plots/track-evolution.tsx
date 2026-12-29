@@ -2,6 +2,7 @@
 
 import { ComposedChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceArea } from 'recharts'
 import { TrackEvolutionData } from '@/types/plot-types-v2'
+import { withoutDropouts } from '@/lib/plots/dropouts'
 import { AdvancedPlotSettings } from '@/types/plot-types'
 import { useDragZoom } from '@/components/plot-viewport/use-drag-zoom'
 
@@ -55,7 +56,7 @@ export function TrackEvolutionGraph({ data, advancedSettings }: TrackEvolutionGr
   const bucketedMinutes = Array.from({ length: Math.max(1, Math.ceil(maxMinute) + 1) }, (_, i) => i)
 
   const overallByMinute = new Map((data.overall ?? []).map((p) => [Math.floor(p.minute), p.best_s]))
-  const tempByMinute = new Map((data.weather ?? []).map((p) => [Math.floor(p.minute), p.track_temp]))
+  const tempByMinute = new Map(withoutDropouts(data.weather ?? [], 'track_temp').map((p) => [Math.floor(p.minute), p.track_temp]))
   const driverPointsByMinute = driverEntries.map(([, points]) => new Map(points.map((p) => [Math.floor(p.minute), p.best_s])))
 
   const lastValues: Record<string, number | null> = { __overall: null }
@@ -78,13 +79,10 @@ export function TrackEvolutionGraph({ data, advancedSettings }: TrackEvolutionGr
 
   return (
     <div className="space-y-2">
-      <p className="text-xs text-zinc-500">
-        Each line is a driver&apos;s <span className="text-zinc-300">personal-best lap time so far</span> in the
-        session — it steps down every time they set a new best and holds flat otherwise. The white{' '}
-        <span className="text-zinc-300">Overall best</span> line is the fastest lap set by anyone up to that point.
-        Track temperature (dashed, right axis) shows the grip conditions driving that improvement.
+      <p className="text-pretty text-body text-ink-mid">
+        A line steps down when its driver sets a new best lap. White is the best of anybody so far, dashed the temperature of the track.
       </p>
-      <div style={{ height: `${settings.chartHeight}px` }}>
+      <div style={{ height: `${settings.chartHeight - 50}px` }}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={chartData}
@@ -99,7 +97,7 @@ export function TrackEvolutionGraph({ data, advancedSettings }: TrackEvolutionGr
             allowDataOverflow
             stroke="#9CA3AF"
             tick={{ fontSize: tickFontSize }}
-            label={{ value: 'Session time (min)', position: 'insideBottom', offset: -5, fill: '#9CA3AF' }}
+            tickFormatter={(v) => `${v} min`}
           />
           <YAxis
             yAxisId="left"
@@ -107,7 +105,6 @@ export function TrackEvolutionGraph({ data, advancedSettings }: TrackEvolutionGr
             tick={{ fontSize: tickFontSize }}
             tickFormatter={(v) => `${Number(v).toFixed(1)}s`}
             domain={['auto', 'auto']}
-            label={{ value: 'Lap time (s)', angle: -90, position: 'insideLeft', fill: '#9CA3AF' }}
           />
           <YAxis
             yAxisId="right"
@@ -115,7 +112,6 @@ export function TrackEvolutionGraph({ data, advancedSettings }: TrackEvolutionGr
             stroke="#f59e0b"
             tick={{ fontSize: tickFontSize }}
             tickFormatter={(v) => `${Number(v).toFixed(0)}°C`}
-            label={{ value: 'Track temp', angle: 90, position: 'insideRight', fill: '#f59e0b' }}
           />
           <Tooltip
             content={({ active, payload, label }) => {
@@ -144,7 +140,7 @@ export function TrackEvolutionGraph({ data, advancedSettings }: TrackEvolutionGr
               )
             }}
           />
-          {settings.showLegend && <Legend />}
+          {settings.showLegend && <Legend verticalAlign="top" height={30} />}
           {driverEntries.map(([driver], i) => (
             <Line
               key={driver}

@@ -2,10 +2,11 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type uPlot from "uplot";
-import { cn } from "@/lib/utils";
+import { formatSigned } from "@/lib/lap/format";
 import { CHART, formatDistance } from "../chart-theme";
 import { cornerOverlayPlugin, type OverlayCorner } from "./corner-overlay";
-import { CURSOR_BASE, PANE_LAYOUT, distanceAxis, valueAxis } from "./uplot-theme";
+import { CURSOR_BASE, PANE_LAYOUT, valueAxis, xAxis } from "./uplot-theme";
+import { useCursorSync } from "./cursor-sync";
 import { useUPlot } from "./use-uplot";
 import { useLatest } from "./use-latest";
 import { nearestIndex } from "./uplot-traces";
@@ -37,6 +38,7 @@ export interface UPlotDeltaProps {
 export function UPlotDelta({ x, laps, referenceLabel, corners = [], height = 200, className }: UPlotDeltaProps) {
     const lapsRef = useLatest(laps);
     const cornersRef = useLatest(corners);
+    const axisKind = useCursorSync().axis.kind;
 
     const data = useMemo<uPlot.AlignedData>(() => {
         const xs = Array.from(x);
@@ -63,7 +65,7 @@ export function UPlotDelta({ x, laps, referenceLabel, corners = [], height = 200
                     },
                 },
             },
-            axes: [distanceAxis(), valueAxis("s")],
+            axes: [xAxis(axisKind), valueAxis("s")],
             series: [
                 { label: "Distance" },
                 ...lapsRef.current.map((l, i) => ({
@@ -78,45 +80,31 @@ export function UPlotDelta({ x, laps, referenceLabel, corners = [], height = 200
             ],
             plugins: [wheelZoomPlugin(), zeroLinePlugin(), cornerOverlayPlugin(() => ({ corners: cornersRef.current, labels: true }))],
         }),
-        [cornersRef, lapsRef]
+        [cornersRef, lapsRef, axisKind]
     );
 
-    const { containerRef } = useUPlot({ buildOptions, data, height, deps: [laps.length], onCursor: setHover });
+    const { containerRef } = useUPlot({ buildOptions, data, height, deps: [laps.length, axisKind], onCursor: setHover });
 
     const hoverIdx = hover == null ? null : nearestIndex(x, hover);
 
     return (
-        <div className={cn("space-y-2", className)}>
-            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+        <div className={className}>
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-3 pb-1 font-figures">
+                <span className="text-ink-dim">Gap to {referenceLabel}</span>
                 {laps.map(l => {
-                    const finalDelta = lastFinite(l.deltaS);
                     const at = hoverIdx != null ? l.deltaS[hoverIdx] : null;
+                    const gap = at != null && !Number.isNaN(at) ? at : lastFinite(l.deltaS);
                     return (
-                        <div key={l.id}>
-                            <p className="text-[10px] uppercase tracking-[0.25em]" style={{ color: l.color }}>
-                                {l.label}
-                            </p>
-                            <p
-                                className={cn(
-                                    "font-mono text-2xl font-black tabular-nums",
-                                    (finalDelta ?? 0) <= 0 ? "text-green-500" : "text-red-500"
-                                )}
-                            >
-                                {fmtDelta(finalDelta)}
-                            </p>
-                            {at != null && !Number.isNaN(at) ? (
-                                <p className="font-mono text-xs text-zinc-400">
-                                    {fmtDelta(at)} @ {formatDistance(hover ?? 0)}
-                                </p>
-                            ) : null}
-                        </div>
+                        <span key={l.id} className="inline-flex items-center gap-1.5">
+                            <span aria-hidden="true" className="inline-block size-2.5 rounded-full" style={{ background: l.color }} />
+                            {l.label}
+                            <span className={Math.abs(gap ?? 0) < 0.0005 ? "text-ink-dim" : (gap ?? 0) < 0 ? "text-gained" : "text-lost"}>{fmtDelta(gap)}</span>
+                        </span>
                     );
                 })}
-                <p className="ml-auto self-end text-xs text-zinc-500">vs {referenceLabel}</p>
+                {hoverIdx != null ? <span className="text-ink-dim">@ {formatDistance(hover ?? 0)}</span> : null}
             </div>
-            <div className="border border-zinc-800 bg-zinc-950">
-                <div ref={containerRef} className="w-full" style={{ height }} />
-            </div>
+            <div ref={containerRef} className="w-full" style={{ height }} />
         </div>
     );
 }
@@ -142,5 +130,5 @@ function lastFinite(arr: Float32Array | number[]) {
 
 export function fmtDelta(s: number | null | undefined) {
     if (s == null || Number.isNaN(s)) return "—";
-    return `${s > 0 ? "+" : ""}${s.toFixed(3)}s`;
+    return `${formatSigned(s, 3)} s`;
 }

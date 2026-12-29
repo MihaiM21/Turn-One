@@ -35,6 +35,7 @@ interface ExportArgs {
   brandingMeta?: ExportBrandingMeta
   /** Renders on a transparent background instead of a solid fill. Needed for the 4K overlay export. */
   transparent?: boolean
+  background?: string
 }
 
 export async function exportChartAsBlob({
@@ -44,12 +45,13 @@ export async function exportChartAsBlob({
   chartTitle,
   brandingMeta,
   transparent = false,
+  background = "#09090b",
 }: ExportArgs): Promise<Blob> {
   // Wait one frame so Recharts ResponsiveContainer can settle to the new size.
   await new Promise<void>((r) => requestAnimationFrame(() => r()))
   await new Promise<void>((r) => setTimeout(r, 50))
 
-  const bgColor = transparent ? undefined : "#09090b"
+  const bgColor = transparent ? undefined : background
   const chartAreaHeight = branding === "footer" ? size.height - FOOTER_HEIGHT : size.height
 
   const chartPng = await toPng(node, {
@@ -68,7 +70,7 @@ export async function exportChartAsBlob({
   const ctx = canvas.getContext("2d")!
 
   if (!transparent) {
-    ctx.fillStyle = "#09090b"
+    ctx.fillStyle = background
     ctx.fillRect(0, 0, size.width, size.height)
   }
   ctx.drawImage(chartImg, 0, 0, size.width, chartAreaHeight)

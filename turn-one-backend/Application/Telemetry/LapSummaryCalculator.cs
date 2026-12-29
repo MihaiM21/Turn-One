@@ -64,7 +64,7 @@ public static class LapSummaryCalculator
         // --- timing ---
         int? lapTimeMs = complete?.LapTimeMs > 0 ? complete.LapTimeMs
             : lapTimeOverrideMs > 0 ? lapTimeOverrideMs
-            : time.Length > 0 ? (int)MathF.Round(time[^1]) : null;
+            : time.Length > 0 && !lap.IsUnfinished ? (int)MathF.Round(time[^1]) : null;
 
         var boundaries = new List<float>();
         if (sector != null) FindBoundaries(sector, s.StepM, boundaries);

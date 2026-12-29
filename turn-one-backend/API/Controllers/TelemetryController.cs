@@ -1,6 +1,8 @@
+using Infrastructure.Services;
 using Domain.Telemetry;
 using Application.DTOs;
 using Application.Interfaces;
+using Domain;
 using Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -70,23 +72,8 @@ public class TelemetryController : ControllerBase
 
     [HttpGet("leaderboards")]
     [AllowAnonymous]
-    public async Task<ActionResult> GetLeaderboards()
-    {
-        var users = await _sessionService.GetLeaderboardsAsync(50);
-        var result = users.Select(u => new
-        {
-            u.Id,
-            u.UserId,
-            Username = u.User.Username,
-            u.TotalDistanceKm,
-            u.TotalLaps,
-            u.TotalSessions,
-            u.HighestSpeedKmh,
-            u.TotalPlayTimeSeconds,
-            u.LastSessionAt
-        });
-        return Ok(result);
-    }
+    public async Task<ActionResult<List<DriverTotalsDto>>> GetLeaderboards() =>
+        Ok(await _sessionService.GetDriverTotalsAsync(50));
 
     [HttpGet("sessions/public")]
     public async Task<ActionResult<List<TelemetrySessionDto>>> GetPublicSessions()
@@ -94,7 +81,7 @@ public class TelemetryController : ControllerBase
         var planStr = User.FindFirstValue("Plan");
         if (Enum.TryParse<PlanType>(planStr, out var plan) && plan == PlanType.BASIC)
         {
-            return Forbid("Public sessions require PRO or ELITE plan.");
+            return StatusCode(403, new { message = "Public sessions require PRO or ELITE plan.", upgradeRequired = true });
         }
 
         var sessions = await _sessionService.GetPublicSessionsAsync();
@@ -107,7 +94,7 @@ public class TelemetryController : ControllerBase
         var planStr = User.FindFirstValue("Plan");
         if (Enum.TryParse<PlanType>(planStr, out var plan) && plan == PlanType.BASIC)
         {
-            return Forbid("Spectating requires PRO or ELITE plan.");
+            return StatusCode(403, new { message = "Spectating requires PRO or ELITE plan.", upgradeRequired = true });
         }
 
         var sessions = await _sessionService.GetPublicLiveSessionsAsync();
@@ -156,6 +143,7 @@ public class TelemetryController : ControllerBase
 
         var session = await _sessionService.GetSessionDetailAsync(id, userId);
         if (session == null) return NotFound();
+        plan = PlanFeatures.ChannelPlan(plan, session.UserId == userId);
 
         var requested = string.IsNullOrWhiteSpace(channels)
             ? ChannelRegistry.AllowedFor(plan)
@@ -180,6 +168,7 @@ public class TelemetryController : ControllerBase
 
         var session = await _sessionService.GetSessionDetailAsync(id, userId);
         if (session == null) return NotFound();
+        plan = PlanFeatures.ChannelPlan(plan, session.UserId == userId);
 
         var (start, end) = await tickRepo.GetLapBoundsAsync(plan, id, lapNumber);
         if (start == null || end == null) return Ok(new MultiChannelChart());
@@ -325,7 +314,7 @@ public class TelemetryController : ControllerBase
         var session = await _sessionService.GetSessionDetailAsync(id, userId);
         if (session == null) return NotFound();
 
-        var metrics = await analytics.ComputeSessionMetricsAsync(plan, id);
+        var metrics = await analytics.ComputeSessionMetricsAsync(PlanFeatures.ChannelPlan(plan, session.UserId == userId), id);
         return Ok(metrics);
     }
 
@@ -343,11 +332,16 @@ public class TelemetryController : ControllerBase
 
         var planStr = User.FindFirstValue("Plan");
         if (!Enum.TryParse<PlanType>(planStr, out var plan)) plan = PlanType.BASIC;
-        if (plan == PlanType.BASIC) return Forbid("Session comparison requires PRO or ELITE plan.");
 
         var primary = await _sessionService.GetSessionDetailAsync(id, userId);
         var secondary = await _sessionService.GetSessionDetailAsync(against, userId);
         if (primary == null || secondary == null) return NotFound();
+
+        // Your own sessions compare for free; another driver's session needs a plan (D5).
+        var ownsBoth = primary.UserId == userId && secondary.UserId == userId;
+        if (!ownsBoth && !PlanFeatures.SimRacing(plan).CompareOthers)
+            return StatusCode(403, new { message = "Comparing with other drivers requires PRO or ELITE plan.", upgradeRequired = true });
+        plan = PlanFeatures.ChannelPlan(plan, ownsBoth);
 
         var requested = string.IsNullOrWhiteSpace(channels)
             ? ChannelRegistry.AllowedFor(plan)
@@ -379,7 +373,7 @@ public class TelemetryController : ControllerBase
         var planStr = User.FindFirstValue("Plan");
         if (Enum.TryParse<PlanType>(planStr, out var plan) && plan == PlanType.BASIC && visibility == TelemetryVisibility.Public)
         {
-            return Forbid("Public sessions require PRO or ELITE plan.");
+            return StatusCode(403, new { message = "Public sessions require PRO or ELITE plan.", upgradeRequired = true });
         }
 
         await _sessionService.UpdateVisibilityAsync(id, userId, visibility);
@@ -387,12 +381,20 @@ public class TelemetryController : ControllerBase
     }
 
     [HttpDelete("sessions/{id}")]
-    public async Task<IActionResult> DeleteSession(Guid id)
+    public async Task<IActionResult> DeleteSession(Guid id, [FromServices] TelemetryEraser eraser, [FromServices] ILogger<TelemetryController> logger)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdStr) || !Guid.TryParse(userIdStr, out var userId)) return Unauthorized();
 
-        await _sessionService.DeleteSessionAsync(id, userId);
+        try
+        {
+            await eraser.EraseSessionAsync(id, userId);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Could not delete session {SessionId}", id);
+            return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "The recording can't be reached right now, so nothing was deleted. Try again in a minute." });
+        }
         return NoContent();
     }
 }

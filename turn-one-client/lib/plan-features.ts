@@ -1,46 +1,47 @@
 export type PlanType = "BASIC" | "PRO" | "ELITE";
 
+/**
+ * What a paid plan adds to sim racing. Mirrors `Domain/PlanFeatures.cs` in the backend, which
+ * enforces it; `lib/__tests__/plans.test.ts` fails when the two drift apart.
+ *
+ * A driver's own laps are free in full (every session kept, every channel), so nothing here is
+ * about reading your own data.
+ */
 export interface SimRacingPlanFeatures {
-    multiChannelChart: boolean;
-    comparison: boolean;
-    replayScrubber: boolean;
+    /** Read and compare other drivers' public laps. */
+    compareOthers: boolean;
+    /** Laps in one overlay or corner comparison. */
+    maxOverlayLaps: number;
     coachingTips: boolean;
     coachingChat: boolean;
     overlayTokens: boolean;
     spectatePublic: boolean;
-    sessionLimit: number;
 }
 
 export const PLAN_FEATURES: Record<PlanType, SimRacingPlanFeatures> = {
     BASIC: {
-        multiChannelChart: false,
-        comparison: false,
-        replayScrubber: false,
+        compareOthers: false,
+        maxOverlayLaps: 2,
         coachingTips: false,
         coachingChat: false,
         overlayTokens: false,
         spectatePublic: false,
-        sessionLimit: 1,
     },
     PRO: {
-        multiChannelChart: true,
-        comparison: true,
-        replayScrubber: true,
+        compareOthers: true,
+        maxOverlayLaps: 8,
         coachingTips: true,
         coachingChat: false,
         overlayTokens: true,
         spectatePublic: true,
-        sessionLimit: 5,
     },
     ELITE: {
-        multiChannelChart: true,
-        comparison: true,
-        replayScrubber: true,
+        compareOthers: true,
+        maxOverlayLaps: 8,
         coachingTips: true,
         coachingChat: true,
         overlayTokens: true,
         spectatePublic: true,
-        sessionLimit: 15,
     },
 };
 
