@@ -22,6 +22,7 @@ function About() {
   return (
     <Panel title={BETA_PANELS.about} className="flex-1">
       <PanelNote>Telemetry and coaching for ACC, iRacing and EA SPORTS F1 25 (with the 2026 Season Pack) through Turn One Link.</PanelNote>
+      <PanelNote>F1 25 and iRacing have early support: still to be proven on real laps, so drivers of those two help us most.</PanelNote>
       <PanelNote>We’re picking 20–50 drivers for the closed beta starting January 2027.</PanelNote>
       <PanelNote>Free during the beta. No card needed.</PanelNote>
       <PanelNote>Tell us what you drive. It takes a minute, and the decision shows up on this page.</PanelNote>

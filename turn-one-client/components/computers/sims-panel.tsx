@@ -8,7 +8,7 @@ import { linkClass } from "@/components/workbench/button";
 import { DataTable, None, type Column } from "@/components/workbench/data-table";
 import { Panel, toolClass } from "@/components/workbench/panel";
 import type { SimSession } from "@/lib/simracing/api";
-import { SIMS, simMeta, type SimMeta } from "@/lib/simracing/sims";
+import { SIMS, simMeta, supportOf, type SimMeta } from "@/lib/simracing/sims";
 import { COMPUTERS_PANELS } from "@/lib/workbench/levels";
 
 interface Row {
@@ -31,7 +31,7 @@ export function SimsPanel() {
       cell: ({ sim }) => (
         <>
           <b className="font-semibold">{sim.label.replace(" · ", ", ")}</b>
-          {sim.experimental ? <span className="text-ink-dim"> experimental</span> : null}
+          {supportOf(sim) ? <span className="text-ink-dim"> {supportOf(sim)?.label}</span> : null}
         </>
       ),
     },

@@ -13,6 +13,20 @@ export type SimFilter = "all" | "acc" | "f1" | "iracing"
 
 export type Platform = "PC" | "PS5" | "Xbox"
 
+/**
+ * How far we trust what Link reads. "early": written from the game's published format, still to be proven on real laps.
+ * "experimental": laps are recorded and never rank.
+ */
+export type SimSupport = "full" | "early" | "experimental"
+
+/** What we say about a sim we don't fully support yet. Every page takes it from here. */
+export const SIM_SUPPORT = {
+  early: { label: "early support", note: "Early support: still to be proven on real laps, so tell us if one looks wrong." },
+  experimental: { label: "experimental", note: "Experimental: laps are recorded but don’t rank yet." },
+} as const
+
+export const supportOf = (sim: Pick<SimMeta, "support">) => (sim.support === "full" ? null : SIM_SUPPORT[sim.support])
+
 export interface SimMeta {
   source: Exclude<SimSource, "Unknown">
   /** Protocol / leaderboard id. */
@@ -20,7 +34,7 @@ export interface SimMeta {
   label: string
   short: string
   filter: Exclude<SimFilter, "all"> | null
-  experimental: boolean
+  support: SimSupport
   platforms: Platform[]
   /** Anchor of its setup guide on /simracing/download. */
   guide: string
@@ -35,7 +49,7 @@ export const SIMS: SimMeta[] = [
     label: "Assetto Corsa Competizione",
     short: "ACC",
     filter: "acc",
-    experimental: false,
+    support: "full",
     platforms: ["PC"],
     guide: "acc",
     reads: "the shared-memory telemetry ACC publishes for dashboards",
@@ -46,7 +60,7 @@ export const SIMS: SimMeta[] = [
     label: "EA SPORTS F1 25",
     short: "F1 25",
     filter: "f1",
-    experimental: false,
+    support: "early",
     platforms: ["PC", "PS5", "Xbox"],
     guide: "f1",
     reads: "the UDP telemetry feed you switch on in the game's settings",
@@ -57,7 +71,7 @@ export const SIMS: SimMeta[] = [
     label: "EA SPORTS F1 25 · 2026 Season Pack",
     short: "F1 25 · 2026",
     filter: "f1",
-    experimental: false,
+    support: "early",
     platforms: ["PC", "PS5", "Xbox"],
     guide: "f1",
     reads: "the UDP telemetry feed you switch on in the game's settings",
@@ -68,7 +82,7 @@ export const SIMS: SimMeta[] = [
     label: "iRacing",
     short: "iRacing",
     filter: "iracing",
-    experimental: false,
+    support: "early",
     platforms: ["PC"],
     guide: "iracing",
     reads: "the iRacing SDK telemetry that iRacing exposes to companion apps",
@@ -79,7 +93,7 @@ export const SIMS: SimMeta[] = [
     label: "Assetto Corsa",
     short: "AC",
     filter: null,
-    experimental: true,
+    support: "experimental",
     platforms: ["PC"],
     guide: "ac",
     reads: "the shared-memory telemetry Assetto Corsa publishes",

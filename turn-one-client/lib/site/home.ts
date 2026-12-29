@@ -127,7 +127,7 @@ export const FAQ = {
     {
       question: "Which sims work?",
       answer:
-        "Assetto Corsa Competizione, EA SPORTS F1 25 with the 2026 Season Pack (on PC, or PS5 and Xbox over your network) and iRacing. Original Assetto Corsa is experimental: laps are recorded but don’t rank yet.",
+        "Assetto Corsa Competizione has full support. EA SPORTS F1 25 with the 2026 Season Pack (on PC, or PS5 and Xbox over your network) and iRacing have early support: still to be proven on real laps, so tell us if one looks wrong. Original Assetto Corsa is experimental: laps are recorded but don’t rank yet.",
     },
     {
       question: "Does Link touch the game?",
