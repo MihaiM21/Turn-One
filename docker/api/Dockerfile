@@ -7,7 +7,7 @@ EXPOSE 5271
 # Create non-root user for security
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine3.24 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine3.24 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
 
