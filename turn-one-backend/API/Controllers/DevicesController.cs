@@ -116,8 +116,14 @@ public class DevicesController : ControllerBase
     [EnableRateLimiting(RateLimits.DeviceTokens)]
     public async Task<IActionResult> Refresh([FromBody] RefreshRequest body)
     {
-        var tokens = await _devices.RefreshAsync(body.DeviceToken);
-        return tokens == null ? Unauthorized(new { message = "Device sign-in has ended." }) : Ok(TokensBody(tokens));
+        var result = await _devices.RefreshAsync(body.DeviceToken);
+        return result.Status switch
+        {
+            RefreshStatus.Renewed => Ok(TokensBody(result.Tokens!)),
+            // Link signs out on a 401 only; anything else it tries again.
+            RefreshStatus.TryAgain => Conflict(new { message = "This sign-in is being renewed by another request. Try again." }),
+            _ => Unauthorized(new { message = "Device sign-in has ended." }),
+        };
     }
 
     [HttpGet]

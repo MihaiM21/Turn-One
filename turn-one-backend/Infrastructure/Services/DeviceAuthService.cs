@@ -22,6 +22,13 @@ public class DeviceAuthService : IDeviceAuthService
     // No 0/O, 1/I/L, vowels (avoids words) — easy to read off a screen and type.
     private const string UserCodeAlphabet = "BCDFGHJKMNPQRSTVWXZ23456789";
 
+    /// <summary>
+    /// How long a replaced device token still counts as "the answer never arrived", from the moment it was
+    /// first replaced. Link waits 15 seconds for an answer and pauses up to 30 between tries, so two minutes
+    /// leave room for a few of them, and are over long before the 15-minute access token is.
+    /// </summary>
+    private static readonly TimeSpan LostAnswerWindow = TimeSpan.FromMinutes(2);
+
     private readonly TurnOneDbContext _context;
     private readonly IConfiguration _config;
     private readonly Func<DateTime> _now;
@@ -127,33 +134,62 @@ public class DeviceAuthService : IDeviceAuthService
         return new PollResult(PollStatus.Approved, IssueTokens(user, device, refresh));
     }
 
-    public async Task<DeviceTokens?> RefreshAsync(string deviceToken)
+    public async Task<RefreshResult> RefreshAsync(string deviceToken)
     {
-        if (string.IsNullOrWhiteSpace(deviceToken)) return null;
+        if (string.IsNullOrWhiteSpace(deviceToken)) return new RefreshResult(RefreshStatus.Ended);
         var hash = Hash(deviceToken);
         var token = await _context.DeviceRefreshTokens
             .Include(t => t.Device).ThenInclude(d => d.User)
             .FirstOrDefaultAsync(t => t.TokenHash == hash);
-        if (token == null) return null;
+        if (token == null) return new RefreshResult(RefreshStatus.Ended);
 
         var device = token.Device;
-        if (device.RevokedAt != null) return null;
+        if (device.RevokedAt != null) return new RefreshResult(RefreshStatus.Ended);
 
+        // The one live token of the device, which this call ends: the presented one, or its unused replacement.
+        var live = token;
         if (token.RevokedAt != null || token.ReplacedById != null)
         {
-            // A rotated token presented again means it leaked: revoke the device entirely.
-            await RevokeDeviceAsync(device);
-            return null;
+            var replacement = await FindRecentReplacementAsync(token);
+            if (replacement == null || replacement.ReplacedById != null)
+            {
+                // A rotated token presented again means it leaked: revoke the device entirely.
+                await RevokeDeviceAsync(device);
+                return new RefreshResult(RefreshStatus.Ended);
+            }
+            // Ended but never used: since the first read, another call has put a newer one in its place.
+            if (replacement.RevokedAt != null) return new RefreshResult(RefreshStatus.TryAgain);
+            live = replacement;
         }
-        if (token.ExpiresAt <= _now()) return null;
+        else if (token.ExpiresAt <= _now()) return new RefreshResult(RefreshStatus.Ended);
 
         var (refresh, newToken) = AddRefreshToken(device.Id);
-        token.RevokedAt = _now();
+        live.RevokedAt = _now();
         token.ReplacedById = newToken.Id;
         device.LastSeenAt = _now();
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another call ended the same token first (RevokedAt is a concurrency token), so nothing was saved
+            // here. Its answer may be the one the PC is reading: leave it valid, and let this caller ask again.
+            return new RefreshResult(RefreshStatus.TryAgain);
+        }
 
-        return IssueTokens(device.User, device, refresh);
+        return new RefreshResult(RefreshStatus.Renewed, IssueTokens(device.User, device, refresh));
+    }
+
+    /// <summary>
+    /// What replaced this token, if that was so recent that the answer carrying it may have been lost.
+    /// A replacement that has been used has a replacement of its own.
+    /// </summary>
+    private async Task<DeviceRefreshToken?> FindRecentReplacementAsync(DeviceRefreshToken token)
+    {
+        if (token.ReplacedById is not { } replacementId || token.RevokedAt is not { } replacedAt) return null;
+        if (_now() - replacedAt > LostAnswerWindow) return null;
+        return await _context.DeviceRefreshTokens.FirstOrDefaultAsync(t => t.Id == replacementId);
     }
 
     public async Task<List<Device>> ListAsync(Guid userId) =>
@@ -173,9 +209,21 @@ public class DeviceAuthService : IDeviceAuthService
     private async Task RevokeDeviceAsync(Device device)
     {
         device.RevokedAt ??= _now();
-        var tokens = await _context.DeviceRefreshTokens.Where(t => t.DeviceId == device.Id && t.RevokedAt == null).ToListAsync();
-        foreach (var t in tokens) t.RevokedAt = _now();
-        await _context.SaveChangesAsync();
+        while (true)
+        {
+            var tokens = await _context.DeviceRefreshTokens.Where(t => t.DeviceId == device.Id && t.RevokedAt == null).ToListAsync();
+            foreach (var t in tokens) t.RevokedAt = _now();
+            try
+            {
+                await _context.SaveChangesAsync();
+                return;
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                // The token was renewed in the meantime: look again, and end the new one.
+                foreach (var entry in ex.Entries) await entry.ReloadAsync();
+            }
+        }
     }
 
     private (string Raw, DeviceRefreshToken Entity) AddRefreshToken(Guid deviceId)

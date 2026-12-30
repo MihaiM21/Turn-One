@@ -68,7 +68,10 @@ public class DevicePairing
     public Guid? DeviceId { get; set; }
 }
 
-/// <summary>Rotating refresh token of a <see cref="Device"/> (stored hashed). Reuse of a rotated token revokes the device.</summary>
+/// <summary>
+/// Rotating refresh token of a <see cref="Device"/> (stored hashed). Reuse of a rotated token revokes the device,
+/// except right after the rotation while the replacement is unused.
+/// </summary>
 public class DeviceRefreshToken
 {
     [Key]
