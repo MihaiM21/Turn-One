@@ -14,8 +14,11 @@ public interface IDeviceAuthService
 
     Task<PollResult> PollAsync(string deviceCode);
 
-    /// <summary>Rotates the refresh token. Null when the token is unknown, expired, revoked or reused.</summary>
-    Task<DeviceTokens?> RefreshAsync(string deviceToken);
+    /// <summary>
+    /// Rotates the refresh token. A token that was just replaced is accepted once more while its replacement
+    /// is unused, because the answer may never have reached the PC.
+    /// </summary>
+    Task<RefreshResult> RefreshAsync(string deviceToken);
 
     Task<List<Device>> ListAsync(Guid userId);
 
@@ -29,5 +32,10 @@ public enum ApproveResult { Approved, NotFound, AlreadyApproved }
 public enum PollStatus { Pending, SlowDown, Expired, Approved }
 
 public sealed record PollResult(PollStatus Status, DeviceTokens? Tokens = null);
+
+/// <summary>Ended: the token is unknown, expired, revoked or reused. TryAgain: another call renewed it at the same moment.</summary>
+public enum RefreshStatus { Renewed, TryAgain, Ended }
+
+public sealed record RefreshResult(RefreshStatus Status, DeviceTokens? Tokens = null);
 
 public sealed record DeviceTokens(Guid DeviceId, string AccessToken, DateTime AccessTokenExpiresAt, string DeviceToken);

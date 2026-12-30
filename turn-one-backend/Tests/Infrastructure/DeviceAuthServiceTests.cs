@@ -7,6 +7,7 @@ using Infrastructure;
 using Infrastructure.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 
 namespace Tests.Infrastructure;
@@ -42,6 +43,40 @@ public class DeviceAuthServiceTests
         var poll = await svc.PollAsync(started.DeviceCode);
         poll.Status.Should().Be(PollStatus.Approved);
         return poll.Tokens!;
+    }
+
+    private async Task<DeviceTokens> RenewAsync(DeviceAuthService svc, string deviceToken)
+    {
+        var result = await svc.RefreshAsync(deviceToken);
+        result.Status.Should().Be(RefreshStatus.Renewed);
+        return result.Tokens!;
+    }
+
+    private static async Task ShouldHaveEndedAsync(DeviceAuthService svc, string deviceToken)
+    {
+        var result = await svc.RefreshAsync(deviceToken);
+        result.Should().Be(new RefreshResult(RefreshStatus.Ended));
+    }
+
+    /// <summary>The same server in a second request, which reads and then runs <paramref name="meanwhile"/> before it saves.</summary>
+    private DeviceAuthService Overtaken(string name, Func<Task> meanwhile) =>
+        new(new TurnOneDbContext(new DbContextOptionsBuilder<TurnOneDbContext>()
+            .UseInMemoryDatabase(name).AddInterceptors(new BeforeFirstSave(meanwhile)).Options), Config, () => _now);
+
+    private sealed class BeforeFirstSave(Func<Task> action) : SaveChangesInterceptor
+    {
+        private bool _done;
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!_done)
+            {
+                _done = true;
+                await action();
+            }
+            return result;
+        }
     }
 
     [Fact]
@@ -97,20 +132,197 @@ public class DeviceAuthServiceTests
     }
 
     [Fact]
-    public async Task Refresh_Rotates_And_Reuse_Revokes_The_Device()
+    public async Task Refresh_Replaces_The_Device_Token_Every_Time()
     {
-        var (svc, db, user) = Setup(nameof(Refresh_Rotates_And_Reuse_Revokes_The_Device));
+        var (svc, db, user) = Setup(nameof(Refresh_Replaces_The_Device_Token_Every_Time));
+        using var _ = db;
+        var tokens = await PairAsync(svc, user.Id);
+        var seen = new HashSet<string> { tokens.DeviceToken };
+
+        for (var i = 0; i < 3; i++)
+        {
+            _now = _now.AddMinutes(13);
+            var next = await RenewAsync(svc, tokens.DeviceToken);
+            next.DeviceId.Should().Be(tokens.DeviceId);
+            next.AccessTokenExpiresAt.Should().Be(_now.AddMinutes(15));
+            seen.Add(next.DeviceToken).Should().BeTrue();
+            tokens = next;
+        }
+
+        (await svc.ListAsync(user.Id)).Should().ContainSingle(d => d.LastSeenAt == _now);
+        db.DeviceRefreshTokens.Count(t => t.RevokedAt == null).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_Lost_Answer_Does_Not_End_The_Sign_In()
+    {
+        var (svc, db, user) = Setup(nameof(A_Lost_Answer_Does_Not_End_The_Sign_In));
         using var _ = db;
         var first = await PairAsync(svc, user.Id);
 
-        var second = await svc.RefreshAsync(first.DeviceToken);
-        second.Should().NotBeNull();
-        second!.DeviceToken.Should().NotBe(first.DeviceToken);
+        await RenewAsync(svc, first.DeviceToken); // never reaches the PC
+        _now = _now.AddSeconds(45);
+        await RenewAsync(svc, first.DeviceToken); // nor does this one
+        _now = _now.AddSeconds(45);
+        var arrived = await RenewAsync(svc, first.DeviceToken);
 
-        // Presenting the rotated token again: treated as stolen, device revoked.
-        (await svc.RefreshAsync(first.DeviceToken)).Should().BeNull();
-        (await svc.RefreshAsync(second.DeviceToken)).Should().BeNull();
+        arrived.DeviceId.Should().Be(first.DeviceId);
+        db.DeviceRefreshTokens.Count(t => t.RevokedAt == null).Should().Be(1);
+
+        _now = _now.AddMinutes(13);
+        await RenewAsync(svc, arrived.DeviceToken);
+        (await svc.ListAsync(user.Id)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task The_Replacement_Of_A_Lost_Answer_No_Longer_Works()
+    {
+        var (svc, db, user) = Setup(nameof(The_Replacement_Of_A_Lost_Answer_No_Longer_Works));
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+        var lost = await RenewAsync(svc, first.DeviceToken);
+        var arrived = await RenewAsync(svc, first.DeviceToken);
+
+        await ShouldHaveEndedAsync(svc, lost.DeviceToken);
+        await ShouldHaveEndedAsync(svc, arrived.DeviceToken);
         (await svc.ListAsync(user.Id)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(120, true)]
+    [InlineData(121, false)]
+    public async Task A_Replaced_Token_Is_Accepted_For_Two_Minutes(int secondsLater, bool accepted)
+    {
+        var (svc, db, user) = Setup($"{nameof(A_Replaced_Token_Is_Accepted_For_Two_Minutes)}_{secondsLater}");
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+        await RenewAsync(svc, first.DeviceToken);
+
+        // Asking again half way through doesn't start the two minutes over.
+        _now = _now.AddSeconds(60);
+        var newest = await RenewAsync(svc, first.DeviceToken);
+        _now = _now.AddSeconds(secondsLater - 60);
+
+        if (accepted)
+        {
+            await RenewAsync(svc, first.DeviceToken);
+            (await svc.ListAsync(user.Id)).Should().ContainSingle();
+        }
+        else
+        {
+            await ShouldHaveEndedAsync(svc, first.DeviceToken);
+            await ShouldHaveEndedAsync(svc, newest.DeviceToken);
+            (await svc.ListAsync(user.Id)).Should().BeEmpty();
+        }
+    }
+
+    [Fact]
+    public async Task Reuse_After_The_Replacement_Was_Used_Revokes_The_Device()
+    {
+        var (svc, db, user) = Setup(nameof(Reuse_After_The_Replacement_Was_Used_Revokes_The_Device));
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+        var second = await RenewAsync(svc, first.DeviceToken);
+        _now = _now.AddSeconds(5);
+        var third = await RenewAsync(svc, second.DeviceToken);
+        _now = _now.AddSeconds(5);
+
+        await ShouldHaveEndedAsync(svc, first.DeviceToken);
+        await ShouldHaveEndedAsync(svc, third.DeviceToken);
+        (await svc.ListAsync(user.Id)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Of_Two_Renewals_At_Once_Only_One_Gets_Tokens()
+    {
+        const string name = nameof(Of_Two_Renewals_At_Once_Only_One_Gets_Tokens);
+        var (svc, db, user) = Setup(name);
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+
+        DeviceTokens winner = null!;
+        var late = Overtaken(name, async () => winner = await RenewAsync(svc, first.DeviceToken));
+        (await late.RefreshAsync(first.DeviceToken)).Should().Be(new RefreshResult(RefreshStatus.TryAgain));
+
+        // The tokens that were handed out stay good.
+        _now = _now.AddMinutes(13);
+        await RenewAsync(svc, winner.DeviceToken);
+        (await svc.ListAsync(user.Id)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Of_Two_Repeats_At_Once_Only_One_Gets_Tokens()
+    {
+        const string name = nameof(Of_Two_Repeats_At_Once_Only_One_Gets_Tokens);
+        var (svc, db, user) = Setup(name);
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+        await RenewAsync(svc, first.DeviceToken); // never reaches the PC
+
+        DeviceTokens winner = null!;
+        var late = Overtaken(name, async () => winner = await RenewAsync(svc, first.DeviceToken));
+        (await late.RefreshAsync(first.DeviceToken)).Should().Be(new RefreshResult(RefreshStatus.TryAgain));
+
+        _now = _now.AddMinutes(13);
+        await RenewAsync(svc, winner.DeviceToken);
+    }
+
+    [Fact]
+    public async Task A_Repeat_Overtaken_Between_Its_Two_Reads_Does_Not_Revoke_The_Device()
+    {
+        const string name = nameof(A_Repeat_Overtaken_Between_Its_Two_Reads_Does_Not_Revoke_The_Device);
+        var (svc, db, user) = Setup(name);
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+        await RenewAsync(svc, first.DeviceToken); // never reaches the PC
+
+        // The clock is read after the presented token and before its replacement.
+        DeviceTokens? winner = null;
+        var late = new DeviceAuthService(
+            new TurnOneDbContext(new DbContextOptionsBuilder<TurnOneDbContext>().UseInMemoryDatabase(name).Options), Config, () =>
+            {
+                winner ??= RenewAsync(svc, first.DeviceToken).GetAwaiter().GetResult();
+                return _now;
+            });
+        (await late.RefreshAsync(first.DeviceToken)).Should().Be(new RefreshResult(RefreshStatus.TryAgain));
+
+        _now = _now.AddMinutes(13);
+        await RenewAsync(svc, winner!.DeviceToken);
+        (await svc.ListAsync(user.Id)).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task A_Repeat_Does_Not_Win_Over_The_Replacement_Being_Used()
+    {
+        const string name = nameof(A_Repeat_Does_Not_Win_Over_The_Replacement_Being_Used);
+        var (svc, db, user) = Setup(name);
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+        var second = await RenewAsync(svc, first.DeviceToken);
+
+        var late = Overtaken(name, () => RenewAsync(svc, second.DeviceToken));
+        (await late.RefreshAsync(first.DeviceToken)).Should().Be(new RefreshResult(RefreshStatus.TryAgain));
+
+        // Asking again finds the replacement used.
+        await ShouldHaveEndedAsync(svc, first.DeviceToken);
+        (await svc.ListAsync(user.Id)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Revoking_During_A_Renewal_Ends_The_New_Token_Too()
+    {
+        const string name = nameof(Revoking_During_A_Renewal_Ends_The_New_Token_Too);
+        var (svc, db, user) = Setup(name);
+        using var _ = db;
+        var first = await PairAsync(svc, user.Id);
+
+        DeviceTokens renewed = null!;
+        var revoking = Overtaken(name, async () => renewed = await RenewAsync(svc, first.DeviceToken));
+        (await revoking.RevokeAsync(first.DeviceId, user.Id)).Should().BeTrue();
+
+        db.ChangeTracker.Clear();
+        db.DeviceRefreshTokens.Count(t => t.RevokedAt == null).Should().Be(0);
+        await ShouldHaveEndedAsync(svc, renewed.DeviceToken);
     }
 
     [Fact]
@@ -122,7 +334,7 @@ public class DeviceAuthServiceTests
 
         (await svc.RevokeAsync(tokens.DeviceId, Guid.NewGuid())).Should().BeFalse();
         (await svc.RevokeAsync(tokens.DeviceId, user.Id)).Should().BeTrue();
-        (await svc.RefreshAsync(tokens.DeviceToken)).Should().BeNull();
+        await ShouldHaveEndedAsync(svc, tokens.DeviceToken);
     }
 
     [Fact]
@@ -133,7 +345,7 @@ public class DeviceAuthServiceTests
         var tokens = await PairAsync(svc, user.Id);
         _now = _now.AddDays(181);
 
-        (await svc.RefreshAsync(tokens.DeviceToken)).Should().BeNull();
+        await ShouldHaveEndedAsync(svc, tokens.DeviceToken);
     }
 
     [Theory]

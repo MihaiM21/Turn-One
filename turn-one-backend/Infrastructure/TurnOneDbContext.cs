@@ -250,6 +250,8 @@ public class TurnOneDbContext : DbContext
             entity.HasOne(e => e.Device).WithMany().HasForeignKey(e => e.DeviceId).OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(e => e.TokenHash).IsUnique();
             entity.HasIndex(e => e.DeviceId);
+            // A token can be ended only once, so two renewals at the same moment can't both succeed.
+            entity.Property(e => e.RevokedAt).IsConcurrencyToken();
         });
 
         modelBuilder.Entity<TrackLayout>(entity =>
